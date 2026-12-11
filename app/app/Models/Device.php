@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToShop;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * A paired print agent (§8.6).
@@ -14,8 +15,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $shop_id
  * @property string $name
  * @property array<int, string>|null $accepts
- * @property \Illuminate\Support\Carbon|null $last_seen_at
- * @property \Illuminate\Support\Carbon|null $revoked_at
+ * @property Carbon|null $last_seen_at
+ * @property Carbon|null $revoked_at
  */
 #[Fillable([
     'shop_id', 'name', 'token_hash', 'pairing_code_hash', 'pairing_expires_at', 'agent_version', 'os',

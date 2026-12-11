@@ -11,11 +11,15 @@ export function reporter() {
     return {
         step(name, ok, detail = '') {
             results.push({ name, ok });
-            console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ` — ${detail}` : ''}`);
+            console.log(
+                `${ok ? '✓' : '✗'} ${name}${detail ? ` — ${detail}` : ''}`,
+            );
         },
         finish() {
             const failed = results.filter((r) => !r.ok).length;
-            console.log(`\n${results.length - failed}/${results.length} checks passed`);
+            console.log(
+                `\n${results.length - failed}/${results.length} checks passed`,
+            );
             process.exitCode = failed ? 1 : 0;
         },
     };
@@ -24,7 +28,11 @@ export function reporter() {
 export async function makePdf(pages) {
     const pdf = await PDFDocument.create();
     for (let i = 0; i < pages; i++) {
-        pdf.addPage([595, 842]).drawText(`Page ${i + 1}`, { x: 50, y: 780, size: 24 });
+        pdf.addPage([595, 842]).drawText(`Page ${i + 1}`, {
+            x: 50,
+            y: 780,
+            size: 24,
+        });
     }
 
     return Buffer.from(await pdf.save());
@@ -48,7 +56,10 @@ export async function makePhoto(page) {
         g.ellipse(750, 900, 260, 340, 0, 0, Math.PI * 2);
         g.fill();
         g.fillStyle = '#222';
-        for (const [x, y] of [[650, 840], [850, 840]]) {
+        for (const [x, y] of [
+            [650, 840],
+            [850, 840],
+        ]) {
             g.beginPath();
             g.ellipse(x, y, 30, 18, 0, 0, Math.PI * 2);
             g.fill();
@@ -61,11 +72,15 @@ export async function makePhoto(page) {
     return Buffer.from(dataUrl.split(',')[1], 'base64');
 }
 
-export const asciiDigits = (s) => s.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+export const asciiDigits = (s) =>
+    s.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
 
 /** Customer sends one photo and one PDF; returns the token (ASCII digits) and status URL. */
 export async function customerOrder(browser, { throttle = 1 } = {}) {
-    const context = await browser.newContext({ ...devices['Pixel 5'], locale: 'bn-BD' });
+    const context = await browser.newContext({
+        ...devices['Pixel 5'],
+        locale: 'bn-BD',
+    });
     const page = await context.newPage();
     if (throttle > 1) {
         const cdp = await context.newCDPSession(page);
@@ -80,25 +95,59 @@ export async function customerOrder(browser, { throttle = 1 } = {}) {
     const pdf = await makePdf(3);
     const started = Date.now();
 
-    const [photoChooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-test="pick-photo"]')]);
-    await photoChooser.setFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: photo });
-    const [docChooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-test="pick-document"]')]);
-    await docChooser.setFiles({ name: 'form.pdf', mimeType: 'application/pdf', buffer: pdf });
+    const [photoChooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        page.click('[data-test="pick-photo"]'),
+    ]);
+    await photoChooser.setFiles({
+        name: 'me.jpg',
+        mimeType: 'image/jpeg',
+        buffer: photo,
+    });
+    const [docChooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        page.click('[data-test="pick-document"]'),
+    ]);
+    await docChooser.setFiles({
+        name: 'form.pdf',
+        mimeType: 'application/pdf',
+        buffer: pdf,
+    });
 
-    await page.locator('[data-test="item-done"]').nth(1).waitFor({ timeout: 15_000 });
+    await page
+        .locator('[data-test="item-done"]')
+        .nth(1)
+        .waitFor({ timeout: 15_000 });
     const uploadedMs = Date.now() - started;
     const itemsText = await page.locator('[data-test="items"]').innerText();
     await page.click('[data-test="submit"]');
-    await page.locator('[data-test="done"] [data-test="token"]').waitFor({ timeout: 15_000 });
+    await page
+        .locator('[data-test="done"] [data-test="token"]')
+        .waitFor({ timeout: 15_000 });
     const totalMs = Date.now() - started;
-    const token = asciiDigits((await page.locator('[data-test="token"]').innerText()).trim());
-    const statusUrl = await page.locator('a:has-text("অবস্থা দেখুন")').getAttribute('href');
+    const token = asciiDigits(
+        (await page.locator('[data-test="token"]').innerText()).trim(),
+    );
+    const statusUrl = await page
+        .locator('a:has-text("অবস্থা দেখুন")')
+        .getAttribute('href');
 
-    return { page, context, token, statusUrl, uploadedMs, totalMs, itemsText, errors };
+    return {
+        page,
+        context,
+        token,
+        statusUrl,
+        uploadedMs,
+        totalMs,
+        itemsText,
+        errors,
+    };
 }
 
 export async function shopLogin(browser) {
-    const page = await (await browser.newContext({ viewport: { width: 1400, height: 900 } })).newPage();
+    const page = await (
+        await browser.newContext({ viewport: { width: 1400, height: 900 } })
+    ).newPage();
     await page.goto(`${BASE}/login`);
     await page.fill('input[type=email]', 'owner@dokanprint.test');
     await page.fill('input[type=password]', 'password');

@@ -1,0 +1,19 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "strict": true,
+        "jsx": "preserve",
+        "lib": ["ES2022", "DOM", "DOM.Iterable", "WebWorker"],
+        "skipLibCheck": true,
+        "noEmit": true,
+        "types": ["vite/client"],
+        "paths": {
+            "@engine": ["../app/resources/js/photo-engine"],
+            "@engine/*": ["../app/resources/js/photo-engine/*"],
+            "@mediapipe/tasks-vision": ["./node_modules/@mediapipe/tasks-vision"]
+        }
+    },
+    "include": ["src/**/*.ts", "src/**/*.vue"]
+}

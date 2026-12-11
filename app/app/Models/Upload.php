@@ -7,6 +7,7 @@ use App\Models\Concerns\BelongsToShop;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * A chunked upload that has not been attached to an order yet (deleted after 2 hours).
@@ -21,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $mime
  * @property string|null $path
  * @property array<string, mixed>|null $meta
- * @property \Illuminate\Support\Carbon|null $completed_at
+ * @property Carbon|null $completed_at
  * @property int|null $order_item_id
  */
 #[Fillable([

@@ -15,20 +15,49 @@ try {
     const c = await customerOrder(browser, { throttle: 4 });
     step('photo processed + both files uploaded', true, `${c.uploadedMs} ms`);
     step('PDF page count read in the browser', c.itemsText.includes('৩'));
-    step(`token shown in < ${LIMIT_MS / 1000} s with 4× CPU throttle`, c.totalMs < LIMIT_MS, `${c.totalMs} ms, token ${c.token}`);
+    step(
+        `token shown in < ${LIMIT_MS / 1000} s with 4× CPU throttle`,
+        c.totalMs < LIMIT_MS,
+        `${c.totalMs} ms, token ${c.token}`,
+    );
 
     await c.page.goto(c.statusUrl);
     await c.page.locator('[data-test="current-stage"]').waitFor();
-    step('status page shows the current stage', true, (await c.page.locator('[data-test="current-stage"]').innerText()).trim());
-    step('no JavaScript errors on the customer side', c.errors.length === 0, c.errors.join('; '));
+    step(
+        'status page shows the current stage',
+        true,
+        (
+            await c.page.locator('[data-test="current-stage"]').innerText()
+        ).trim(),
+    );
+    step(
+        'no JavaScript errors on the customer side',
+        c.errors.length === 0,
+        c.errors.join('; '),
+    );
 
     const shop = await shopLogin(browser);
-    const card = await shop.locator(`[data-test="order-${c.token}"]`).innerText();
-    step('order appears in the "নতুন" column', (await shop.locator('[data-test="column-new"]').innerText()).includes(card.split('\n')[0]));
-    step('photo arrived already processed on the phone (no dashboard fallback)', !card.includes('অটো ঠিক করা হচ্ছে'));
+    const card = await shop
+        .locator(`[data-test="order-${c.token}"]`)
+        .innerText();
+    step(
+        'order appears in the "নতুন" column',
+        (await shop.locator('[data-test="column-new"]').innerText()).includes(
+            card.split('\n')[0],
+        ),
+    );
+    step(
+        'photo arrived already processed on the phone (no dashboard fallback)',
+        !card.includes('অটো ঠিক করা হচ্ছে'),
+    );
     if (process.env.SCREENSHOT_DIR) {
-        await shop.screenshot({ path: `${process.env.SCREENSHOT_DIR}/board.png`, fullPage: true });
-        await c.page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/status.png` });
+        await shop.screenshot({
+            path: `${process.env.SCREENSHOT_DIR}/board.png`,
+            fullPage: true,
+        });
+        await c.page.screenshot({
+            path: `${process.env.SCREENSHOT_DIR}/status.png`,
+        });
     }
 } catch (e) {
     step('flow finished', false, e.message);

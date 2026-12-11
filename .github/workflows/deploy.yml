@@ -1,0 +1,69 @@
+name: deploy
+
+# Hostinger shared hosting (§18-8). Assets are built here (the server has no Node);
+# the server only runs composer + artisan over SSH.
+#
+# Repository secrets: SSH_HOST, SSH_PORT, SSH_USER, SSH_KEY, DEPLOY_DOMAIN
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/deploy.yml']
+
+concurrency: deploy
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ vars.DEPLOY_ENABLED == 'true' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Build assets (public/build, MediaPipe runtime)
+        working-directory: app
+        run: |
+          # Wayfinder generates its TypeScript from the routes, so PHP deps are needed here too.
+          composer install --no-interaction --no-progress
+          cp .env.example .env && php artisan key:generate
+          npm ci
+          npm run build
+          rm .env
+      - name: SSH key
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
+      - name: Upload app and public files
+        env:
+          SSH: ssh -i ~/.ssh/id_deploy -p ${{ secrets.SSH_PORT }}
+          TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+          BASE: domains/${{ secrets.DEPLOY_DOMAIN }}
+        run: |
+          # The Laravel app, outside public_html. .env and storage stay on the server.
+          rsync -az --delete -e "$SSH" \
+            --exclude .env --exclude /storage --exclude /vendor --exclude /node_modules \
+            --exclude /tests --exclude /public --exclude database/database.sqlite \
+            app/ "$TARGET:$BASE/dokanprint/"
+          rsync -az -e "$SSH" --ignore-existing app/storage/ "$TARGET:$BASE/dokanprint/storage/"
+          # public_html: only the contents of public/, with the patched index.php.
+          # sig/ (signal files) is written by PHP and must survive deploys.
+          rsync -az --delete -e "$SSH" --exclude /sig --exclude /index.php \
+            app/public/ "$TARGET:$BASE/public_html/"
+          rsync -az -e "$SSH" app/deploy/hostinger/index.php "$TARGET:$BASE/public_html/index.php"
+      - name: composer, migrate, cache
+        run: |
+          ssh -i ~/.ssh/id_deploy -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
+            "bash ~/domains/${{ secrets.DEPLOY_DOMAIN }}/dokanprint/deploy/hostinger/remote-deploy.sh \
+              ~/domains/${{ secrets.DEPLOY_DOMAIN }}/dokanprint ~/domains/${{ secrets.DEPLOY_DOMAIN }}/public_html"

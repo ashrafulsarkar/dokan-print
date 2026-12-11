@@ -1,0 +1,27 @@
+:root {
+    font-family: 'Hind Siliguri', 'Nirmala UI', 'Noto Sans Bengali', system-ui, sans-serif;
+    color: #0f172a;
+    background: #f8fafc;
+    font-size: 15px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { padding: 16px; display: grid; gap: 14px; }
+h1 { font-size: 18px; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 6px; }
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.grow { flex: 1; }
+.muted { color: #64748b; font-size: 13px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.green { background: #16a34a; } .yellow { background: #eab308; } .red { background: #dc2626; } .grey { background: #94a3b8; }
+button { font: inherit; border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+button.primary { background: #0f766e; color: #fff; border-color: #0f766e; }
+button:disabled { opacity: .5; cursor: default; }
+input, select, textarea { font: inherit; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; width: 100%; }
+label { display: grid; gap: 4px; font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+td, th { padding: 6px 4px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+.error { color: #b91c1c; font-size: 13px; }
+.ok { color: #15803d; font-size: 13px; }
+.thumb { width: 44px; height: 56px; object-fit: cover; border-radius: 4px; background: #f1f5f9; }

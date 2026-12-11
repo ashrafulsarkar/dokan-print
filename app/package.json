@@ -8,7 +8,9 @@
         "dev": "vp dev",
         "check": "vp check",
         "check:fix": "vp check --fix",
-        "types:check": "vue-tsc --noEmit"
+        "types:check": "vue-tsc --noEmit",
+        "test:js": "vp test",
+        "test:e2e": "node tests/e2e/customer-flow.mjs && node tests/e2e/agent-flow.mjs"
     },
     "dependencies": {
         "@fontsource/hind-siliguri": "^5.3.1",

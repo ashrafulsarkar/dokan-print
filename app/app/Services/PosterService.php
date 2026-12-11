@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Shop;
+use App\Support\Money;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -36,7 +37,7 @@ class PosterService
             ['📤', __('poster.step2')],
             ['🖨️', __('poster.step3')],
         ])->map(fn ($s, $i) => '<td style="width:33%;text-align:center;padding:'.$px(4).'mm">'
-            .'<div style="font-size:'.$px(30).'pt;font-weight:bold;color:#0f766e">'.\App\Support\Money::bnDigits((string) ($i + 1)).'</div>'
+            .'<div style="font-size:'.$px(30).'pt;font-weight:bold;color:#0f766e">'.Money::bnDigits((string) ($i + 1)).'</div>'
             .'<div style="font-size:'.$px(15).'pt">'.e($s[1]).'</div></td>')->implode('');
 
         $html = '

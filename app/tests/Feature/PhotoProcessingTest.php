@@ -3,8 +3,12 @@
 use App\Enums\OrderStatus;
 use App\Enums\ProcessingStatus;
 use App\Enums\UploadKind;
+use App\Models\PhotoPreset;
 use App\Models\PrintJob;
 use App\Services\Files\FileStore;
+use App\Services\Printing\PrintService;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
     fakeStorage();
@@ -37,8 +41,8 @@ test('photos never go to print without review, even with auto-print on', functio
 
     // The system path (no user) refuses photos outright.
     $photo = $order->items->first(fn ($i) => $i->isPhoto());
-    expect(fn () => app(\App\Services\Printing\PrintService::class)->queue($photo, null))
-        ->toThrow(\Illuminate\Validation\ValidationException::class);
+    expect(fn () => app(PrintService::class)->queue($photo, null))
+        ->toThrow(ValidationException::class);
 });
 
 test('auto-print respects the page limit and colour setting', function () {
@@ -108,7 +112,7 @@ test('a final image that is not the preset size is rejected', function () {
 });
 
 test('a browser result made for a different preset is not trusted', function () {
-    $stamp = \App\Models\PhotoPreset::where('slug', 'stamp')->first();
+    $stamp = PhotoPreset::where('slug', 'stamp')->first();
     $upload = processedPhotoUpload($this->shop, $stamp);
 
     // Customer then picked "passport" — the stamp-sized result must not be printed.
@@ -123,8 +127,8 @@ test('the dashboard fallback result is validated the same way and builds the she
     $item = placeOrder($this->shop, [['upload_id' => $upload->id]])->items->first();
 
     $this->actingAs($this->owner)->post(route('dashboard.items.auto-result', $item), [
-        'final' => \Illuminate\Http\UploadedFile::fake()->createWithContent('f.jpg', jpegBytes(passport()->width_px, passport()->height_px)),
-        'mask' => \Illuminate\Http\UploadedFile::fake()->createWithContent('m.png', pngBytes(800, 1000)),
+        'final' => UploadedFile::fake()->createWithContent('f.jpg', jpegBytes(passport()->width_px, passport()->height_px)),
+        'mask' => UploadedFile::fake()->createWithContent('m.png', pngBytes(800, 1000)),
         'photo_params' => json_encode(validPhotoParams(passport())),
         'warnings' => json_encode(['low_res']),
     ])->assertRedirect();
@@ -148,7 +152,7 @@ test('the dashboard can report that auto-processing failed too', function () {
 
 test('changing the size from the review card sends the photo back for auto-processing', function () {
     $item = placeOrder($this->shop, [['upload_id' => processedPhotoUpload($this->shop)->id]])->items->first();
-    $stamp = \App\Models\PhotoPreset::where('slug', 'stamp')->first();
+    $stamp = PhotoPreset::where('slug', 'stamp')->first();
 
     $this->actingAs($this->owner)->put(route('dashboard.items.photo-options', $item), ['preset_id' => $stamp->id, 'copies' => 8, 'paper' => '4R'])->assertRedirect();
     expect($item->fresh()->processing_status)->toBe(ProcessingStatus::AutoPending);
@@ -163,8 +167,8 @@ test('the editor save validates and can print in one step', function () {
     $item = placeOrder($this->shop, [['upload_id' => processedPhotoUpload($this->shop)->id]])->items->first();
 
     $this->actingAs($this->owner)->post(route('dashboard.items.photo', $item), [
-        'final' => \Illuminate\Http\UploadedFile::fake()->createWithContent('f.jpg', jpegBytes(passport()->width_px, passport()->height_px)),
-        'mask' => \Illuminate\Http\UploadedFile::fake()->createWithContent('m.png', pngBytes(800, 1000)),
+        'final' => UploadedFile::fake()->createWithContent('f.jpg', jpegBytes(passport()->width_px, passport()->height_px)),
+        'mask' => UploadedFile::fake()->createWithContent('m.png', pngBytes(800, 1000)),
         'photo_params' => json_encode(validPhotoParams(passport(), ['background' => '#dbeafe', 'auto' => false])),
         'print' => 1,
     ])->assertRedirect();
@@ -181,7 +185,7 @@ test('an editor save without a new mask keeps using the stored one for the backg
     expect($item->mask_path)->not->toBeNull();
 
     $this->actingAs($this->owner)->post(route('dashboard.items.photo', $item), [
-        'final' => \Illuminate\Http\UploadedFile::fake()->createWithContent('f.jpg', jpegBytes(passport()->width_px, passport()->height_px)),
+        'final' => UploadedFile::fake()->createWithContent('f.jpg', jpegBytes(passport()->width_px, passport()->height_px)),
         'photo_params' => json_encode(validPhotoParams(passport(), ['background' => '#e5e7eb', 'auto' => false, 'brightness' => 12])),
     ])->assertRedirect();
 

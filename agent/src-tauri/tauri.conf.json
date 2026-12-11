@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "DokanPrint",
+  "version": "0.1.0",
+  "identifier": "com.dokanprint.agent",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "DokanPrint",
+        "url": "index.html",
+        "width": 560,
+        "height": 680,
+        "visible": false,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: blob: https: http:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval' https: http:; connect-src 'self' ipc: http://ipc.localhost https: http:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "deb", "dmg"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "resources": { "resources/*": "./" },
+    "windows": {
+      "nsis": { "installMode": "currentUser", "languages": ["English"] }
+    },
+    "shortDescription": "Prints DokanPrint orders automatically",
+    "longDescription": "DokanPrint print agent: receives print jobs from your DokanPrint shop and prints them on this computer."
+  }
+}

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Models\PhotoPreset;
+use App\Models\Setting;
 use App\Models\Shop;
 use App\Services\Uploads\ChunkedUploadService;
 use Inertia\Inertia;
@@ -37,7 +38,7 @@ class ShopPageController extends Controller
             'limits' => [
                 'max_bytes' => $uploads->maxBytes($shop),
                 'chunk_bytes' => (int) config('dokanprint.chunk_bytes'),
-                'retention_hours' => (int) \App\Models\Setting::get('file_retention_hours'),
+                'retention_hours' => (int) Setting::get('file_retention_hours'),
             ],
             'turnstileSiteKey' => config('dokanprint.turnstile.site_key'),
         ]);

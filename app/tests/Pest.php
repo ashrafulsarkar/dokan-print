@@ -3,6 +3,7 @@
 use App\Actions\CreateOrder;
 use App\Actions\Shops\CreateShop;
 use App\Enums\UploadKind;
+use App\Models\Order;
 use App\Models\PhotoPreset;
 use App\Models\Shop;
 use App\Models\Upload;
@@ -146,7 +147,7 @@ function processedPhotoUpload(Shop $shop, ?PhotoPreset $preset = null, array $pa
     ]);
 }
 
-function placeOrder(Shop $shop, array $items, array $extra = []): App\Models\Order
+function placeOrder(Shop $shop, array $items, array $extra = []): Order
 {
     return app(CreateOrder::class)->handle($shop, ['items' => $items] + $extra);
 }

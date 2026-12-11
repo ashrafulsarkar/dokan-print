@@ -66,12 +66,14 @@
         ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
+            "@lint:check",
             "npm run check",
             "npm run types:check",
+            "npm run test:js",
             "@test"
         ],
         "types:check": [
-            "vue-tsc --noEmit || true"
+            "npm run types:check"
         ],
         "test": [
             "@php artisan config:clear --ansi",

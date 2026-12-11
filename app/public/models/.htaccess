@@ -1,0 +1,6 @@
+# The print agent's counter window (a Tauri WebView, another origin) loads the
+# Photo Engine models from here. Long cache: files are versioned by name.
+<IfModule mod_headers.c>
+    Header set Access-Control-Allow-Origin "*"
+    Header set Cache-Control "public, max-age=2592000"
+</IfModule>

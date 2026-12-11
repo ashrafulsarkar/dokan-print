@@ -3,7 +3,7 @@
 use App\Enums\OrderStatus;
 use App\Enums\ProcessingStatus;
 use App\Enums\UploadKind;
-use App\Models\Order;
+use App\Services\Files\FileStore;
 use Illuminate\Http\UploadedFile;
 
 beforeEach(function () {
@@ -162,7 +162,7 @@ test('a photo of a paper becomes an A4 PDF on the server when the browser could 
 
     expect($item->processing_status)->toBe(ProcessingStatus::Ready)
         ->and($item->page_count)->toBe(1)
-        ->and(app(\App\Services\Files\FileStore::class)->mime($item->print_path))->toBe('application/pdf');
+        ->and(app(FileStore::class)->mime($item->print_path))->toBe('application/pdf');
 });
 
 test('the status page shows the problem and accepts a new photo on the same token', function () {

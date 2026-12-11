@@ -1,8 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["core"]
+members = ["core", "src-tauri"]
 # `cargo test` at this level runs the core tests only (no WebKit needed).
-default-members = ["core"]
+default-members = ["core", "src-tauri"]
 
 [workspace.package]
 version = "0.1.0"

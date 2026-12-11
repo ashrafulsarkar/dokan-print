@@ -16,6 +16,8 @@ function copyMediapipeWasm() {
             if (existsSync(from)) {
                 mkdirSync(to, { recursive: true });
                 cpSync(from, to, { recursive: true });
+                // The print agent's WebView loads the runtime cross-origin.
+                cpSync('public/models/.htaccess', `${to}/.htaccess`);
             }
         },
     };
