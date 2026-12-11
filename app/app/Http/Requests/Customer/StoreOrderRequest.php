@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Http\Requests\Customer;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+/** Everything except the files is optional (§5.1). */
+class StoreOrderRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        $shop = $this->route('shop');
+        $phoneRequired = $shop && ($shop->setting('phone_required') || $this->boolean('keep_photos'));
+
+        return [
+            'items' => ['required', 'array', 'min:1', 'max:30'],
+            'items.*.upload_id' => ['required', 'string', 'size:26', 'distinct'],
+            'items.*.preset_id' => ['nullable', 'integer'],
+            'items.*.copies' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'items.*.color' => ['nullable', 'boolean'],
+            'note' => ['nullable', 'string', 'max:1000'],
+            'name' => ['nullable', 'string', 'max:100'],
+            'phone' => [$phoneRequired ? 'required' : 'nullable', 'string', 'regex:/^(\+?88)?01[3-9]\d{8}$/'],
+            'keep_photos' => ['nullable', 'boolean'],
+            'turnstile_token' => ['nullable', 'string', 'max:4096'],
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return ['phone' => __('upload.phone')];
+    }
+}

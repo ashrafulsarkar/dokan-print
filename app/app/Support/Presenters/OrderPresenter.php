@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Support\Presenters;
+
+use App\Enums\ItemType;
+use App\Enums\ProcessingStatus;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Support\Money;
+
+/** Shapes orders for the dashboard board (§8.1). */
+class OrderPresenter
+{
+    public function order(Order $order): array
+    {
+        return [
+            'id' => $order->id,
+            'public_id' => $order->public_id,
+            'token_no' => $order->token_no,
+            'created_at' => $order->created_at->toIso8601String(),
+            'customer_name' => $order->customer_name,
+            'customer_phone' => $order->customer_phone,
+            'customer_note' => $order->customer_note,
+            'status' => $order->status->value,
+            'column' => $order->status->boardColumn(),
+            'problem_message' => $order->problem_message,
+            'source' => $order->source->value,
+            'subtotal' => $order->subtotal,
+            'total' => $order->total,
+            'total_display' => Money::format($order->total),
+            'total_overridden' => $order->total_overridden,
+            'payment_status' => $order->payment_status->value,
+            'delivered_at' => $order->delivered_at?->toIso8601String(),
+            'items' => $order->items->map(fn (OrderItem $i) => $this->item($i))->values(),
+        ];
+    }
+
+    public function item(OrderItem $item): array
+    {
+        $job = $item->latestPrintJob;
+        $file = fn (string $kind, ?string $path) => $path ? route('dashboard.items.file', [$item, $kind]).'?v='.substr(md5($path), 0, 8) : null;
+
+        $defaults = [];
+        if ($item->type === ItemType::PhotoSheet) {
+            foreach (['size', 'copies'] as $k) {
+                if (! $item->customerChose($k)) {
+                    $defaults[] = $k;
+                }
+            }
+        } elseif ($item->type === ItemType::Document) {
+            foreach (['copies', 'color'] as $k) {
+                if (! $item->customerChose($k)) {
+                    $defaults[] = $k;
+                }
+            }
+        }
+
+        return [
+            'id' => $item->id,
+            'type' => $item->type->value,
+            'original_name' => $item->original_name,
+            'mime' => $item->mime,
+            'is_word' => $item->isWord(),
+            'processing_status' => $item->processing_status->value,
+            'processing_error' => $item->processing_error,
+            'page_count' => $item->page_count,
+            'page_count_unverified' => $item->page_count_unverified,
+            'page_range' => $item->page_range,
+            'copies' => $item->copies,
+            'color' => $item->color,
+            'paper' => $item->paper,
+            'duplex' => $item->duplex,
+            'orientation' => $item->orientation,
+            'defaults' => $defaults,
+            'preset_id' => $item->photo_preset_id,
+            'warnings' => $item->warnings ?? [],
+            'photo_params' => $item->photo_params,
+            'paper_layout' => $item->paper_layout,
+            'unit_price' => $item->unit_price,
+            'line_total' => $item->line_total,
+            'line_total_display' => Money::format($item->line_total),
+            'can_print' => $item->processing_status === ProcessingStatus::Ready && $item->print_path !== null,
+            'print' => $job ? [
+                'type' => $job->type->value,
+                'status' => $job->status->value,
+                'attempts' => $job->attempts,
+                'error' => $job->error,
+            ] : null,
+            'urls' => [
+                'thumb' => $file('thumb', $item->thumbnail_path),
+                'original' => $file('original', $item->original_path),
+                'straightened' => $file('straightened', $item->straightened_path),
+                'mask' => $file('mask', $item->edited_mask_path ?? $item->mask_path),
+                'final' => $file('final', $item->final_image_path),
+                'print' => $file('print', $item->print_path),
+                'digital' => $file('digital', $item->digital_path),
+            ],
+        ];
+    }
+}

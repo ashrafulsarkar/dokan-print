@@ -2,7 +2,11 @@
 
 namespace App\Providers;
 
+use App\Support\CurrentShop;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
@@ -15,7 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One "current shop" per request (dashboard user, device or public page).
+        $this->app->scoped(CurrentShop::class);
     }
 
     /**
@@ -24,6 +29,16 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureRateLimits();
+    }
+
+    /** §13.1 / §15 limits. */
+    protected function configureRateLimits(): void
+    {
+        RateLimiter::for('agent-pair', fn (Request $r) => Limit::perMinute(5)->by($r->ip()));
+        RateLimiter::for('agent', fn (Request $r) => Limit::perMinute(240)->by((string) $r->bearerToken() ?: $r->ip()));
+        // Chunks: a 50 MB file is 25 chunks; new uploads are limited to 20/min/IP separately.
+        RateLimiter::for('customer-chunks', fn (Request $r) => Limit::perMinute(300)->by($r->ip()));
     }
 
     /**

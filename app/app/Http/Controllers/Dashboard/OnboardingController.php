@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard;
+
+use App\Actions\Shops\CreateShop;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Shop registration after the owner signs up (phase 1: "দোকান রেজিস্ট্রেশন"). */
+class OnboardingController extends Controller
+{
+    public function create(Request $request): Response|RedirectResponse
+    {
+        if ($request->user()->shops()->exists() && ! $request->boolean('new')) {
+            return redirect()->route('dashboard');
+        }
+
+        return Inertia::render('shop/Onboarding');
+    }
+
+    public function store(Request $request, CreateShop $create): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'slug' => ['nullable', 'string', 'min:3', 'max:40', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('shops', 'slug'), Rule::notIn(CreateShop::RESERVED)],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'district' => ['nullable', 'string', 'max:60'],
+            'upazila' => ['nullable', 'string', 'max:60'],
+        ]);
+
+        $shop = $create->handle($request->user(), $data);
+        $request->session()->put('current_shop_id', $shop->id);
+
+        return redirect()->route('dashboard');
+    }
+
+    public function switch(Request $request, int $shop): RedirectResponse
+    {
+        abort_unless($request->user()->belongsToShop($shop), 403);
+        $request->session()->put('current_shop_id', $shop);
+
+        return redirect()->route('dashboard');
+    }
+}

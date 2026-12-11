@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\CurrentShop;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -35,11 +37,30 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $shop = app(CurrentShop::class)->get();
+        $user = $request->user();
+        $locale = app()->getLocale();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'locale' => $locale,
+            // UI strings live in lang/{bn,en}/ui.php; sent once per locale and cached client-side.
+            'translations' => Inertia::once(fn () => ['locale' => $locale, 'messages' => trans('ui')])->as("translations-{$locale}"),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
+            ],
+            'shop' => $shop && $user ? [
+                'id' => $shop->id,
+                'name' => $shop->name,
+                'slug' => $shop->slug,
+                'is_open' => $shop->is_open,
+                'role' => $shop->roleOf($user)?->value,
+                'upload_url' => $shop->uploadUrl(),
+            ] : null,
+            'shops' => $user ? fn () => $user->shops()->get(['shops.id', 'shops.name'])->map->only(['id', 'name']) : [],
+            'flash' => [
+                'pairing' => fn () => $request->session()->get('pairing'),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

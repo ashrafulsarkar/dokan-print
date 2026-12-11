@@ -1,0 +1,10 @@
+# DokanPrint signal files (§3.1-4): tiny {"v": N} counters polled every 3 seconds.
+# Never cache them anywhere, and never let LiteSpeed cache them.
+<IfModule mod_headers.c>
+    Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>
+<IfModule LiteSpeed>
+    CacheDisable public /sig/
+</IfModule>
+Options -Indexes

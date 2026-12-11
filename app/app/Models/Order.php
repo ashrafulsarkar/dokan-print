@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\OrderSource;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Models\Concerns\BelongsToShop;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property int $id
+ * @property int $shop_id
+ * @property string $public_id
+ * @property int $token_no
+ * @property Carbon $token_date
+ * @property OrderStatus $status
+ * @property PaymentStatus $payment_status
+ * @property OrderSource $source
+ * @property int $subtotal
+ * @property int $total
+ * @property bool $total_overridden
+ * @property bool $keep_photos
+ * @property string|null $customer_phone
+ */
+#[Fillable([
+    'shop_id', 'public_id', 'token_no', 'token_date', 'customer_name', 'customer_phone', 'customer_note',
+    'status', 'problem_message', 'cancel_reason', 'subtotal', 'total', 'total_overridden', 'payment_method',
+    'payment_status', 'paid_at', 'reviewed_by', 'delivered_at', 'source', 'credit_customer_id', 'keep_photos',
+    'files_deleted_at',
+])]
+class Order extends Model
+{
+    use BelongsToShop, HasFactory, HasUlids;
+
+    /** Only public_id is a ULID; the primary key stays an integer. */
+    public function uniqueIds(): array
+    {
+        return ['public_id'];
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'status' => OrderStatus::class,
+            'payment_status' => PaymentStatus::class,
+            'source' => OrderSource::class,
+            'token_date' => 'date',
+            'paid_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'files_deleted_at' => 'datetime',
+            'total_overridden' => 'boolean',
+            'keep_photos' => 'boolean',
+        ];
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function creditCustomer(): BelongsTo
+    {
+        return $this->belongsTo(CreditCustomer::class);
+    }
+
+    public function statusUrl(): string
+    {
+        return route('customer.order', $this->public_id);
+    }
+}
