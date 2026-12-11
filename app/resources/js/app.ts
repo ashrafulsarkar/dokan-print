@@ -1,19 +1,22 @@
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createInertiaApp, router } from '@inertiajs/vue3';
 import { initializeTheme } from '@/composables/useAppearance';
+import { i18n, loadTranslations } from '@/i18n';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'DokanPrint';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
             case name === 'Welcome':
+            case name.startsWith('customer/'):
                 return null;
             case name.startsWith('auth/'):
+            case name === 'shop/Onboarding':
                 return AuthLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
@@ -21,7 +24,9 @@ void createInertiaApp({
                 return AppLayout;
         }
     },
-    withApp: (app) => {
+    withApp: (app, { initialPage }) => {
+        loadTranslations((initialPage.props as { translations?: never }).translations);
+        app.use(i18n);
         app.directive('focus', {
             mounted: (el: HTMLElement, shouldFocus) => {
                 if (shouldFocus.value !== false) {
@@ -31,12 +36,13 @@ void createInertiaApp({
         });
     },
     progress: {
-        color: '#4B5563',
+        color: '#0f766e',
     },
 });
 
-// This will set light / dark mode on page load...
-initializeTheme();
+router.on('navigate', (event) => {
+    loadTranslations((event.detail.page.props as { translations?: never }).translations);
+});
 
-// This will listen for flash toast data from the server...
+initializeTheme();
 initializeFlashToast();

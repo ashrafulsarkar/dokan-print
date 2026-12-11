@@ -3,10 +3,27 @@ import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
+import { cpSync, existsSync, mkdirSync } from 'node:fs';
 import { defineConfig, lazyPlugins } from 'vite-plus';
+
+/** Serve the MediaPipe WASM runtime from our own domain (§3 Photo Engine). */
+function copyMediapipeWasm() {
+    return {
+        name: 'dokanprint-copy-mediapipe-wasm',
+        buildStart() {
+            const from = 'node_modules/@mediapipe/tasks-vision/wasm';
+            const to = 'public/mediapipe/wasm';
+            if (existsSync(from)) {
+                mkdirSync(to, { recursive: true });
+                cpSync(from, to, { recursive: true });
+            }
+        },
+    };
+}
 
 export default defineConfig({
     plugins: lazyPlugins(() => [
+        copyMediapipeWasm(),
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.ts'],
             refresh: true,
@@ -25,6 +42,13 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
+    worker: {
+        format: 'es',
+    },
+    test: {
+        include: ['resources/js/**/*.test.ts'],
+        environment: 'node',
+    },
     server: {
         watch: {
             ignored: [
