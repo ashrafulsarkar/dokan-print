@@ -96,6 +96,8 @@ jobs:
         working-directory: app
         run: |
           php artisan serve --port=8000 > /tmp/serve.log 2>&1 &
+          php artisan queue:work --sleep=1 > /tmp/queue.log 2>&1 &
           sleep 3
           node tests/e2e/customer-flow.mjs
           AGENT_BIN=../agent/target/debug/dokanprint-agent node tests/e2e/agent-flow.mjs
+          AGENT_BIN=../agent/target/debug/dokanprint-agent node tests/e2e/phase2-flow.mjs

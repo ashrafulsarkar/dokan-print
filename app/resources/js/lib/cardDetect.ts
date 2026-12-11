@@ -21,6 +21,12 @@ let loading: Promise<CV> | null = null;
 export function loadOpenCv(src = '/vendor/opencv/opencv.js'): Promise<CV> {
     loading ??= new Promise<CV>((resolve, reject) => {
         const w = window as unknown as { cv?: CV };
+        // The Emscripten module is "thenable" and resolves to itself: handing it to a
+        // promise as-is loops forever and freezes the page. Drop `then` first.
+        const done = (cv: CV) => {
+            delete cv.then;
+            resolve(cv);
+        };
         const ready = async () => {
             let cv = w.cv;
 
@@ -29,9 +35,9 @@ export function loadOpenCv(src = '/vendor/opencv/opencv.js'): Promise<CV> {
             }
 
             if (cv?.Mat) {
-                resolve(cv);
+                done(cv);
             } else if (cv) {
-                cv.onRuntimeInitialized = () => resolve(cv);
+                cv.onRuntimeInitialized = () => done(cv);
             } else {
                 reject(new Error('OpenCV did not load'));
             }

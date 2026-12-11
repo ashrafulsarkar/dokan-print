@@ -174,7 +174,7 @@ return [
         'suggest_pdf' => '{n} paper photos — pick them to make one PDF?',
         'pick' => 'Pick',
         'sheets' => '{n} sheets',
-        'undo' => '↩ Split',
+        'undo' => 'Split',
         'undo_hint' => 'Bring back the original files',
         'reconvert' => 'Convert to PDF again',
         'merge' => 'Merge',
@@ -263,7 +263,7 @@ return [
     ],
     'services' => [
         'work_list' => 'Work list',
-        'add' => '+ Service',
+        'add' => 'Service',
         'requires_file_hint' => 'Needs a file — upload one first',
         'quantity' => 'Quantity',
         'unit_price' => 'Price (each)',

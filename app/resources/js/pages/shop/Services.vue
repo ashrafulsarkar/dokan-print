@@ -129,7 +129,9 @@ function remove(s: ServiceRow) {
                     class="rounded bg-teal-700 px-4 py-2 text-white"
                     data-test="service-form-save"
                 >
-                    {{ editingId ? t('common.save') : t('services.add') }}
+                    {{
+                        editingId ? t('common.save') : '+ ' + t('services.add')
+                    }}
                 </button>
                 <button
                     v-if="editingId"

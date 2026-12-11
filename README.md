@@ -47,6 +47,9 @@ node tests/e2e/customer-flow.mjs           # Pixel 5, ৪x CPU থ্রটল, 
 (cd ../agent && cargo build -p dokanprint-agent-core)
 AGENT_BIN=../agent/target/debug/dokanprint-agent node tests/e2e/agent-flow.mjs
                                             # আপলোড → এজেন্ট pair → প্রিন্ট (dry-run) → "রেডি" → ডেলিভারি
+AGENT_BIN=../agent/target/debug/dokanprint-agent node tests/e2e/phase2-flow.mjs
+                                            # ফেজ ২: PDF জোড়া, কার্ড কপি, mask brush, সার্ভিস, বাকি, রাখা ছবি
+                                            # (queue worker চালু থাকতে হবে: php artisan queue:work)
 ```
 
 ## প্রিন্ট এজেন্ট

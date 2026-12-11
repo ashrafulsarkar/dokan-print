@@ -195,7 +195,10 @@ async function save() {
 
 <template>
     <Dialog :open="true" @update:open="(v) => !v && emit('close')">
-        <DialogContent class="max-h-[95vh] overflow-y-auto sm:max-w-5xl">
+        <DialogContent
+            class="max-h-[95vh] overflow-y-auto sm:max-w-5xl"
+            data-test="card-dialog"
+        >
             <DialogHeader>
                 <DialogTitle>🪪 {{ t('nid.title') }}</DialogTitle>
             </DialogHeader>
@@ -213,7 +216,7 @@ async function save() {
                 {{ t('nid.failed') }}
             </p>
 
-            <div v-else class="space-y-3 text-sm" data-test="card-dialog">
+            <div v-else class="space-y-3 text-sm">
                 <p class="text-slate-600">{{ t('nid.hint') }}</p>
                 <div class="grid gap-4 md:grid-cols-2">
                     <div

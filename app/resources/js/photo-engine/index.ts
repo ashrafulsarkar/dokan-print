@@ -192,7 +192,11 @@ export class PhotoEngine {
             return;
         }
         this.pending.delete(data.id);
-        data.error ? p.reject(new Error(data.error)) : p.resolve(data.result);
+        if (data.error) {
+            p.reject(new Error(data.error));
+        } else {
+            p.resolve(data.result);
+        }
     }
 
     private failAll(error: Error) {

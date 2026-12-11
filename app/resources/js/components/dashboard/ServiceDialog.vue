@@ -137,7 +137,7 @@ function save() {
                         class="rounded bg-teal-700 px-4 py-2 text-white disabled:opacity-50"
                         data-test="service-save"
                     >
-                        {{ item ? t('common.save') : t('services.add') }}
+                        {{ item ? t('common.save') : '+ ' + t('services.add') }}
                     </button>
                 </div>
             </form>

@@ -9,13 +9,13 @@ export function reporter() {
     const results = [];
 
     return {
-        step(name, ok, detail = '') {
+        step: (name, ok, detail = '') => {
             results.push({ name, ok });
             console.log(
                 `${ok ? '✓' : '✗'} ${name}${detail ? ` — ${detail}` : ''}`,
             );
         },
-        finish() {
+        finish: () => {
             const failed = results.filter((r) => !r.ok).length;
             console.log(
                 `\n${results.length - failed}/${results.length} checks passed`,
