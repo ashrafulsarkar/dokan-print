@@ -1,11 +1,33 @@
 import { autoLevels, luminanceHistogram } from './adjust';
 import { laplacianVariance, toGray } from './blur';
-import { canvasToBlob, createCanvas, ctx2d, decodeImage, drawScaled, encodeJpeg } from './canvas';
+import {
+    canvasToBlob,
+    createCanvas,
+    ctx2d,
+    decodeImage,
+    drawScaled,
+    encodeJpeg,
+} from './canvas';
 import type { AnyCanvas } from './canvas';
-import { centredCropBox, clamp, computeCropBox, computeWarnings, eyeLineAngle, fitWithin, levellingRotation, significantFaces } from './geometry';
+import {
+    centredCropBox,
+    clamp,
+    computeCropBox,
+    computeWarnings,
+    eyeLineAngle,
+    fitWithin,
+    levellingRotation,
+    significantFaces,
+} from './geometry';
 import type { Models } from './models';
 import { render } from './render';
-import type { Analysis, Box, EngineResult, PhotoParams, PresetRules } from './types';
+import type {
+    Analysis,
+    Box,
+    EngineResult,
+    PhotoParams,
+    PresetRules,
+} from './types';
 import { ENGINE_VERSION } from './types';
 
 export const MAX_SIDE = 2400;
@@ -25,7 +47,11 @@ export interface Prepared {
 }
 
 /** Steps 1–6 of §6.2: read, straighten (EXIF), resize, find the face, mask, measure. */
-export async function prepare(file: Blob, models: Models, maxSide = MAX_SIDE): Promise<Prepared> {
+export async function prepare(
+    file: Blob,
+    models: Models,
+    maxSide = MAX_SIDE,
+): Promise<Prepared> {
     const bitmap = await decodeImage(file);
     const size = fitWithin(bitmap.width, bitmap.height, maxSide);
     const image = drawScaled(bitmap, size.w, size.h);
@@ -41,7 +67,11 @@ export async function prepare(file: Blob, models: Models, maxSide = MAX_SIDE): P
 
     if (main) {
         const region = faceRegion(image, main.box);
-        blurScore = laplacianVariance(toGray(region.data), region.width, region.height);
+        blurScore = laplacianVariance(
+            toGray(region.data),
+            region.width,
+            region.height,
+        );
         levels = autoLevels(luminanceHistogram(region.data, 2));
     }
 
@@ -60,13 +90,28 @@ export async function prepare(file: Blob, models: Models, maxSide = MAX_SIDE): P
 }
 
 /** Steps 4, 7, 8: crop for a preset, warnings, and the automatic parameters. */
-export function autoParams(analysis: Analysis, preset: PresetRules, options: ProcessOptions = {}): { params: PhotoParams; warnings: ReturnType<typeof computeWarnings> } {
+export function autoParams(
+    analysis: Analysis,
+    preset: PresetRules,
+    options: ProcessOptions = {},
+): { params: PhotoParams; warnings: ReturnType<typeof computeWarnings> } {
     const main = significantFaces(analysis.faces)[0] ?? null;
     const rawAngle = main ? eyeLineAngle(main.eyes) : null;
     const rotation = main ? levellingRotation(main.eyes) : 0;
-    const crop: Box = main ? computeCropBox(main, analysis.width, analysis.height, rotation, preset) : centredCropBox(analysis.width, analysis.height, preset);
+    const crop: Box = main
+        ? computeCropBox(
+              main,
+              analysis.width,
+              analysis.height,
+              rotation,
+              preset,
+          )
+        : centredCropBox(analysis.width, analysis.height, preset);
 
-    const background = options.background === 'original' ? null : (options.background ?? preset.background ?? '#ffffff');
+    const background =
+        options.background === 'original'
+            ? null
+            : (options.background ?? preset.background ?? '#ffffff');
 
     return {
         params: {
@@ -94,7 +139,12 @@ export function autoParams(analysis: Analysis, preset: PresetRules, options: Pro
 }
 
 /** The whole automatic pipeline for one photo (§6.2). */
-export async function processPhoto(file: Blob, preset: PresetRules, models: Models, options: ProcessOptions = {}): Promise<EngineResult & { prepared: Prepared }> {
+export async function processPhoto(
+    file: Blob,
+    preset: PresetRules,
+    models: Models,
+    options: ProcessOptions = {},
+): Promise<EngineResult & { prepared: Prepared }> {
     const prepared = await prepare(file, models, options.maxSide);
     const { params, warnings } = autoParams(prepared.analysis, preset, options);
 
@@ -103,19 +153,40 @@ export async function processPhoto(file: Blob, preset: PresetRules, models: Mode
         params.background = null;
     }
 
-    return { ...(await outputs(prepared, preset, params)), warnings, analysis: prepared.analysis, prepared };
+    return {
+        ...(await outputs(prepared, preset, params)),
+        warnings,
+        analysis: prepared.analysis,
+        prepared,
+    };
 }
 
 /** Render final + thumbnail (+ straightened/mask files) for given params. */
-export async function outputs(prepared: Prepared, preset: PresetRules, params: PhotoParams): Promise<{ straightened: Blob; mask: Blob | null; final: Blob; thumb: Blob; params: PhotoParams }> {
+export async function outputs(
+    prepared: Prepared,
+    preset: PresetRules,
+    params: PhotoParams,
+): Promise<{
+    straightened: Blob;
+    mask: Blob | null;
+    final: Blob;
+    thumb: Blob;
+    params: PhotoParams;
+}> {
     const finalCanvas = render(prepared.image, prepared.mask, params, preset);
     const final = await encodeJpeg(finalCanvas, preset.max_kb);
     const thumbSize = fitWithin(finalCanvas.width, finalCanvas.height, 240);
-    const thumb = await canvasToBlob(drawScaled(finalCanvas, thumbSize.w, thumbSize.h), 'image/jpeg', 0.8);
+    const thumb = await canvasToBlob(
+        drawScaled(finalCanvas, thumbSize.w, thumbSize.h),
+        'image/jpeg',
+        0.8,
+    );
 
     return {
         straightened: await canvasToBlob(prepared.image, 'image/jpeg', 0.92),
-        mask: prepared.mask ? await canvasToBlob(prepared.mask, 'image/png') : null,
+        mask: prepared.mask
+            ? await canvasToBlob(prepared.mask, 'image/png')
+            : null,
         final,
         thumb,
         params,
@@ -123,7 +194,11 @@ export async function outputs(prepared: Prepared, preset: PresetRules, params: P
 }
 
 /** Confidence (0..1 floats) → white-on-black mask canvas, same size as the image. */
-export function maskCanvas(confidence: Float32Array, w: number, h: number): AnyCanvas {
+export function maskCanvas(
+    confidence: Float32Array,
+    w: number,
+    h: number,
+): AnyCanvas {
     const canvas = createCanvas(w, h);
     const ctx = ctx2d(canvas);
     const img = ctx.createImageData(w, h);

@@ -1,0 +1,157 @@
+<script setup lang="ts">
+import { Head, useForm } from '@inertiajs/vue3';
+import { useI18n } from 'vue-i18n';
+import InputError from '@/components/InputError.vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import shopRoutes from '@/routes/shop';
+
+const props = defineProps<{
+    shop: {
+        name: string;
+        slug: string;
+        address: string | null;
+        phone: string | null;
+        is_open: boolean;
+        welcome_message: string | null;
+        district: string | null;
+        upazila: string | null;
+        latitude: number | null;
+        longitude: number | null;
+        opening_hours: { text?: string } | null;
+        logo_url: string | null;
+        upload_url: string;
+    };
+}>();
+
+const { t } = useI18n();
+const form = useForm({
+    name: props.shop.name,
+    slug: props.shop.slug,
+    address: props.shop.address ?? '',
+    phone: props.shop.phone ?? '',
+    is_open: props.shop.is_open,
+    welcome_message: props.shop.welcome_message ?? '',
+    district: props.shop.district ?? '',
+    upazila: props.shop.upazila ?? '',
+    latitude: props.shop.latitude ?? '',
+    longitude: props.shop.longitude ?? '',
+    opening_hours: props.shop.opening_hours?.text ?? '',
+    logo: null as File | null,
+});
+
+function submit() {
+    form.transform((d) => ({
+        ...d,
+        latitude: d.latitude === '' ? null : d.latitude,
+        longitude: d.longitude === '' ? null : d.longitude,
+        opening_hours: d.opening_hours || null,
+    })).post(shopRoutes.profile.update().url, {
+        forceFormData: true,
+        preserveScroll: true,
+    });
+}
+
+const fields = [
+    'name',
+    'slug',
+    'phone',
+    'address',
+    'district',
+    'upazila',
+] as const;
+</script>
+
+<template>
+    <Head :title="t('profile.title')" />
+    <form class="max-w-2xl space-y-4 p-4" @submit.prevent="submit">
+        <h1 class="text-xl font-semibold">{{ t('profile.title') }}</h1>
+        <p class="text-sm">
+            {{ t('profile.link') }}:
+            <a
+                :href="shop.upload_url"
+                target="_blank"
+                class="text-teal-700 underline"
+                >{{ shop.upload_url }}</a
+            >
+        </p>
+        <div class="flex items-center gap-4">
+            <img
+                v-if="shop.logo_url"
+                :src="shop.logo_url"
+                alt=""
+                class="size-16 rounded object-cover"
+            />
+            <div class="grid gap-1.5">
+                <Label for="logo">{{ t('profile.logo') }}</Label>
+                <input
+                    id="logo"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    @change="
+                        form.logo =
+                            ($event.target as HTMLInputElement).files?.[0] ??
+                            null
+                    "
+                />
+                <InputError :message="form.errors.logo" />
+            </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div v-for="f in fields" :key="f" class="grid gap-1.5">
+                <Label :for="f">{{ t('onboarding.' + f) }}</Label>
+                <Input :id="f" v-model="form[f]" />
+                <InputError :message="form.errors[f]" />
+            </div>
+            <div class="grid gap-1.5">
+                <Label for="lat">{{ t('profile.lat') }}</Label>
+                <Input
+                    id="lat"
+                    v-model="form.latitude"
+                    type="number"
+                    step="any"
+                />
+                <InputError :message="form.errors.latitude" />
+            </div>
+            <div class="grid gap-1.5">
+                <Label for="lng">{{ t('profile.lng') }}</Label>
+                <Input
+                    id="lng"
+                    v-model="form.longitude"
+                    type="number"
+                    step="any"
+                />
+                <InputError :message="form.errors.longitude" />
+            </div>
+        </div>
+        <div class="grid gap-1.5">
+            <Label for="hours">{{ t('profile.hours') }}</Label>
+            <Input id="hours" v-model="form.opening_hours" />
+        </div>
+        <div class="grid gap-1.5">
+            <Label for="welcome">{{ t('profile.welcome') }}</Label>
+            <textarea
+                id="welcome"
+                v-model="form.welcome_message"
+                rows="3"
+                maxlength="500"
+                class="rounded-md border bg-transparent p-2 text-sm"
+            />
+        </div>
+        <label class="flex items-center gap-2 text-sm"
+            ><input v-model="form.is_open" type="checkbox" />
+            {{ t('profile.is_open') }}</label
+        >
+        <div class="flex items-center gap-3">
+            <Button type="submit" :disabled="form.processing">{{
+                t('common.save')
+            }}</Button>
+            <span
+                v-if="form.recentlySuccessful"
+                class="text-sm text-teal-700"
+                >{{ t('common.saved') }}</span
+            >
+        </div>
+    </form>
+</template>

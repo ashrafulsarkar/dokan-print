@@ -9,7 +9,13 @@
 
 export const ENGINE_VERSION = '1.0.0';
 
-export type Warning = 'no_face' | 'multi_face' | 'low_res' | 'blurry' | 'tilted' | 'cut_off';
+export type Warning =
+    | 'no_face'
+    | 'multi_face'
+    | 'low_res'
+    | 'blurry'
+    | 'tilted'
+    | 'cut_off';
 
 export interface Point {
     x: number;

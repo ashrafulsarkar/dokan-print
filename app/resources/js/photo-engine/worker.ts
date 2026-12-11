@@ -14,8 +14,22 @@ const prepared = new Map<string, Prepared>();
 
 type Request =
     | { id: number; type: 'init'; paths: ModelPaths }
-    | { id: number; type: 'process'; key: string; file: Blob; preset: PresetRules; options: ProcessOptions }
-    | { id: number; type: 'rerender'; key: string; preset: PresetRules; options: ProcessOptions; params?: Partial<PhotoParams> }
+    | {
+          id: number;
+          type: 'process';
+          key: string;
+          file: Blob;
+          preset: PresetRules;
+          options: ProcessOptions;
+      }
+    | {
+          id: number;
+          type: 'rerender';
+          key: string;
+          preset: PresetRules;
+          options: ProcessOptions;
+          params?: Partial<PhotoParams>;
+      }
     | { id: number; type: 'forget'; key: string };
 
 self.onmessage = async (event: MessageEvent<Request>) => {
@@ -30,8 +44,14 @@ self.onmessage = async (event: MessageEvent<Request>) => {
                 break;
 
             case 'process': {
-                const m = await (models ?? Promise.reject(new Error('not initialised')));
-                const { prepared: p, ...result } = await processPhoto(msg.file, msg.preset, m, msg.options);
+                const m = await (models ??
+                    Promise.reject(new Error('not initialised')));
+                const { prepared: p, ...result } = await processPhoto(
+                    msg.file,
+                    msg.preset,
+                    m,
+                    msg.options,
+                );
                 prepared.set(msg.key, p);
                 reply(msg.id, result);
                 break;
@@ -43,11 +63,19 @@ self.onmessage = async (event: MessageEvent<Request>) => {
                     throw new Error('unknown photo');
                 }
                 const auto = autoParams(p.analysis, msg.preset, msg.options);
-                const params = { ...auto.params, ...(msg.params ?? {}), preset_id: msg.preset.id };
+                const params = {
+                    ...auto.params,
+                    ...msg.params,
+                    preset_id: msg.preset.id,
+                };
                 if (!p.mask) {
                     params.background = null;
                 }
-                reply(msg.id, { ...(await outputs(p, msg.preset, params)), warnings: auto.warnings, analysis: p.analysis });
+                reply(msg.id, {
+                    ...(await outputs(p, msg.preset, params)),
+                    warnings: auto.warnings,
+                    analysis: p.analysis,
+                });
                 break;
             }
 
@@ -57,7 +85,10 @@ self.onmessage = async (event: MessageEvent<Request>) => {
                 break;
         }
     } catch (e) {
-        (self as unknown as Worker).postMessage({ id: msg.id, error: e instanceof Error ? e.message : String(e) });
+        (self as unknown as Worker).postMessage({
+            id: msg.id,
+            error: e instanceof Error ? e.message : String(e),
+        });
     }
 };
 

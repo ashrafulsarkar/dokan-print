@@ -1,11 +1,16 @@
 /** Canvas helpers that work in a Web Worker (OffscreenCanvas) and on the main thread. */
 
 export type AnyCanvas = OffscreenCanvas | HTMLCanvasElement;
-export type Ctx2D = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
+export type Ctx2D =
+    | OffscreenCanvasRenderingContext2D
+    | CanvasRenderingContext2D;
 
 export function createCanvas(w: number, h: number): AnyCanvas {
     if (typeof OffscreenCanvas !== 'undefined') {
-        return new OffscreenCanvas(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+        return new OffscreenCanvas(
+            Math.max(1, Math.round(w)),
+            Math.max(1, Math.round(h)),
+        );
     }
 
     const c = document.createElement('canvas');
@@ -15,7 +20,10 @@ export function createCanvas(w: number, h: number): AnyCanvas {
     return c;
 }
 
-export function ctx2d(canvas: AnyCanvas, opts?: CanvasRenderingContext2DSettings): Ctx2D {
+export function ctx2d(
+    canvas: AnyCanvas,
+    opts?: CanvasRenderingContext2DSettings,
+): Ctx2D {
     const ctx = canvas.getContext('2d', opts) as Ctx2D | null;
 
     if (!ctx) {
@@ -25,13 +33,21 @@ export function ctx2d(canvas: AnyCanvas, opts?: CanvasRenderingContext2DSettings
     return ctx;
 }
 
-export async function canvasToBlob(canvas: AnyCanvas, type: string, quality?: number): Promise<Blob> {
+export async function canvasToBlob(
+    canvas: AnyCanvas,
+    type: string,
+    quality?: number,
+): Promise<Blob> {
     if ('convertToBlob' in canvas) {
         return canvas.convertToBlob({ type, quality });
     }
 
     return new Promise((resolve, reject) =>
-        (canvas as HTMLCanvasElement).toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), type, quality),
+        (canvas as HTMLCanvasElement).toBlob(
+            (b) => (b ? resolve(b) : reject(new Error('toBlob failed'))),
+            type,
+            quality,
+        ),
     );
 }
 
@@ -39,7 +55,11 @@ export async function canvasToBlob(canvas: AnyCanvas, type: string, quality?: nu
  * JPEG, optionally under a KB limit (e.g. Teletalk ≤100 KB). Binary search on quality;
  * the server only checks the size (§6.2).
  */
-export async function encodeJpeg(canvas: AnyCanvas, maxKb?: number | null, quality = 0.92): Promise<Blob> {
+export async function encodeJpeg(
+    canvas: AnyCanvas,
+    maxKb?: number | null,
+    quality = 0.92,
+): Promise<Blob> {
     const first = await canvasToBlob(canvas, 'image/jpeg', quality);
 
     if (!maxKb || first.size <= maxKb * 1024) {
@@ -70,7 +90,11 @@ export async function decodeImage(file: Blob): Promise<ImageBitmap> {
     return createImageBitmap(file, { imageOrientation: 'from-image' });
 }
 
-export function drawScaled(source: CanvasImageSource, w: number, h: number): AnyCanvas {
+export function drawScaled(
+    source: CanvasImageSource,
+    w: number,
+    h: number,
+): AnyCanvas {
     const canvas = createCanvas(w, h);
     const ctx = ctx2d(canvas);
     ctx.imageSmoothingQuality = 'high';

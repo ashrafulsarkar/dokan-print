@@ -2,7 +2,11 @@
  * Sharpness score: variance of the Laplacian on a grayscale image (§6.2-7 "blurry").
  * Run on a face crop scaled to ≤256 px so scores are comparable between photos.
  */
-export function laplacianVariance(gray: Float32Array, w: number, h: number): number {
+export function laplacianVariance(
+    gray: Float32Array,
+    w: number,
+    h: number,
+): number {
     if (w < 3 || h < 3) {
         return 0;
     }
@@ -14,7 +18,12 @@ export function laplacianVariance(gray: Float32Array, w: number, h: number): num
     for (let y = 1; y < h - 1; y++) {
         for (let x = 1; x < w - 1; x++) {
             const i = y * w + x;
-            const lap = gray[i - w] + gray[i + w] + gray[i - 1] + gray[i + 1] - 4 * gray[i];
+            const lap =
+                gray[i - w] +
+                gray[i + w] +
+                gray[i - 1] +
+                gray[i + 1] -
+                4 * gray[i];
             sum += lap;
             sumSq += lap * lap;
             n++;

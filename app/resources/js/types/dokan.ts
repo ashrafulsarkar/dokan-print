@@ -1,0 +1,119 @@
+import type { PhotoParams, PresetRules, Warning } from '@/photo-engine/types';
+
+export type { PresetRules, PhotoParams, Warning };
+
+export interface CustomerShop {
+    name: string;
+    slug: string;
+    logo_url: string | null;
+    is_open: boolean;
+    accepting: boolean;
+    welcome_message: string | null;
+    accept_photos: boolean;
+    accept_documents: boolean;
+    phone_required: boolean;
+    upload_original_photo: boolean;
+    default_photo_copies: number;
+    default_doc_copies: number;
+}
+
+export interface UploadLimits {
+    max_bytes: number;
+    chunk_bytes: number;
+    retention_hours: number;
+}
+
+export interface OrderStatusPayload {
+    public_id: string;
+    token_no: number;
+    token_date: string;
+    stage: 'sent' | 'printing' | 'ready' | 'problem' | 'cancelled';
+    problem_message: string | null;
+    cancel_reason: string | null;
+    total: string | null;
+    item_count: number;
+    signal_url: string;
+    signal_version: number;
+    created_at: string;
+}
+
+export interface PrintInfo {
+    type: string;
+    status: 'queued' | 'claimed' | 'printed' | 'converted' | 'failed';
+    attempts: number;
+    error: string | null;
+}
+
+export interface BoardItem {
+    id: number;
+    type: 'document' | 'photo_sheet' | 'nid_copy';
+    original_name: string | null;
+    mime: string | null;
+    is_word: boolean;
+    processing_status:
+        | 'pending'
+        | 'auto_pending'
+        | 'processing'
+        | 'ready'
+        | 'auto_failed'
+        | 'error';
+    processing_error: string | null;
+    page_count: number | null;
+    page_count_unverified: boolean;
+    page_range: string | null;
+    copies: number;
+    color: boolean;
+    paper: string;
+    duplex: boolean;
+    orientation: 'auto' | 'portrait' | 'landscape';
+    defaults: string[];
+    preset_id: number | null;
+    warnings: Warning[];
+    photo_params: PhotoParams | null;
+    paper_layout: Record<string, unknown> | null;
+    unit_price: number;
+    line_total: number;
+    line_total_display: string;
+    can_print: boolean;
+    print: PrintInfo | null;
+    urls: Record<
+        | 'thumb'
+        | 'original'
+        | 'straightened'
+        | 'mask'
+        | 'final'
+        | 'print'
+        | 'digital',
+        string | null
+    >;
+}
+
+export interface BoardOrder {
+    id: number;
+    public_id: string;
+    token_no: number;
+    created_at: string;
+    customer_name: string | null;
+    customer_phone: string | null;
+    customer_note: string | null;
+    status: string;
+    column: 'new' | 'printing' | 'ready' | null;
+    problem_message: string | null;
+    source: 'web' | 'counter' | 'whatsapp';
+    subtotal: number;
+    total: number;
+    total_display: string;
+    total_overridden: boolean;
+    payment_status: 'unpaid' | 'paid' | 'credit';
+    delivered_at: string | null;
+    items: BoardItem[];
+}
+
+export interface CurrentShopProp {
+    id: number;
+    name: string;
+    slug: string;
+    is_open: boolean;
+    role: 'owner' | 'staff' | null;
+    upload_url: string;
+}

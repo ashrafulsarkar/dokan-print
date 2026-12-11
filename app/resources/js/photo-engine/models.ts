@@ -2,7 +2,11 @@
  * MediaPipe models (Apache-2.0), served from our own domain and cached by the service
  * worker so a phone downloads them only once (§3 Photo Engine).
  */
-import { FaceDetector, FilesetResolver, ImageSegmenter } from '@mediapipe/tasks-vision';
+import {
+    FaceDetector,
+    FilesetResolver,
+    ImageSegmenter,
+} from '@mediapipe/tasks-vision';
 import type { FaceDetection } from './types';
 
 export interface ModelPaths {
@@ -19,12 +23,23 @@ export const DEFAULT_PATHS: ModelPaths = {
 };
 
 export interface Models {
-    detectFaces(image: TexImageSource | OffscreenCanvas | ImageBitmap, w: number, h: number): FaceDetection[];
-    segment(image: TexImageSource | OffscreenCanvas | ImageBitmap): Float32Array | null;
+    detectFaces(
+        image: TexImageSource | OffscreenCanvas | ImageBitmap,
+        w: number,
+        h: number,
+    ): FaceDetection[];
+    segment(
+        image: TexImageSource | OffscreenCanvas | ImageBitmap,
+    ): Float32Array | null;
 }
 
-export async function loadModels(paths: ModelPaths = DEFAULT_PATHS): Promise<Models> {
-    const fileset = await FilesetResolver.forVisionTasks(paths.wasmBase, paths.useModule);
+export async function loadModels(
+    paths: ModelPaths = DEFAULT_PATHS,
+): Promise<Models> {
+    const fileset = await FilesetResolver.forVisionTasks(
+        paths.wasmBase,
+        paths.useModule,
+    );
 
     const [detector, segmenter] = await Promise.all([
         FaceDetector.createFromOptions(fileset, {
@@ -33,7 +48,10 @@ export async function loadModels(paths: ModelPaths = DEFAULT_PATHS): Promise<Mod
             minDetectionConfidence: 0.5,
         }),
         ImageSegmenter.createFromOptions(fileset, {
-            baseOptions: { modelAssetPath: paths.segmenterModel, delegate: 'CPU' },
+            baseOptions: {
+                modelAssetPath: paths.segmenterModel,
+                delegate: 'CPU',
+            },
             runningMode: 'IMAGE',
             outputCategoryMask: false,
             outputConfidenceMasks: true,
@@ -52,15 +70,22 @@ export async function loadModels(paths: ModelPaths = DEFAULT_PATHS): Promise<Mod
                     return [];
                 }
 
-                return [{
-                    box: { x: b.originX, y: b.originY, w: b.width, h: b.height },
-                    // BlazeFace keypoints 0 and 1 are the eyes, normalised 0..1.
-                    eyes: [
-                        { x: k[0].x * w, y: k[0].y * h },
-                        { x: k[1].x * w, y: k[1].y * h },
-                    ],
-                    score: d.categories[0]?.score ?? 0,
-                }];
+                return [
+                    {
+                        box: {
+                            x: b.originX,
+                            y: b.originY,
+                            w: b.width,
+                            h: b.height,
+                        },
+                        // BlazeFace keypoints 0 and 1 are the eyes, normalised 0..1.
+                        eyes: [
+                            { x: k[0].x * w, y: k[0].y * h },
+                            { x: k[1].x * w, y: k[1].y * h },
+                        ],
+                        score: d.categories[0]?.score ?? 0,
+                    },
+                ];
             });
         },
 
@@ -69,7 +94,9 @@ export async function loadModels(paths: ModelPaths = DEFAULT_PATHS): Promise<Mod
             const masks = result.confidenceMasks ?? [];
             // Selfie segmenter: the last mask is the person.
             const mask = masks[masks.length - 1];
-            const data = mask ? new Float32Array(mask.getAsFloat32Array()) : null;
+            const data = mask
+                ? new Float32Array(mask.getAsFloat32Array())
+                : null;
             masks.forEach((m) => m.close());
 
             return data;

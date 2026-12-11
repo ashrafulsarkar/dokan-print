@@ -14,24 +14,37 @@ import type { EngineResult, PhotoParams, PresetRules } from './types';
 export * from './types';
 export { render, renderJpeg } from './render';
 export { applyAdjustments, autoLevels } from './adjust';
-export { computeCropBox, computeWarnings, levellingRotation, rotatePoint } from './geometry';
+export {
+    computeCropBox,
+    computeWarnings,
+    levellingRotation,
+    rotatePoint,
+} from './geometry';
 
 export const PROCESS_TIMEOUT_MS = 10_000;
 export const INIT_TIMEOUT_MS = 25_000;
 
-export type ClientResult = Omit<EngineResult, 'analysis'> & { key: string; analysis: EngineResult['analysis'] };
+export type ClientResult = Omit<EngineResult, 'analysis'> & {
+    key: string;
+    analysis: EngineResult['analysis'];
+};
 
 export function isSupported(): boolean {
-    return typeof Worker !== 'undefined'
-        && typeof WebAssembly !== 'undefined'
-        && typeof OffscreenCanvas !== 'undefined'
-        && typeof createImageBitmap !== 'undefined';
+    return (
+        typeof Worker !== 'undefined' &&
+        typeof WebAssembly !== 'undefined' &&
+        typeof OffscreenCanvas !== 'undefined' &&
+        typeof createImageBitmap !== 'undefined'
+    );
 }
 
 export class PhotoEngine {
     private worker: Worker | null = null;
     private seq = 0;
-    private pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
+    private pending = new Map<
+        number,
+        { resolve: (v: unknown) => void; reject: (e: Error) => void }
+    >();
     private ready: Promise<boolean> | null = null;
 
     constructor(private paths: ModelPaths = DEFAULT_PATHS) {}
@@ -47,20 +60,34 @@ export class PhotoEngine {
         }
 
         try {
-            this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+            this.worker = new Worker(new URL('./worker.ts', import.meta.url), {
+                type: 'module',
+            });
             this.worker.onmessage = (e) => this.onMessage(e.data);
-            this.worker.onerror = () => this.failAll(new Error('worker crashed'));
+            this.worker.onerror = () =>
+                this.failAll(new Error('worker crashed'));
         } catch {
             return (this.ready = Promise.resolve(false));
         }
 
-        this.ready = this.call('init', { paths: this.paths }, INIT_TIMEOUT_MS).then(() => true, () => false);
+        this.ready = this.call(
+            'init',
+            { paths: this.paths },
+            INIT_TIMEOUT_MS,
+        ).then(
+            () => true,
+            () => false,
+        );
 
         return this.ready;
     }
 
     /** Process one photo; null means "use the fallback" (upload the original). */
-    async process(file: Blob, preset: PresetRules, options: ProcessOptions = {}): Promise<ClientResult | null> {
+    async process(
+        file: Blob,
+        preset: PresetRules,
+        options: ProcessOptions = {},
+    ): Promise<ClientResult | null> {
         if (!(await this.warmUp())) {
             return null;
         }
@@ -68,7 +95,11 @@ export class PhotoEngine {
         const key = `p${++this.seq}`;
 
         try {
-            const result = (await this.call('process', { key, file, preset, options }, PROCESS_TIMEOUT_MS)) as EngineResult;
+            const result = (await this.call(
+                'process',
+                { key, file, preset, options },
+                PROCESS_TIMEOUT_MS,
+            )) as EngineResult;
 
             return { ...result, key };
         } catch (e) {
@@ -84,9 +115,18 @@ export class PhotoEngine {
     }
 
     /** Re-render a processed photo for another preset or edited parameters. */
-    async rerender(key: string, preset: PresetRules, options: ProcessOptions = {}, params?: Partial<PhotoParams>): Promise<ClientResult | null> {
+    async rerender(
+        key: string,
+        preset: PresetRules,
+        options: ProcessOptions = {},
+        params?: Partial<PhotoParams>,
+    ): Promise<ClientResult | null> {
         try {
-            const result = (await this.call('rerender', { key, preset, options, params }, PROCESS_TIMEOUT_MS)) as EngineResult;
+            const result = (await this.call(
+                'rerender',
+                { key, preset, options, params },
+                PROCESS_TIMEOUT_MS,
+            )) as EngineResult;
 
             return { ...result, key };
         } catch {
@@ -105,7 +145,11 @@ export class PhotoEngine {
         this.failAll(new Error('terminated'));
     }
 
-    private call(type: string, payload: Record<string, unknown>, timeout: number): Promise<unknown> {
+    private call(
+        type: string,
+        payload: Record<string, unknown>,
+        timeout: number,
+    ): Promise<unknown> {
         if (!this.worker) {
             return Promise.reject(new Error('no worker'));
         }

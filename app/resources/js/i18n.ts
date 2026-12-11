@@ -13,7 +13,9 @@ export const i18n = createI18n({
     messages: {},
 });
 
-export function loadTranslations(t: { locale: string; messages: Record<string, unknown> } | undefined) {
+export function loadTranslations(
+    t: { locale: string; messages: Record<string, unknown> } | undefined,
+) {
     if (!t) {
         return;
     }
@@ -24,8 +26,13 @@ export function loadTranslations(t: { locale: string; messages: Record<string, u
 }
 
 /** Bangla digits for counters and token numbers when the locale is bn. */
-export function localDigits(value: number | string, locale = i18n.global.locale.value): string {
+export function localDigits(
+    value: number | string,
+    locale = i18n.global.locale.value,
+): string {
     const s = String(value);
 
-    return locale === 'bn' ? s.replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]) : s;
+    return locale === 'bn'
+        ? s.replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)])
+        : s;
 }

@@ -41,10 +41,22 @@ export function rotatePoint(p: Point, center: Point, degrees: number): Point {
  * The crop for a preset: head height and eye line at the preset's ratios (§6.2-4),
  * centred between the eyes, in the rotated image frame.
  */
-export function computeCropBox(face: FaceDetection, imgW: number, imgH: number, rotation: number, preset: PresetRules): Box {
+export function computeCropBox(
+    face: FaceDetection,
+    imgW: number,
+    imgH: number,
+    rotation: number,
+    preset: PresetRules,
+): Box {
     const center = { x: imgW / 2, y: imgH / 2 };
-    const eyes = face.eyes.map((e) => rotatePoint(e, center, rotation)) as [Point, Point];
-    const eyeMid = { x: (eyes[0].x + eyes[1].x) / 2, y: (eyes[0].y + eyes[1].y) / 2 };
+    const eyes = face.eyes.map((e) => rotatePoint(e, center, rotation)) as [
+        Point,
+        Point,
+    ];
+    const eyeMid = {
+        x: (eyes[0].x + eyes[1].x) / 2,
+        y: (eyes[0].y + eyes[1].y) / 2,
+    };
 
     // The face box height barely changes with small rotations, so use it as is.
     const headHeight = face.box.h * HEAD_FROM_FACE_BOX;
@@ -60,7 +72,11 @@ export function computeCropBox(face: FaceDetection, imgW: number, imgH: number, 
 }
 
 /** A centred crop of the right ratio, used when no face is found (manual fix later). */
-export function centredCropBox(imgW: number, imgH: number, preset: PresetRules): Box {
+export function centredCropBox(
+    imgW: number,
+    imgH: number,
+    preset: PresetRules,
+): Box {
     const ratio = preset.width_px / preset.height_px;
     let w = imgW * 0.9;
     let h = w / ratio;
@@ -70,7 +86,12 @@ export function centredCropBox(imgW: number, imgH: number, preset: PresetRules):
         w = h * ratio;
     }
 
-    return { x: round2((imgW - w) / 2), y: round2((imgH - h) / 2), w: round2(w), h: round2(h) };
+    return {
+        x: round2((imgW - w) / 2),
+        y: round2((imgH - h) / 2),
+        w: round2(w),
+        h: round2(h),
+    };
 }
 
 /** Faces that count: confident and at least 30 % the height of the largest one. */
@@ -78,7 +99,9 @@ export function significantFaces(faces: FaceDetection[]): FaceDetection[] {
     const confident = faces.filter((f) => f.score >= 0.6);
     const largest = Math.max(0, ...confident.map((f) => f.box.h));
 
-    return confident.filter((f) => f.box.h >= largest * 0.3).sort((a, b) => b.box.h - a.box.h);
+    return confident
+        .filter((f) => f.box.h >= largest * 0.3)
+        .sort((a, b) => b.box.h - a.box.h);
 }
 
 /** Fraction of the crop that lies outside the image. */
@@ -128,8 +151,16 @@ export function computeWarnings(input: WarningInput): Warning[] {
     }
 
     const f = faces[0].box;
-    const touchesEdge = f.x <= 2 || f.y <= 2 || f.x + f.w >= input.imgW - 2 || f.y + f.h >= input.imgH - 2;
-    if (touchesEdge || (input.crop && outsideFraction(input.crop, input.imgW, input.imgH) > 0.02)) {
+    const touchesEdge =
+        f.x <= 2 ||
+        f.y <= 2 ||
+        f.x + f.w >= input.imgW - 2 ||
+        f.y + f.h >= input.imgH - 2;
+    if (
+        touchesEdge ||
+        (input.crop &&
+            outsideFraction(input.crop, input.imgW, input.imgH) > 0.02)
+    ) {
         warnings.push('cut_off');
     }
 
@@ -137,7 +168,11 @@ export function computeWarnings(input: WarningInput): Warning[] {
 }
 
 /** Scale (w, h) so the long side is at most `max`. */
-export function fitWithin(w: number, h: number, max: number): { w: number; h: number; scale: number } {
+export function fitWithin(
+    w: number,
+    h: number,
+    max: number,
+): { w: number; h: number; scale: number } {
     const scale = Math.min(1, max / Math.max(w, h));
 
     return { w: Math.round(w * scale), h: Math.round(h * scale), scale };

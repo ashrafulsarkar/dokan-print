@@ -11,7 +11,10 @@ export interface Adjustments {
     saturation: number; // -100..100
 }
 
-export function applyAdjustments(data: Uint8ClampedArray, adj: Adjustments): void {
+export function applyAdjustments(
+    data: Uint8ClampedArray,
+    adj: Adjustments,
+): void {
     if (!adj.brightness && !adj.contrast && !adj.saturation) {
         return;
     }
@@ -39,11 +42,18 @@ export function applyAdjustments(data: Uint8ClampedArray, adj: Adjustments): voi
 }
 
 /** Luminance histogram (256 bins) of an RGBA buffer, optionally sampling every n-th pixel. */
-export function luminanceHistogram(data: Uint8ClampedArray, step = 1): Uint32Array {
+export function luminanceHistogram(
+    data: Uint8ClampedArray,
+    step = 1,
+): Uint32Array {
     const hist = new Uint32Array(256);
 
     for (let i = 0; i < data.length; i += 4 * step) {
-        hist[Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2])]++;
+        hist[
+            Math.round(
+                0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2],
+            )
+        ]++;
     }
 
     return hist;
@@ -67,7 +77,10 @@ function percentile(hist: Uint32Array, p: number): number {
  * Automatic brightness/contrast from the face histogram — numbers only, the image is
  * not changed here (§6.2-6). Aims for a mid-tone face with a healthy spread.
  */
-export function autoLevels(hist: Uint32Array): { brightness: number; contrast: number } {
+export function autoLevels(hist: Uint32Array): {
+    brightness: number;
+    contrast: number;
+} {
     const total = hist.reduce((a, v) => a + v, 0);
 
     if (total === 0) {

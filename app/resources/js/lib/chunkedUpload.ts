@@ -24,19 +24,28 @@ export interface UploadResponse {
 }
 
 export class UploadError extends Error {
-    constructor(message: string, public status: number, public errors: Record<string, string[]> = {}) {
+    constructor(
+        message: string,
+        public status: number,
+        public errors: Record<string, string[]> = {},
+    ) {
         super(message);
     }
 }
 
-export async function chunkedUpload(o: ChunkedUploadOptions): Promise<UploadResponse> {
+export async function chunkedUpload(
+    o: ChunkedUploadOptions,
+): Promise<UploadResponse> {
     const total = Math.max(1, Math.ceil(o.file.size / o.chunkBytes));
     let uploadId: string | null = null;
     let last: UploadResponse | null = null;
 
     for (let index = 0; index < total; index++) {
         const form = new FormData();
-        const chunk = o.file.slice(index * o.chunkBytes, Math.min(o.file.size, (index + 1) * o.chunkBytes));
+        const chunk = o.file.slice(
+            index * o.chunkBytes,
+            Math.min(o.file.size, (index + 1) * o.chunkBytes),
+        );
 
         if (uploadId) {
             form.append('upload_id', uploadId);
@@ -60,7 +69,9 @@ export async function chunkedUpload(o: ChunkedUploadOptions): Promise<UploadResp
             }
         }
 
-        last = await sendWithRetry(o, form, (f) => o.onProgress?.((index + f) / total));
+        last = await sendWithRetry(o, form, (f) =>
+            o.onProgress?.((index + f) / total),
+        );
         uploadId = last.upload_id;
     }
 
@@ -69,7 +80,11 @@ export async function chunkedUpload(o: ChunkedUploadOptions): Promise<UploadResp
     return last!;
 }
 
-async function sendWithRetry(o: ChunkedUploadOptions, form: FormData, onPart: (f: number) => void): Promise<UploadResponse> {
+async function sendWithRetry(
+    o: ChunkedUploadOptions,
+    form: FormData,
+    onPart: (f: number) => void,
+): Promise<UploadResponse> {
     const retries = o.maxRetries ?? 6;
 
     for (let attempt = 0; ; attempt++) {
@@ -83,12 +98,18 @@ async function sendWithRetry(o: ChunkedUploadOptions, form: FormData, onPart: (f
                 throw e;
             }
 
-            await new Promise((r) => setTimeout(r, Math.min(15000, 600 * 2 ** attempt)));
+            await new Promise((r) =>
+                setTimeout(r, Math.min(15000, 600 * 2 ** attempt)),
+            );
         }
     }
 }
 
-function send(o: ChunkedUploadOptions, form: FormData, onPart: (f: number) => void): Promise<UploadResponse> {
+function send(
+    o: ChunkedUploadOptions,
+    form: FormData,
+    onPart: (f: number) => void,
+): Promise<UploadResponse> {
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open('POST', o.url);
@@ -102,9 +123,13 @@ function send(o: ChunkedUploadOptions, form: FormData, onPart: (f: number) => vo
             xhr.setRequestHeader(k, v);
         }
 
-        xhr.upload.onprogress = (e) => e.lengthComputable && onPart(e.loaded / e.total);
+        xhr.upload.onprogress = (e) =>
+            e.lengthComputable && onPart(e.loaded / e.total);
         xhr.onload = () => {
-            let body: { message?: string; errors?: Record<string, string[]> } & Partial<UploadResponse> = {};
+            let body: {
+                message?: string;
+                errors?: Record<string, string[]>;
+            } & Partial<UploadResponse> = {};
             try {
                 body = JSON.parse(xhr.responseText || '{}');
             } catch {
@@ -114,8 +139,16 @@ function send(o: ChunkedUploadOptions, form: FormData, onPart: (f: number) => vo
             if (xhr.status >= 200 && xhr.status < 300) {
                 resolve(body as UploadResponse);
             } else {
-                const first = body.errors ? Object.values(body.errors)[0]?.[0] : undefined;
-                reject(new UploadError(first ?? body.message ?? `HTTP ${xhr.status}`, xhr.status, body.errors));
+                const first = body.errors
+                    ? Object.values(body.errors)[0]?.[0]
+                    : undefined;
+                reject(
+                    new UploadError(
+                        first ?? body.message ?? `HTTP ${xhr.status}`,
+                        xhr.status,
+                        body.errors,
+                    ),
+                );
             }
         };
         xhr.onerror = () => reject(new UploadError('network', 0));
@@ -149,8 +182,14 @@ export async function postJson<T>(url: string, body: unknown): Promise<T> {
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-        const first = data.errors ? (Object.values(data.errors)[0] as string[])?.[0] : undefined;
-        throw new UploadError(first ?? data.message ?? `HTTP ${res.status}`, res.status, data.errors ?? {});
+        const first = data.errors
+            ? (Object.values(data.errors)[0] as string[])?.[0]
+            : undefined;
+        throw new UploadError(
+            first ?? data.message ?? `HTTP ${res.status}`,
+            res.status,
+            data.errors ?? {},
+        );
     }
 
     return data as T;

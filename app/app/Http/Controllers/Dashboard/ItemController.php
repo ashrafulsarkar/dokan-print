@@ -146,8 +146,13 @@ class ItemController extends Controller
             ? $request->file($key)->storeAs($dir, basename($this->files->newPath($dir, $ext)), 'local')
             : null;
 
-        // A HEIC/WebP original converted by the dashboard engine arrives as "straightened".
-        if (! $item->straightened_path && ($straightened = $store('straightened', 'jpg'))) {
+        // The dashboard engine sends its own straightened image when it worked from an
+        // unprocessed upload (HEIC/WebP, or a fallback JPEG with EXIF rotation / > 2400 px):
+        // the crop box refers to that image, so it replaces the stored one.
+        if ($straightened = $store('straightened', 'jpg')) {
+            if ($item->straightened_path && $item->straightened_path !== $item->original_path) {
+                $this->files->delete($item->straightened_path);
+            }
             $item->forceFill(['straightened_path' => $straightened])->save();
         }
 

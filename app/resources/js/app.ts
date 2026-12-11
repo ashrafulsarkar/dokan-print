@@ -24,8 +24,8 @@ void createInertiaApp({
                 return AppLayout;
         }
     },
-    withApp: (app, { initialPage }) => {
-        loadTranslations((initialPage.props as { translations?: never }).translations);
+    withApp: (app, { page }) => {
+        loadTranslations((page.props as { translations?: never }).translations);
         app.use(i18n);
         app.directive('focus', {
             mounted: (el: HTMLElement, shouldFocus) => {
@@ -41,7 +41,9 @@ void createInertiaApp({
 });
 
 router.on('navigate', (event) => {
-    loadTranslations((event.detail.page.props as { translations?: never }).translations);
+    loadTranslations(
+        (event.detail.page.props as { translations?: never }).translations,
+    );
 });
 
 initializeTheme();

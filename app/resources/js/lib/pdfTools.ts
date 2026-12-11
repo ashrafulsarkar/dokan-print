@@ -13,13 +13,18 @@ export interface PdfInfo {
 export async function inspectPdf(file: Blob): Promise<PdfInfo> {
     try {
         const pdfjs = await import('pdfjs-dist');
-        const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
+        const workerUrl = (
+            await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+        ).default;
         pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-        const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+        const task = pdfjs.getDocument({
+            data: new Uint8Array(await file.arrayBuffer()),
+        });
+        const doc = await task.promise;
         const thumb = await renderFirstPage(doc).catch(() => null);
         const pageCount = doc.numPages;
-        await doc.destroy();
+        await task.destroy();
 
         return { pageCount, thumb, encrypted: false };
     } catch (e) {
@@ -34,7 +39,9 @@ export async function inspectPdf(file: Blob): Promise<PdfInfo> {
     }
 }
 
-async function renderFirstPage(doc: { getPage(n: number): Promise<any> }): Promise<Blob | null> {
+async function renderFirstPage(doc: {
+    getPage(n: number): Promise<any>;
+}): Promise<Blob | null> {
     const page = await doc.getPage(1);
     const viewport = page.getViewport({ scale: 1 });
     const scale = 240 / Math.max(viewport.width, viewport.height);
@@ -42,9 +49,15 @@ async function renderFirstPage(doc: { getPage(n: number): Promise<any> }): Promi
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil(vp.width);
     canvas.height = Math.ceil(vp.height);
-    await page.render({ canvas, canvasContext: canvas.getContext('2d')!, viewport: vp }).promise;
+    await page.render({
+        canvas,
+        canvasContext: canvas.getContext('2d')!,
+        viewport: vp,
+    }).promise;
 
-    return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.8));
+    return new Promise((resolve) =>
+        canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.8),
+    );
 }
 
 /** Photos of paper pages → A4 PDF, each photo fitted on its own page. */
@@ -60,32 +73,57 @@ export async function imagesToPdf(files: Blob[]): Promise<Blob> {
         const landscape = image.width > image.height;
         const [pw, ph] = landscape ? [A4[1], A4[0]] : A4;
         const page = pdf.addPage([pw, ph]);
-        const scale = Math.min((pw - 2 * margin) / image.width, (ph - 2 * margin) / image.height);
+        const scale = Math.min(
+            (pw - 2 * margin) / image.width,
+            (ph - 2 * margin) / image.height,
+        );
         const w = image.width * scale;
         const h = image.height * scale;
-        page.drawImage(image, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
+        page.drawImage(image, {
+            x: (pw - w) / 2,
+            y: (ph - h) / 2,
+            width: w,
+            height: h,
+        });
     }
 
-    return new Blob([await pdf.save()], { type: 'application/pdf' });
+    return new Blob([(await pdf.save()) as Uint8Array<ArrayBuffer>], {
+        type: 'application/pdf',
+    });
 }
 
 /** Re-encode any browser-readable image (with EXIF rotation) as a ≤2400 px JPEG. */
-export async function toJpegBytes(file: Blob, maxSide = 2400): Promise<Uint8Array> {
-    const bitmap = await createImageBitmap(await decodable(file), { imageOrientation: 'from-image' });
+export async function toJpegBytes(
+    file: Blob,
+    maxSide = 2400,
+): Promise<Uint8Array> {
+    const bitmap = await createImageBitmap(await decodable(file), {
+        imageOrientation: 'from-image',
+    });
     const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    canvas
+        .getContext('2d')!
+        .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
-    const blob: Blob = await new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', 0.9));
+    const blob: Blob = await new Promise((resolve, reject) =>
+        canvas.toBlob(
+            (b) => (b ? resolve(b) : reject(new Error('encode'))),
+            'image/jpeg',
+            0.9,
+        ),
+    );
 
     return new Uint8Array(await blob.arrayBuffer());
 }
 
 /** HEIC → JPEG only when the browser cannot open HEIC itself (§3: heic2any). */
 export async function decodable(file: Blob): Promise<Blob> {
-    const isHeic = /heic|heif/i.test(file.type) || (file instanceof File && /\.(heic|heif)$/i.test(file.name));
+    const isHeic =
+        /heic|heif/i.test(file.type) ||
+        (file instanceof File && /\.(heic|heif)$/i.test(file.name));
 
     if (!isHeic) {
         return file;
@@ -98,14 +136,21 @@ export async function decodable(file: Blob): Promise<Blob> {
         return file;
     } catch {
         const heic2any = (await import('heic2any')).default;
-        const out = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 });
+        const out = await heic2any({
+            blob: file,
+            toType: 'image/jpeg',
+            quality: 0.92,
+        });
 
         return Array.isArray(out) ? out[0] : out;
     }
 }
 
 export function isImage(file: File): boolean {
-    return /^image\//.test(file.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
+    return (
+        file.type.startsWith('image/') ||
+        /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)
+    );
 }
 
 export function isPdf(file: File): boolean {
@@ -113,5 +158,8 @@ export function isPdf(file: File): boolean {
 }
 
 export function isWord(file: File): boolean {
-    return /\.(docx?|DOCX?)$/.test(file.name) || /msword|wordprocessingml/.test(file.type);
+    return (
+        /\.(docx?|DOCX?)$/.test(file.name) ||
+        /msword|wordprocessingml/.test(file.type)
+    );
 }
