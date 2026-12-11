@@ -319,7 +319,7 @@ onBeforeUnmount(() => {
 
 <template>
     <Dialog :open="true" @update:open="(v) => !v && emit('close')">
-        <DialogContent class="max-w-3xl">
+        <DialogContent class="sm:max-w-3xl">
             <DialogHeader>
                 <DialogTitle
                     >{{ t('photo.title') }} — {{ preset?.name }}</DialogTitle

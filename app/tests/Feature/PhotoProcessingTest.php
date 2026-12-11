@@ -175,3 +175,19 @@ test('the editor save validates and can print in one step', function () {
         ->and($item->photo_params['background'])->toBe('#dbeafe')
         ->and($item->latestPrintJob->status->value)->toBe('queued');
 });
+
+test('an editor save without a new mask keeps using the stored one for the background', function () {
+    $item = placeOrder($this->shop, [['upload_id' => processedPhotoUpload($this->shop)->id]])->items->first();
+    expect($item->mask_path)->not->toBeNull();
+
+    $this->actingAs($this->owner)->post(route('dashboard.items.photo', $item), [
+        'final' => \Illuminate\Http\UploadedFile::fake()->createWithContent('f.jpg', jpegBytes(passport()->width_px, passport()->height_px)),
+        'photo_params' => json_encode(validPhotoParams(passport(), ['background' => '#e5e7eb', 'auto' => false, 'brightness' => 12])),
+    ])->assertRedirect();
+
+    $item->refresh();
+    expect($item->processing_status)->toBe(ProcessingStatus::Ready)
+        ->and($item->photo_params['background'])->toBe('#e5e7eb')
+        ->and($item->photo_params['brightness'])->toBe(12)
+        ->and($item->mask_path)->not->toBeNull();
+});

@@ -76,7 +76,14 @@ export class PhotoEngine {
             INIT_TIMEOUT_MS,
         ).then(
             () => true,
-            () => false,
+            (e: Error) => {
+                console.warn(
+                    '[photo-engine] unavailable, using fallback:',
+                    e.message,
+                );
+
+                return false;
+            },
         );
 
         return this.ready;
@@ -97,12 +104,16 @@ export class PhotoEngine {
         try {
             const result = (await this.call(
                 'process',
-                { key, file, preset, options },
+                { key, file, preset: plain(preset), options: plain(options) },
                 PROCESS_TIMEOUT_MS,
             )) as EngineResult;
 
             return { ...result, key };
         } catch (e) {
+            console.warn(
+                '[photo-engine] photo failed, using fallback:',
+                (e as Error).message,
+            );
             // A photo that takes >10 s means this device is too slow: stop trying, so the
             // rest of the photos go up as originals straight away (§6.2 fallback).
             if (e instanceof Error && e.message === 'timeout') {
@@ -124,7 +135,12 @@ export class PhotoEngine {
         try {
             const result = (await this.call(
                 'rerender',
-                { key, preset, options, params },
+                {
+                    key,
+                    preset: plain(preset),
+                    options: plain(options),
+                    params: params ? plain(params) : undefined,
+                },
                 PROCESS_TIMEOUT_MS,
             )) as EngineResult;
 
@@ -183,6 +199,11 @@ export class PhotoEngine {
         this.pending.forEach((p) => p.reject(error));
         this.pending.clear();
     }
+}
+
+/** Vue reactive proxies cannot be posted to a worker; send plain copies. */
+function plain<T>(value: T): T {
+    return JSON.parse(JSON.stringify(value)) as T;
 }
 
 let shared: PhotoEngine | null = null;

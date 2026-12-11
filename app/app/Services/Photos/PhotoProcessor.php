@@ -43,7 +43,8 @@ class PhotoProcessor
         $result = $this->validator->validate(
             $preset,
             $item->straightened_path ? $this->files->absolute($item->straightened_path) : null,
-            $mask ? $this->files->absolute($mask) : null,
+            // An editor save keeps the stored mask unless it sends a new one.
+            ($checkMask = $mask ?? $item->edited_mask_path ?? $item->mask_path) ? $this->files->absolute($checkMask) : null,
             $final ? $this->files->absolute($final) : null,
             $submission['params'] ?? null,
             $submission['warnings'] ?? [],
