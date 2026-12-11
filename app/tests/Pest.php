@@ -1,50 +1,167 @@
 <?php
 
+use App\Actions\CreateOrder;
+use App\Actions\Shops\CreateShop;
+use App\Enums\UploadKind;
+use App\Models\PhotoPreset;
+use App\Models\Shop;
+use App\Models\Upload;
+use App\Models\User;
+use App\Services\Devices\DeviceService;
+use App\Services\Files\FileStore;
+use Database\Seeders\PhotoPresetSeeder;
+use Database\Seeders\PlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/*
-|--------------------------------------------------------------------------
-| Test Case
-|--------------------------------------------------------------------------
-|
-| The closure you provide to your test functions is always bound to a specific PHPUnit test
-| case class. By default, that class is "PHPUnit\Framework\TestCase". Of course, you may
-| need to change it using the "pest()" function to bind different classes or traits.
-|
-*/
-
 pest()->extend(TestCase::class)
- // ->use(RefreshDatabase::class)
-    ->in('Feature');
+    ->use(RefreshDatabase::class)
+    ->in('Feature', 'Unit', 'Arch');
 
 /*
-|--------------------------------------------------------------------------
-| Expectations
-|--------------------------------------------------------------------------
-|
-| When you're writing tests, you often need to check that values meet certain conditions. The
-| "expect()" function gives you access to a set of "expectations" methods that you can use
-| to assert different things. Of course, you may extend the Expectation API at any time.
-|
+| Helpers shared by the DokanPrint tests.
 */
 
-expect()->extend('toBeOne', function () {
-    return $this->toBe(1);
-});
-
-/*
-|--------------------------------------------------------------------------
-| Functions
-|--------------------------------------------------------------------------
-|
-| While Pest is very powerful out-of-the-box, you may have some testing code specific to your
-| project that you don't want to repeat in every file. Here you can also expose helpers as
-| global functions to help you to reduce the number of lines of code in your test files.
-|
-*/
-
-function something()
+function seedCatalog(): void
 {
-    // ..
+    (new PhotoPresetSeeder)->run();
+    (new PlanSeeder)->run();
+}
+
+/** A shop with starter prices and presets; returns [shop, owner]. */
+function makeShop(array $overrides = []): array
+{
+    if (PhotoPreset::query()->doesntExist()) {
+        seedCatalog();
+    }
+
+    $owner = User::factory()->create();
+    $shop = app(CreateShop::class)->handle($owner, ['name' => $overrides['name'] ?? 'Test Shop '.Str::random(4)]);
+
+    if (isset($overrides['settings'])) {
+        $shop->forceFill(['settings' => array_merge($shop->settings, $overrides['settings'])])->save();
+        unset($overrides['settings']);
+    }
+
+    unset($overrides['name']);
+    if ($overrides) {
+        $shop->forceFill($overrides)->save();
+    }
+
+    return [$shop->fresh(), $owner];
+}
+
+function passport(): PhotoPreset
+{
+    return PhotoPreset::query()->where('slug', 'bd-passport')->firstOrFail();
+}
+
+/** JPEG bytes of the given size (GD). */
+function jpegBytes(int $w, int $h, int $quality = 90): string
+{
+    $img = imagecreatetruecolor($w, $h);
+    imagefill($img, 0, 0, imagecolorallocate($img, 120, 160, 200));
+    imagefilledellipse($img, intdiv($w, 2), intdiv($h, 2), intdiv($w, 2), intdiv($h, 2), imagecolorallocate($img, 220, 170, 140));
+    ob_start();
+    imagejpeg($img, null, $quality);
+
+    return (string) ob_get_clean();
+}
+
+function pngBytes(int $w, int $h): string
+{
+    $img = imagecreatetruecolor($w, $h);
+    imagefill($img, 0, 0, imagecolorallocate($img, 255, 255, 255));
+    ob_start();
+    imagepng($img);
+
+    return (string) ob_get_clean();
+}
+
+function pdfBytes(int $pages = 1): string
+{
+    $pdf = new FPDF;
+    $pdf->SetFont('Helvetica', '', 14);
+    for ($i = 1; $i <= $pages; $i++) {
+        $pdf->AddPage();
+        $pdf->Text(20, 20, "Page {$i}");
+    }
+
+    return $pdf->Output('S');
+}
+
+/** A completed upload, as if all chunks had arrived (skips HTTP). */
+function completedUpload(Shop $shop, UploadKind $kind, string $bytes, string $name, array $meta = [], array $extras = []): Upload
+{
+    $files = app(FileStore::class);
+    $upload = Upload::create([
+        'shop_id' => $shop->id, 'kind' => $kind, 'original_name' => $name,
+        'size_bytes' => strlen($bytes), 'total_chunks' => 1, 'received_chunks' => 1,
+    ]);
+    $path = $files->put($files->uploadDir($upload->id).'/source.'.pathinfo($name, PATHINFO_EXTENSION), $bytes);
+
+    foreach ($extras as $key => [$ext, $content]) {
+        $meta["{$key}_path"] = $files->put($files->uploadDir($upload->id)."/{$key}.{$ext}", $content);
+    }
+
+    $upload->forceFill(['path' => $path, 'mime' => $files->mime($path), 'meta' => $meta, 'completed_at' => now()])->save();
+
+    return $upload;
+}
+
+/** Valid Photo Engine output for the passport preset on an 800×1000 straightened image. */
+function validPhotoParams(PhotoPreset $preset, array $overrides = []): array
+{
+    $h = 600.0;
+    $w = round($h * $preset->width_px / $preset->height_px, 2);
+
+    return array_merge([
+        'crop_box' => ['x' => 400 - $w / 2, 'y' => 150, 'w' => $w, 'h' => $h],
+        'rotation' => 2.5,
+        'background' => '#ffffff',
+        'brightness' => 5,
+        'contrast' => 0,
+        'saturation' => 0,
+        'auto' => true,
+        'engine_version' => '1.0.0',
+        'preset_id' => $preset->id,
+    ], $overrides);
+}
+
+function processedPhotoUpload(Shop $shop, ?PhotoPreset $preset = null, array $paramOverrides = [], ?array $maskSize = null, ?array $finalSize = null): Upload
+{
+    $preset ??= passport();
+    $maskSize ??= [800, 1000];
+    $finalSize ??= [$preset->width_px, $preset->height_px];
+
+    return completedUpload($shop, UploadKind::Photo, jpegBytes(800, 1000), 'photo.jpg', [
+        'photo_params' => validPhotoParams($preset, $paramOverrides),
+        'warnings' => ['blurry', 'not-a-warning'],
+        'processed' => true,
+    ], [
+        'mask' => ['png', pngBytes(...$maskSize)],
+        'final' => ['jpg', jpegBytes(...$finalSize)],
+    ]);
+}
+
+function placeOrder(Shop $shop, array $items, array $extra = []): App\Models\Order
+{
+    return app(CreateOrder::class)->handle($shop, ['items' => $items] + $extra);
+}
+
+/** Pair a device for the shop and return [device, token]. */
+function pairDevice(Shop $shop, string $name = 'Counter PC'): array
+{
+    $service = app(DeviceService::class);
+    $code = $service->createPairing($shop, $name)['code'];
+    $result = $service->pair($code, $name, 'windows', '1.0.0');
+
+    return [$result['device'], $result['token']];
+}
+
+function fakeStorage(): void
+{
+    Storage::fake('local');
 }

@@ -32,7 +32,9 @@ class PhotoProcessor
         $mask = $submission['mask'] ?? null;
         $edited = (bool) ($submission['edited'] ?? false);
 
-        if (! $preset) {
+        // No preset, or only a HEIC/WebP original the phone could not decode: the dashboard
+        // Photo Engine converts and processes it (§6.2 fallback).
+        if (! $preset || (! $item->straightened_path && $item->original_path)) {
             $this->files->delete($final, $mask);
 
             return $this->markPending($item);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Actions\Shops\CreateShop;
+use App\Actions\Shops\UpdateShopPricing;
 use App\Http\Controllers\Controller;
 use App\Models\PhotoPreset;
 use App\Models\PriceRule;
@@ -12,7 +13,6 @@ use App\Support\CurrentShop;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -103,7 +103,7 @@ class ShopSettingsController extends Controller
         ]);
     }
 
-    public function updatePricing(Request $request): RedirectResponse
+    public function updatePricing(Request $request, UpdateShopPricing $update): RedirectResponse
     {
         $shop = $this->shop();
         $data = $request->validate([
@@ -137,39 +137,7 @@ class ShopSettingsController extends Controller
 
         abort_unless($data['settings']['accept_photos'] || $data['settings']['accept_documents'], 422);
 
-        DB::transaction(function () use ($shop, $data) {
-            PriceRule::query()->delete();
-            foreach ($data['rules'] ?? [] as $rule) {
-                PriceRule::create([
-                    'shop_id' => $shop->id,
-                    'service' => $rule['service'],
-                    'paper' => $rule['paper'] ?? null,
-                    'duplex' => $rule['duplex'],
-                    'min_qty' => $rule['min_qty'],
-                    'unit_price' => Money::toPaisa($rule['price']),
-                ]);
-            }
-
-            $sync = [];
-            foreach ($data['presets'] ?? [] as $preset) {
-                if ($preset['enabled']) {
-                    $sync[$preset['id']] = ['price_override' => $preset['price_override'] !== null ? Money::toPaisa($preset['price_override']) : null];
-                }
-            }
-            if ($sync) {
-                $shop->photoPresets()->sync($sync);
-            }
-
-            $defaults = $data['defaults'];
-            if (! isset($sync[$defaults['default_photo_preset_id'] ?? 0])) {
-                $defaults['default_photo_preset_id'] = array_key_first($sync) ?? $shop->default_photo_preset_id;
-            }
-
-            $settings = array_merge($shop->settings ?? [], $data['settings']);
-            $settings['min_order_total'] = Money::toPaisa($settings['min_order_total'] ?? 0);
-
-            $shop->fill($defaults + ['settings' => $settings])->save();
-        });
+        $update->handle($shop, $data);
 
         return back();
     }
