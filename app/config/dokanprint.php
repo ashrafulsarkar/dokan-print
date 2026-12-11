@@ -2,7 +2,7 @@
 
 return [
     // Where signal files are written and the URL prefix they are served from (§3.1-4).
-    'signal_dir' => env('DOKANPRINT_SIGNAL_DIR', public_path('sig')),
+    'signal_dir' => env('DOKANPRINT_SIGNAL_DIR') ?: public_path('sig'),
     'signal_url' => env('DOKANPRINT_SIGNAL_URL', '/sig'),
     'signal_poll_seconds' => 3,
 
@@ -24,7 +24,7 @@ return [
     'max_print_attempts' => 3,
 
     // Agent download (§11.6) — overridable from settings.
-    'agent_download_url' => env('DOKANPRINT_AGENT_URL', 'https://github.com/ashrafulsarkar/dokan-print/releases/latest'),
+    'agent_download_url' => env('DOKANPRINT_AGENT_URL') ?: 'https://github.com/ashrafulsarkar/dokan-print/releases/latest',
 
     // Cloudflare Turnstile (§15) — disabled when no secret is set.
     'turnstile' => [

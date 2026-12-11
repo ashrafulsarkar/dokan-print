@@ -1,0 +1,96 @@
+# DokanPrint
+
+কম্পিউটার/প্রিন্টের দোকানের জন্য অটো-প্রিন্ট সার্ভিস। কাস্টমার QR স্ক্যান করে ফাইল বা ছবি পাঠান, দোকানের কম্পিউটারে চলা প্রিন্ট এজেন্ট নিজে থেকে প্রিন্ট করে। পুরো স্পেসিফিকেশন: [`docs/SPEC.md`](docs/SPEC.md)।
+
+```
+app/      Laravel 13 + Inertia 3 + Vue 3 (TypeScript) — ওয়েব অ্যাপ, API, Photo Engine
+agent/    প্রিন্ট এজেন্ট — core/ (Rust লাইব্রেরি + CLI), src-tauri/ (Tauri 2 tray app), src/ (Vue UI)
+docs/     স্পেসিফিকেশন, Hostinger ডিপ্লয় গাইড, সিদ্ধান্তের তালিকা
+.github/  CI (tests), Hostinger auto-deploy, এজেন্ট রিলিজ
+```
+
+## লোকাল সেটআপ (ওয়েব অ্যাপ)
+
+দরকার: PHP 8.3+ (`gd`, `zip`, `mbstring`, `fileinfo`, `pdo_sqlite`), Composer 2, Node 22।
+
+```bash
+cd app
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate:fresh --seed     # ডেমো দোকান, ৩টা প্ল্যান, প্রিসেট, অ্যাডমিন, নমুনা অর্ডার
+npm install
+npm run build                         # অথবা ডেভেলপমেন্টে: composer dev
+php artisan serve
+```
+
+| | |
+|---|---|
+| কাস্টমার পেজ | http://127.0.0.1:8000/s/demo |
+| দোকানদার | `owner@dokanprint.test` / `password` → http://127.0.0.1:8000/dashboard |
+| সুপার অ্যাডমিন | `admin@dokanprint.test` / `password` |
+| সার্ভার চেক | `php artisan dokanprint:doctor` |
+
+লোকালে scheduler চালাতে: `php artisan schedule:work` (অথবা প্রতি মিনিটে `schedule:run`)।
+
+### টেস্ট
+
+```bash
+cd app
+composer ci:check        # Pint, Vite+ lint/format, vue-tsc, Vitest (Photo Engine), Pest
+php artisan test         # শুধু Pest
+npm run test:js          # শুধু Vitest
+
+# ব্রাউজার e2e (Playwright/Chromium) — অ্যাপ চালু থাকতে হবে (migrate:fresh --seed + serve)
+node tests/e2e/customer-flow.mjs           # Pixel 5, ৪x CPU থ্রটল, ১৫ সেকেন্ডের মধ্যে টোকেন
+(cd ../agent && cargo build -p dokanprint-agent-core)
+AGENT_BIN=../agent/target/debug/dokanprint-agent node tests/e2e/agent-flow.mjs
+                                            # আপলোড → এজেন্ট pair → প্রিন্ট (dry-run) → "রেডি" → ডেলিভারি
+```
+
+## প্রিন্ট এজেন্ট
+
+### টেস্ট ও CLI
+
+```bash
+cd agent
+cargo test                 # core: SumatraPDF/CUPS আর্গুমেন্ট, dry-run, কনফিগ, কাউন্টার ফোল্ডার
+cargo test --workspace     # Tauri অ্যাপসহ (Linux-এ WebKitGTK লাগবে, নিচে দেখুন)
+
+# হেডলেস CLI — একই worker, প্রিন্টার ছাড়া টেস্টের জন্য dry-run
+cargo run -p dokanprint-agent-core -- pair --server http://127.0.0.1:8000 --code ABCD2345
+cargo run -p dokanprint-agent-core -- run --dry-run /tmp/printed      # §9.6
+cargo run -p dokanprint-agent-core -- run --once --dry-run /tmp/printed
+cargo run -p dokanprint-agent-core -- counter --print                 # কাউন্টার ফোল্ডারের ফাইল → অর্ডার
+```
+
+`DOKANPRINT_HOME` দিয়ে কনফিগ ফোল্ডার বদলানো যায় (একই পিসিতে একাধিক এজেন্ট/টেস্ট)।
+
+### Tauri অ্যাপ বিল্ড
+
+```bash
+cd agent
+npm install
+# Linux-এ একবার: sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
+npx tauri dev                         # ডেভেলপমেন্ট
+npx tauri build --bundles nsis        # Windows ইনস্টলার (Windows-এ)
+```
+
+Windows ইনস্টলারে `SumatraPDF.exe` থাকে (`src-tauri/resources/`)। রিলিজ workflow নিজে ডাউনলোড করে বসায়। হাতে বানালে ফাইলটা সেখানে রাখুন।
+
+রিলিজ: `git tag agent-v0.1.0 && git push --tags`। এতে `.github/workflows/agent-release.yml` Windows/Linux/macOS ইনস্টলার বানিয়ে GitHub Release-এ দেবে। ড্যাশবোর্ডের ডাউনলোড লিংক (`DOKANPRINT_AGENT_URL`) সেখানে পয়েন্ট করে।
+
+## Hostinger-এ ডিপ্লয়
+
+বিস্তারিত: [`docs/deploy-hostinger.md`](docs/deploy-hostinger.md)। সংক্ষেপে:
+
+- Laravel থাকবে `~/domains/<domain>/dokanprint`-এ (public_html-এর বাইরে)। `public_html`-এ থাকবে শুধু `public/`-এর ভেতরের ফাইল, সাথে [`app/deploy/hostinger/index.php`](app/deploy/hostinger/index.php)।
+- অ্যাসেট (public/build, MediaPipe) GitHub Actions-এ বিল্ড হয়। সার্ভারে Node লাগে না।
+- সার্ভারে SSH দিয়ে চলে: `composer install --no-dev -o`, `migrate --force`, `config/route/view:cache`। `storage:link` লাগে না। PHP শুধু `public_html/sig` ফোল্ডারে লেখে।
+- hPanel → Cron Jobs-এ প্রতি মিনিটে দুই লাইন:
+  ```
+  /usr/bin/php /home/<user>/domains/<domain>/dokanprint/artisan schedule:run
+  /usr/bin/php /home/<user>/domains/<domain>/dokanprint/artisan queue:work --stop-when-empty --max-time=50 --tries=3
+  ```
+- `main`-এ push করলে `.github/workflows/deploy.yml` অটো-ডিপ্লয় করে (secrets আর `DEPLOY_ENABLED` ভেরিয়েবল সেট করার পর)।
