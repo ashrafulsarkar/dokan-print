@@ -1,0 +1,37 @@
+[package]
+name = "dokanprint-agent-core"
+description = "DokanPrint print agent: API client, job worker, printing, Word conversion, counter folder"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "dokanprint_agent"
+
+[[bin]]
+name = "dokanprint-agent"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2", default-features = false, features = ["tls", "json"] }
+sha2 = "0.10"
+hex = "0.4"
+dirs = "6"
+log = "0.4"
+env_logger = "0.11"
+thiserror = "2"
+lopdf = "0.36"
+notify = "8"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+rand = "0.9"
+keyring = { version = "3", optional = true, features = ["windows-native", "apple-native", "linux-native"] }
+
+[features]
+default = []
+# Store the device token in the OS credential store (Windows Credential Manager, macOS Keychain).
+secure-store = ["dep:keyring"]
+
+[dev-dependencies]
+tempfile = "3"
