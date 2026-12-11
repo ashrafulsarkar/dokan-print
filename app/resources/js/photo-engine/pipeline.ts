@@ -21,6 +21,7 @@ import {
 } from './geometry';
 import type { Models } from './models';
 import { render } from './render';
+import { inkBounds, signatureCrop } from './signature';
 import type {
     Analysis,
     Box,
@@ -75,6 +76,12 @@ export async function prepare(
         levels = autoLevels(luminanceHistogram(region.data, 2));
     }
 
+    // Ink on paper, for signature presets (cheap: measured on a ≤512 px copy).
+    const page = pageRegion(image);
+    const pageLevels = autoLevels(luminanceHistogram(page.data, 2));
+    const inkSmall = inkBounds(toGray(page.data), page.width, page.height);
+    const k = size.w / page.width;
+
     return {
         image,
         mask,
@@ -85,6 +92,16 @@ export async function prepare(
             blurScore,
             autoBrightness: levels.brightness,
             autoContrast: levels.contrast,
+            inkBox: inkSmall
+                ? {
+                      x: inkSmall.x * k,
+                      y: inkSmall.y * k,
+                      w: inkSmall.w * k,
+                      h: inkSmall.h * k,
+                  }
+                : null,
+            pageBrightness: pageLevels.brightness,
+            pageContrast: pageLevels.contrast,
         },
     };
 }
@@ -95,6 +112,30 @@ export function autoParams(
     preset: PresetRules,
     options: ProcessOptions = {},
 ): { params: PhotoParams; warnings: ReturnType<typeof computeWarnings> } {
+    if (preset.subject === 'signature') {
+        return {
+            params: {
+                crop_box: signatureCrop(
+                    analysis.inkBox ?? null,
+                    analysis.width,
+                    analysis.height,
+                    preset.width_px / preset.height_px,
+                ),
+                rotation: 0,
+                // No person to cut out: the paper itself is made white by the levels.
+                background: null,
+                brightness: analysis.pageBrightness ?? 0,
+                contrast: Math.max(20, analysis.pageContrast ?? 0),
+                saturation: -100,
+                auto: true,
+                engine_version: ENGINE_VERSION,
+                preset_id: preset.id,
+                processed_on: options.processedOn ?? 'customer',
+            },
+            warnings: [],
+        };
+    }
+
     const main = significantFaces(analysis.faces)[0] ?? null;
     const rawAngle = main ? eyeLineAngle(main.eyes) : null;
     const rotation = main ? levellingRotation(main.eyes) : 0;
@@ -215,6 +256,16 @@ export function maskCanvas(
     ctx.putImageData(img, 0, 0);
 
     return canvas;
+}
+
+/** The whole picture scaled to ≤512 px, for ink and page-level measurements. */
+function pageRegion(image: AnyCanvas): ImageData {
+    const size = fitWithin(image.width, image.height, 512);
+    const canvas = createCanvas(size.w, size.h);
+    const ctx = ctx2d(canvas, { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0, size.w, size.h);
+
+    return ctx.getImageData(0, 0, size.w, size.h);
 }
 
 /** Face region scaled to ≤256 px, for blur and brightness measurements. */

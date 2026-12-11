@@ -1,9 +1,9 @@
 /*
  * DokanPrint service worker: caches the Photo Engine models and WASM runtime so a phone
- * downloads them once (§3). Everything else goes straight to the network.
+ * downloads them once (§3), and OpenCV.js for the shop's NID copies (§7.1). Everything else goes straight to the network.
  */
-const CACHE = 'dokanprint-engine-v1';
-const CACHED = [/^\/models\//, /^\/mediapipe\//];
+const CACHE = 'dokanprint-engine-v2';
+const CACHED = [/^\/models\//, /^\/mediapipe\//, /^\/vendor\/opencv\//];
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {

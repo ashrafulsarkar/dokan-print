@@ -45,3 +45,4 @@ yarn-error.log
 /opencode.jsonc
 /app/database/database.sqlite
 /public/mediapipe
+/public/vendor/opencv

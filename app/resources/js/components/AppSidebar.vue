@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import {
+    BookOpen,
     ExternalLink,
     History,
+    Images,
     LayoutGrid,
     Printer,
     QrCode,
     Store,
     Tags,
+    Users,
+    Wrench,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -38,6 +42,12 @@ const shop = computed(() => page.props.shop as CurrentShopProp | null);
 const mainNavItems = computed<NavItem[]>(() => [
     { title: t('nav.orders'), href: dashboard(), icon: LayoutGrid },
     { title: t('nav.history'), href: dashboardRoutes.history(), icon: History },
+    { title: t('nav.credit'), href: dashboardRoutes.credit(), icon: BookOpen },
+    {
+        title: t('nav.saved_photos'),
+        href: dashboardRoutes.savedPhotos(),
+        icon: Images,
+    },
     ...(shop.value?.role === 'owner'
         ? [
               {
@@ -51,9 +61,19 @@ const mainNavItems = computed<NavItem[]>(() => [
                   icon: Store,
               },
               {
+                  title: t('nav.services'),
+                  href: shopRoutes.services(),
+                  icon: Wrench,
+              },
+              {
                   title: t('nav.devices'),
                   href: shopRoutes.devices(),
                   icon: Printer,
+              },
+              {
+                  title: t('nav.staff'),
+                  href: shopRoutes.staff(),
+                  icon: Users,
               },
           ]
         : []),

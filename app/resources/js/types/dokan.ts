@@ -12,6 +12,7 @@ export interface CustomerShop {
     accept_photos: boolean;
     accept_documents: boolean;
     phone_required: boolean;
+    saved_photo_days: number;
     upload_original_photo: boolean;
     default_photo_copies: number;
     default_doc_copies: number;
@@ -35,6 +36,12 @@ export interface OrderStatusPayload {
     signal_url: string;
     signal_version: number;
     created_at: string;
+    kept_photos: {
+        count: number;
+        pending: boolean;
+        default_copies: number;
+        expires_at: string | null;
+    } | null;
 }
 
 export interface PrintInfo {
@@ -46,7 +53,7 @@ export interface PrintInfo {
 
 export interface BoardItem {
     id: number;
-    type: 'document' | 'photo_sheet' | 'nid_copy';
+    type: 'document' | 'photo_sheet' | 'nid_copy' | 'manual_service';
     original_name: string | null;
     mime: string | null;
     is_word: boolean;
@@ -75,6 +82,14 @@ export interface BoardItem {
     line_total: number;
     line_total_display: string;
     can_print: boolean;
+    note: string | null;
+    done: boolean;
+    service_id: number | null;
+    combined_into_id: number | null;
+    is_derived: boolean;
+    is_shared_sheet: boolean;
+    from_saved: boolean;
+    card_kind: string | null;
     print: PrintInfo | null;
     urls: Record<
         | 'thumb'
@@ -105,6 +120,14 @@ export interface BoardOrder {
     total_display: string;
     total_overridden: boolean;
     payment_status: 'unpaid' | 'paid' | 'credit';
+    credit_customer: {
+        id: number;
+        name: string;
+        phone: string;
+        balance_display: string;
+        over_limit: boolean;
+    } | null;
+    keep_photos: boolean;
     delivered_at: string | null;
     items: BoardItem[];
 }
@@ -116,4 +139,25 @@ export interface CurrentShopProp {
     is_open: boolean;
     role: 'owner' | 'staff' | null;
     upload_url: string;
+}
+
+export interface ShopServiceOption {
+    id: number;
+    name: string;
+    price: number | null;
+    requires_file: boolean;
+}
+
+export interface CreditCustomerRow {
+    id: number;
+    name: string;
+    phone: string;
+    organization: string | null;
+    note: string | null;
+    balance: number;
+    balance_display: string;
+    credit_limit: number | null;
+    credit_limit_display: string | null;
+    over_limit: boolean;
+    owing_since?: string | null;
 }

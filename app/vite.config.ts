@@ -23,9 +23,27 @@ function copyMediapipeWasm() {
     };
 }
 
+/**
+ * OpenCV.js for the NID card copy (§7.1): ~11 MB, so only the shop's dashboard loads it, from
+ * our own domain, once (the service worker keeps it).
+ */
+function copyOpenCv() {
+    return {
+        name: 'dokanprint-copy-opencv',
+        buildStart() {
+            const from = 'node_modules/@techstark/opencv-js/dist/opencv.js';
+            if (existsSync(from)) {
+                mkdirSync('public/vendor/opencv', { recursive: true });
+                cpSync(from, 'public/vendor/opencv/opencv.js');
+            }
+        },
+    };
+}
+
 export default defineConfig({
     plugins: lazyPlugins(() => [
         copyMediapipeWasm(),
+        copyOpenCv(),
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.ts'],
             refresh: true,

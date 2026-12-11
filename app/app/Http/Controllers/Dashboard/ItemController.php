@@ -47,7 +47,7 @@ class ItemController extends Controller
 
     public function updateDocument(UpdateDocumentRequest $request, OrderItem $item): RedirectResponse
     {
-        abort_unless($item->type === ItemType::Document, 422);
+        abort_unless(in_array($item->type, [ItemType::Document, ItemType::NidCopy], true), 422);
         $data = $request->validated();
         $data['page_range'] = PageRange::normalize($data['page_range'] ?? null, $item->page_count);
 

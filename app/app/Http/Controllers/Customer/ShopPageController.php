@@ -29,6 +29,7 @@ class ShopPageController extends Controller
                 'accept_photos' => (bool) $shop->setting('accept_photos'),
                 'accept_documents' => (bool) $shop->setting('accept_documents'),
                 'phone_required' => (bool) $shop->setting('phone_required'),
+                'saved_photo_days' => (int) $shop->saved_photo_days,
                 'upload_original_photo' => (bool) $shop->setting('upload_original_photo'),
                 'default_photo_copies' => $shop->default_photo_copies,
                 'default_doc_copies' => $shop->default_doc_copies,

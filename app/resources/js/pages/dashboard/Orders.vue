@@ -2,10 +2,14 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import CardCopyDialog from '@/components/dashboard/CardCopyDialog.vue';
+import CreditDialog from '@/components/dashboard/CreditDialog.vue';
 import DocumentDialog from '@/components/dashboard/DocumentDialog.vue';
+import FileToolsDialog from '@/components/dashboard/FileToolsDialog.vue';
 import OrderCard from '@/components/dashboard/OrderCard.vue';
 import PhotoEditor from '@/components/dashboard/PhotoEditor.vue';
 import PromptDialog from '@/components/dashboard/PromptDialog.vue';
+import ServiceDialog from '@/components/dashboard/ServiceDialog.vue';
 import { useAutoProcess } from '@/composables/useAutoProcess';
 import { useSignal } from '@/composables/useSignal';
 import { localDigits } from '@/i18n';
@@ -16,6 +20,7 @@ import type {
     BoardOrder,
     CurrentShopProp,
     PresetRules,
+    ShopServiceOption,
 } from '@/types/dokan';
 
 /** The order screen (§8.1): three columns, live via the shop's signal file. */
@@ -25,6 +30,7 @@ const props = defineProps<{
     agent: { paired: boolean; online: boolean };
     presets: PresetRules[];
     papers: { document: string[]; photo: string[] };
+    services: ShopServiceOption[];
 }>();
 
 const { t, tm, rt } = useI18n();
@@ -50,6 +56,28 @@ const photoItem = ref<BoardItem | null>(null);
 const documentItem = ref<BoardItem | null>(null);
 const problemOrder = ref<BoardOrder | null>(null);
 const cancelOrder = ref<BoardOrder | null>(null);
+const creditOrder = ref<BoardOrder | null>(null);
+const serviceAdd = ref<{
+    order: BoardOrder;
+    service: ShopServiceOption;
+} | null>(null);
+const serviceItem = ref<BoardItem | null>(null);
+const cardCopy = ref<{ order: BoardOrder; items: BoardItem[] } | null>(null);
+const fileTools = ref<{ order: BoardOrder; items: BoardItem[] } | null>(null);
+const dialogOpen = computed(
+    () =>
+        !!(
+            photoItem.value ||
+            documentItem.value ||
+            problemOrder.value ||
+            cancelOrder.value ||
+            creditOrder.value ||
+            serviceAdd.value ||
+            serviceItem.value ||
+            cardCopy.value ||
+            fileTools.value
+        ),
+);
 const cards = ref<Record<number, InstanceType<typeof OrderCard>>>({});
 
 // Live updates: reload orders when the signal file changes (§3.1-4).
@@ -128,13 +156,7 @@ function toggleOpen() {
 // Keyboard shortcuts: ↑↓ select · P print · E edit · D delivered (§8.1).
 function onKey(e: KeyboardEvent) {
     const tag = (e.target as HTMLElement)?.tagName;
-    if (
-        ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) ||
-        photoItem.value ||
-        documentItem.value ||
-        problemOrder.value ||
-        cancelOrder.value
-    ) {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || dialogOpen.value) {
         return;
     }
 
@@ -160,8 +182,10 @@ function onKey(e: KeyboardEvent) {
     } else if (e.key === 'p' || e.key === 'P') {
         cards.value[current.id]?.printAll();
     } else if (e.key === 'e' || e.key === 'E') {
-        const item = current.items[0];
-        if (item) {
+        const item = current.items.find(
+            (i) => !i.combined_into_id && i.type !== 'manual_service',
+        );
+        if (item && !item.is_shared_sheet && !item.from_saved) {
             if (item.type === 'photo_sheet') {
                 photoItem.value = item;
             } else {
@@ -268,11 +292,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                         :presets="presets"
                         :photo-papers="papers.photo"
                         :selected="selectedId === order.id"
+                        :services="services"
                         @select="selectedId = order.id"
                         @edit-photo="(item) => (photoItem = item)"
                         @edit-document="(item) => (documentItem = item)"
                         @problem="(o) => (problemOrder = o)"
                         @cancel="(o) => (cancelOrder = o)"
+                        @credit="(o) => (creditOrder = o)"
+                        @add-service="
+                            (o, service) => (serviceAdd = { order: o, service })
+                        "
+                        @edit-service="(item) => (serviceItem = item)"
+                        @card-copy="
+                            (o, items) => (cardCopy = { order: o, items })
+                        "
+                        @tools="(o, items) => (fileTools = { order: o, items })"
                     />
                     <p
                         v-if="!byColumn[col].length"
@@ -303,6 +337,34 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         :presets="problemPresets"
         @close="problemOrder = null"
         @submit="sendProblem"
+    />
+    <CreditDialog
+        v-if="creditOrder"
+        :order="creditOrder"
+        @close="creditOrder = null"
+    />
+    <ServiceDialog
+        v-if="serviceAdd"
+        :order="serviceAdd.order"
+        :service="serviceAdd.service"
+        @close="serviceAdd = null"
+    />
+    <ServiceDialog
+        v-if="serviceItem"
+        :item="serviceItem"
+        @close="serviceItem = null"
+    />
+    <CardCopyDialog
+        v-if="cardCopy"
+        :order="cardCopy.order"
+        :items="cardCopy.items"
+        @close="cardCopy = null"
+    />
+    <FileToolsDialog
+        v-if="fileTools"
+        :order="fileTools.order"
+        :items="fileTools.items"
+        @close="fileTools = null"
     />
     <PromptDialog
         v-if="cancelOrder"

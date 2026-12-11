@@ -50,6 +50,8 @@ export interface PresetRules {
     background: string;
     max_kb?: number | null;
     output?: 'print' | 'digital' | 'both';
+    /** 'signature' = ink on paper (no face, no mask). */
+    subject?: 'face' | 'signature';
     default_copies?: number;
 }
 
@@ -86,4 +88,9 @@ export interface Analysis {
     blurScore: number | null;
     autoBrightness: number;
     autoContrast: number;
+    /** Where the ink is, for signature presets. */
+    inkBox?: Box | null;
+    /** Levels measured on the whole picture (signatures: whiter paper, darker ink). */
+    pageBrightness?: number;
+    pageContrast?: number;
 }

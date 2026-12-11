@@ -5,6 +5,7 @@ import CustomerShell from '@/components/customer/CustomerShell.vue';
 import { useSignal } from '@/composables/useSignal';
 import { postJson, useUploadQueue } from '@/composables/useUploadQueue';
 import { localDigits } from '@/i18n';
+import { recentOrders, rememberOrder } from '@/lib/recentOrders';
 import customer from '@/routes/customer';
 import type { OrderStatusPayload } from '@/types/dokan';
 
@@ -19,6 +20,56 @@ const order = ref<OrderStatusPayload>(props.order);
 const sending = ref(false);
 const sent = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
+
+// Kept photos (§5.5): "আবার প্রিন্ট" only on the phone that placed the order
+// (its link is in this phone's recent orders); "মুছে দিন" for whoever has the link.
+const samePhone = recentOrders().some(
+    (o) => o.public_id === props.order.public_id,
+);
+const reprintCopies = ref(props.order.kept_photos?.default_copies ?? 4);
+const reprinting = ref(false);
+const forgetting = ref(false);
+
+async function reprint() {
+    reprinting.value = true;
+
+    try {
+        const created = await postJson<{
+            public_id: string;
+            token_no: number;
+            status_url: string;
+        }>(customer.order.reprint(order.value.public_id).url, {
+            copies: reprintCopies.value,
+        });
+        rememberOrder({
+            public_id: created.public_id,
+            token_no: created.token_no,
+            shop: props.shop.name,
+            status_url: created.status_url,
+            at: new Date().toISOString(),
+        });
+        window.location.href = created.status_url;
+    } catch {
+        reprinting.value = false;
+    }
+}
+
+async function forgetPhotos() {
+    if (!confirm(t('status.forget_confirm'))) {
+        return;
+    }
+
+    forgetting.value = true;
+
+    try {
+        order.value = await postJson<OrderStatusPayload>(
+            customer.order.forgetPhotos(order.value.public_id).url,
+            {},
+        );
+    } finally {
+        forgetting.value = false;
+    }
+}
 
 const steps = ['sent', 'printing', 'ready'] as const;
 const stepIndex = computed(() =>
@@ -217,6 +268,63 @@ async function onFiles(e: Event) {
             <div v-else class="rounded-xl bg-red-50 p-4 text-red-900">
                 <p class="font-semibold">{{ t('status.cancelled') }}</p>
                 <p v-if="order.cancel_reason">{{ order.cancel_reason }}</p>
+            </div>
+
+            <!-- Kept photos: reprint / delete (§5.5) -->
+            <div
+                v-if="order.kept_photos"
+                class="space-y-3 rounded-xl bg-violet-50 p-4 text-left text-violet-950 dark:bg-violet-950 dark:text-violet-100"
+                data-test="kept-photos"
+            >
+                <p class="font-semibold">📁 {{ t('status.kept_title') }}</p>
+                <p v-if="order.kept_photos.count" class="text-sm">
+                    {{
+                        t('status.kept_text', {
+                            date: order.kept_photos.expires_at
+                                ? new Date(
+                                      order.kept_photos.expires_at,
+                                  ).toLocaleDateString('bn-BD')
+                                : '',
+                        })
+                    }}
+                </p>
+                <p v-else class="text-sm">{{ t('status.kept_pending') }}</p>
+                <div
+                    v-if="order.kept_photos.count && samePhone"
+                    class="flex items-center gap-2"
+                >
+                    <select
+                        v-model.number="reprintCopies"
+                        class="rounded-lg border px-2 py-2"
+                        :aria-label="t('common.copies')"
+                    >
+                        <option
+                            v-for="n in [1, 2, 4, 6, 8, 12]"
+                            :key="n"
+                            :value="n"
+                        >
+                            {{ localDigits(n) }} {{ t('common.copies') }}
+                        </option>
+                    </select>
+                    <button
+                        type="button"
+                        :disabled="reprinting"
+                        class="flex-1 rounded-xl bg-violet-700 py-2.5 font-semibold text-white disabled:opacity-50"
+                        data-test="kept-reprint"
+                        @click="reprint"
+                    >
+                        {{ t('status.reprint') }}
+                    </button>
+                </div>
+                <button
+                    type="button"
+                    :disabled="forgetting"
+                    class="text-sm underline"
+                    data-test="kept-forget"
+                    @click="forgetPhotos"
+                >
+                    {{ t('status.forget') }}
+                </button>
             </div>
 
             <p v-if="sent" class="text-teal-700">

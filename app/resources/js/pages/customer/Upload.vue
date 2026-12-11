@@ -632,7 +632,11 @@ onMounted(() => {
                             type="checkbox"
                             class="size-4 accent-teal-700"
                         />
-                        {{ t('upload.keep_photos') }}
+                        {{
+                            t('upload.keep_photos', {
+                                n: localDigits(shop.saved_photo_days),
+                            })
+                        }}
                     </label>
                 </div>
             </div>
