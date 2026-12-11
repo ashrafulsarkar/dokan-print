@@ -3,13 +3,18 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Enums\ItemType;
+use App\Enums\PrintJobStatus;
+use App\Enums\PrintJobType;
 use App\Enums\ProcessingStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\SavePhotoRequest;
 use App\Http\Requests\Dashboard\UpdateDocumentRequest;
 use App\Http\Requests\Dashboard\UpdatePhotoOptionsRequest;
 use App\Models\OrderItem;
+use App\Models\PrintJob;
+use App\Services\Credit\CreditLedger;
 use App\Services\Files\FileStore;
+use App\Services\Orders\DerivedItems;
 use App\Services\Photos\PhotoProcessor;
 use App\Services\Printing\PrintPricing;
 use App\Services\Printing\PrintService;
@@ -18,6 +23,7 @@ use App\Support\CurrentShop;
 use App\Support\PageRange;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Per-item actions on the order screen (§8.1, §13.2 shop endpoints). */
@@ -59,6 +65,13 @@ class ItemController extends Controller
         abort_unless($current->get()->photoPresets()->whereKey($data['preset_id'])->exists(), 422);
 
         $presetChanged = (int) $data['preset_id'] !== $item->photo_preset_id;
+
+        // A saved final photo has no source image to re-crop from (§8.11).
+        if ($presetChanged && $item->saved_photo_id && ! $item->straightened_path && ! $item->original_path) {
+            throw ValidationException::withMessages(['preset_id' => __('orders.errors.needs_new_photo')]);
+        }
+
+        abort_if($item->isCombinedSheet(), 422);
         $item->fill(['photo_preset_id' => $data['preset_id'], 'copies' => $data['copies'], 'paper' => $data['paper']])->save();
         $item->load('photoPreset');
 
@@ -182,11 +195,38 @@ class ItemController extends Controller
         $this->afterChange($item);
     }
 
+    /** Word → PDF again through the agent, e.g. after the agent was offline (§7.2). */
+    public function convert(OrderItem $item): RedirectResponse
+    {
+        $this->authorize('update', $item);
+        abort_unless($item->isWord() && $item->original_path, 422);
+
+        PrintJob::query()->where('order_item_id', $item->id)->where('type', PrintJobType::Convert)
+            ->whereIn('status', [PrintJobStatus::Queued, PrintJobStatus::Failed])->delete();
+        PrintJob::create([
+            'shop_id' => $item->shop_id,
+            'order_item_id' => $item->id,
+            'type' => PrintJobType::Convert,
+            'status' => PrintJobStatus::Queued,
+        ]);
+        $item->forceFill(['processing_status' => ProcessingStatus::Processing, 'processing_error' => null])->save();
+        $this->afterChange($item);
+
+        return back();
+    }
+
     private function afterChange(OrderItem $item): void
     {
+        // A photo on a shared sheet: the sheet is made again with the new photo / copies.
+        if ($item->combined_into_id && ($sheet = $item->combinedInto) && $sheet->isCombinedSheet()) {
+            app(DerivedItems::class)->rebuildSheet($sheet);
+        }
+
         $order = $item->order;
+        $order->unsetRelation('items');
         $this->pricing->priceOrder($order);
         $this->printing->refreshOrderStatus($order);
+        app(CreditLedger::class)->syncOrder($order);
         $this->signals->bumpOrder($order);
     }
 }

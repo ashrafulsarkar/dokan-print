@@ -65,7 +65,7 @@ class CreateOrder
                 'payment_status' => PaymentStatus::Unpaid,
                 'payment_method' => 'cash',
                 'source' => $source,
-                'keep_photos' => (bool) ($data['keep_photos'] ?? false),
+                'keep_photos' => (bool) ($data['keep_photos'] ?? false) && ! empty($data['phone']),
             ]);
         });
 

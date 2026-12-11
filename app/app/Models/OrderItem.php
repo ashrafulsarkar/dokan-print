@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 /**
  * One file or service in an order (§12 order_items).
@@ -44,6 +45,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $thumbnail_path
  * @property int $unit_price
  * @property int $line_total
+ * @property string|null $note
+ * @property int|null $combined_into_id
+ * @property int|null $saved_photo_id
+ * @property Carbon|null $done_at
  */
 #[Fillable([
     'shop_id', 'order_id', 'type', 'original_name', 'original_path', 'print_path', 'thumbnail_path', 'mime',
@@ -51,7 +56,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'customer_set', 'page_count_unverified', 'photo_preset_id', 'sheet_copies', 'paper_layout', 'photo_params',
     'straightened_path', 'mask_path', 'edited_mask_path', 'final_image_path', 'digital_path', 'warnings',
     'edited_by', 'edited_at', 'shop_service_id', 'unit_price', 'line_total', 'processing_status',
-    'processing_error',
+    'processing_error', 'note', 'combined_into_id', 'saved_photo_id', 'done_at',
 ])]
 class OrderItem extends Model
 {
@@ -76,6 +81,7 @@ class OrderItem extends Model
             'warnings' => 'array',
             'paper_layout' => 'array',
             'edited_at' => 'datetime',
+            'done_at' => 'datetime',
         ];
     }
 
@@ -102,6 +108,38 @@ class OrderItem extends Model
     public function isPhoto(): bool
     {
         return $this->type === ItemType::PhotoSheet;
+    }
+
+    /** The shared sheet several people's photos are printed on (§6.4). */
+    public function isCombinedSheet(): bool
+    {
+        return $this->type === ItemType::PhotoSheet && is_array($this->photo_params) && isset($this->photo_params['combined']);
+    }
+
+    /** A photo that is printed on a shared sheet instead of its own. */
+    public function isCombinedMember(): bool
+    {
+        return $this->combined_into_id !== null;
+    }
+
+    public function isManual(): bool
+    {
+        return $this->type === ItemType::ManualService;
+    }
+
+    public function shopService(): BelongsTo
+    {
+        return $this->belongsTo(ShopService::class);
+    }
+
+    public function combinedInto(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'combined_into_id');
+    }
+
+    public function combinedMembers(): HasMany
+    {
+        return $this->hasMany(self::class, 'combined_into_id');
     }
 
     public function isWord(): bool

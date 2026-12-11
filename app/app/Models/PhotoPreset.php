@@ -21,10 +21,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $max_kb
  * @property PhotoOutput $output
  * @property int $default_copies
+ * @property string $subject face|signature
  */
 #[Fillable([
     'slug', 'name', 'width_mm', 'height_mm', 'width_px', 'height_px', 'dpi', 'head_height_ratio',
-    'eye_line_ratio', 'backgrounds', 'max_kb', 'output', 'default_copies', 'sort_order', 'is_active',
+    'eye_line_ratio', 'backgrounds', 'max_kb', 'output', 'subject', 'default_copies', 'sort_order', 'is_active',
 ])]
 class PhotoPreset extends Model
 {
@@ -56,6 +57,12 @@ class PhotoPreset extends Model
         return $this->output !== PhotoOutput::Digital && $this->width_mm && $this->height_mm;
     }
 
+    /** A signature preset has no face: no mask, no face guides (Teletalk স্বাক্ষর). */
+    public function isSignature(): bool
+    {
+        return $this->subject === 'signature';
+    }
+
     public function isDigital(): bool
     {
         return $this->output !== PhotoOutput::Print;
@@ -78,6 +85,7 @@ class PhotoPreset extends Model
             'background' => $this->backgrounds[0] ?? '#ffffff',
             'max_kb' => $this->max_kb,
             'output' => $this->output->value,
+            'subject' => $this->subject ?? 'face',
             'default_copies' => $this->default_copies,
         ];
     }

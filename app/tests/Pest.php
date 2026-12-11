@@ -5,14 +5,17 @@ use App\Actions\Shops\CreateShop;
 use App\Enums\UploadKind;
 use App\Models\Order;
 use App\Models\PhotoPreset;
+use App\Models\PrintJob;
 use App\Models\Shop;
 use App\Models\Upload;
 use App\Models\User;
 use App\Services\Devices\DeviceService;
 use App\Services\Files\FileStore;
+use App\Services\Printing\PrintService;
 use Database\Seeders\PhotoPresetSeeder;
 use Database\Seeders\PlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -165,4 +168,35 @@ function pairDevice(Shop $shop, string $name = 'Counter PC'): array
 function fakeStorage(): void
 {
     Storage::fake('local');
+}
+
+/** Print every printable item and report each job as printed (what the agent would do). */
+function printEverything(Order $order, User $by): Order
+{
+    $service = app(PrintService::class);
+    $service->printAll($order->fresh('items'), $by);
+
+    foreach (PrintJob::withoutGlobalScopes()->whereIn('order_item_id', $order->items()->withoutGlobalScopes()->pluck('id'))->where('status', 'queued')->get() as $job) {
+        $job->forceFill(['status' => 'claimed', 'claimed_at' => now(), 'attempts' => 1])->save();
+        $service->report($job, 'printed');
+    }
+
+    return $order->fresh('items');
+}
+
+/** A staff member (accepted) of the shop. */
+function makeStaff(Shop $shop): User
+{
+    $user = User::factory()->create();
+    $shop->users()->attach($user->id, ['role' => 'staff', 'invited_at' => now(), 'accepted_at' => now()]);
+
+    return $user;
+}
+
+/** A straightened ID card side: JPEG at 85.6:54. */
+function cardJpeg(int $w = 1011, ?int $h = null): UploadedFile
+{
+    $h ??= (int) round($w * 54 / 85.6);
+
+    return UploadedFile::fake()->createWithContent('card.jpg', jpegBytes($w, $h));
 }

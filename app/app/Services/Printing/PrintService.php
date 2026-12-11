@@ -13,6 +13,7 @@ use App\Models\OrderItem;
 use App\Models\PrintJob;
 use App\Models\User;
 use App\Services\Files\FileStore;
+use App\Services\Photos\SavedPhotoService;
 use App\Services\SignalService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,10 @@ class PrintService
     {
         if ($item->processing_status !== ProcessingStatus::Ready || ! $item->print_path) {
             throw ValidationException::withMessages(['item' => __('orders.errors.not_ready')]);
+        }
+
+        if ($item->isCombinedMember()) {
+            throw ValidationException::withMessages(['item' => __('orders.errors.on_shared_sheet')]);
         }
 
         if ($by === null && $item->type !== ItemType::Document) {
@@ -80,7 +85,7 @@ class PrintService
         $count = 0;
 
         foreach ($order->items as $item) {
-            if ($item->processing_status === ProcessingStatus::Ready && $item->print_path) {
+            if ($item->processing_status === ProcessingStatus::Ready && $item->print_path && ! $item->isCombinedMember()) {
                 $this->queue($item, $by);
                 $count++;
             }
@@ -246,18 +251,27 @@ class PrintService
         }
 
         $order->load('items.latestPrintJob');
-        $printable = $order->items->filter(fn (OrderItem $i) => $i->type !== ItemType::ManualService && $i->processing_status !== ProcessingStatus::Error);
+        // Photos printed on a shared sheet follow that sheet; manual services are a work list.
+        $printable = $order->items->filter(fn (OrderItem $i) => ! $i->isManual()
+            && ! $i->isCombinedMember()
+            && $i->processing_status !== ProcessingStatus::Error);
+        $manual = $order->items->filter(fn (OrderItem $i) => $i->isManual());
 
         $printing = $printable->contains(fn (OrderItem $i) => in_array($i->latestPrintJob?->status, [PrintJobStatus::Queued, PrintJobStatus::Claimed], true)
             && $i->latestPrintJob?->type === PrintJobType::Print);
-        $allPrinted = $printable->isNotEmpty() && $printable->every(fn (OrderItem $i) => $i->latestPrintJob?->status === PrintJobStatus::Printed);
+        $printablesDone = $printable->every(fn (OrderItem $i) => $i->latestPrintJob?->status === PrintJobStatus::Printed
+            // A digital-only file (Teletalk) has nothing to print; it is done once ready.
+            || ($i->print_path === null && $i->digital_path !== null && $i->processing_status === ProcessingStatus::Ready));
+        $manualDone = $manual->every(fn (OrderItem $i) => $i->done_at !== null);
+        $allDone = ($printable->isNotEmpty() || $manual->isNotEmpty()) && $printablesDone && $manualDone
+            && ($printable->isEmpty() || $printable->contains(fn (OrderItem $i) => $i->latestPrintJob?->status === PrintJobStatus::Printed) || $manual->isNotEmpty());
         $preparing = $order->items->contains(fn (OrderItem $i) => in_array($i->processing_status, [
             ProcessingStatus::Pending, ProcessingStatus::AutoPending, ProcessingStatus::Processing,
         ], true));
 
         $status = match (true) {
             $printing => OrderStatus::Printing,
-            $allPrinted => OrderStatus::Ready,
+            $allDone => OrderStatus::Ready,
             $order->status === OrderStatus::NeedsCustomer => OrderStatus::NeedsCustomer,
             $preparing => OrderStatus::Processing,
             default => OrderStatus::Review,
@@ -266,6 +280,11 @@ class PrintService
         if ($order->status !== $status) {
             $order->status = $status;
             $order->save();
+
+            if ($status === OrderStatus::Ready) {
+                // The shop has printed what it reviewed: keep the final photos if the customer asked.
+                app(SavedPhotoService::class)->capture($order);
+            }
         }
     }
 

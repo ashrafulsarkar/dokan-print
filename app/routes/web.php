@@ -3,13 +3,19 @@
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\ShopPageController;
 use App\Http\Controllers\Customer\UploadController;
+use App\Http\Controllers\Dashboard\CreditController;
+use App\Http\Controllers\Dashboard\DerivedItemController;
 use App\Http\Controllers\Dashboard\DeviceController;
 use App\Http\Controllers\Dashboard\ItemController;
 use App\Http\Controllers\Dashboard\OnboardingController;
 use App\Http\Controllers\Dashboard\OrderActionController;
 use App\Http\Controllers\Dashboard\OrderBoardController;
 use App\Http\Controllers\Dashboard\PosterController;
+use App\Http\Controllers\Dashboard\SavedPhotoController;
+use App\Http\Controllers\Dashboard\ServiceController;
 use App\Http\Controllers\Dashboard\ShopSettingsController;
+use App\Http\Controllers\Dashboard\StaffController;
+use App\Http\Controllers\InvitationController;
 use App\Http\Middleware\ResolveCurrentShop;
 use Illuminate\Support\Facades\Route;
 
@@ -28,7 +34,17 @@ Route::get('o/{publicId}', [CustomerOrderController::class, 'show'])->name('cust
 Route::get('o/{publicId}/status', [CustomerOrderController::class, 'status'])->name('customer.order.status');
 Route::post('o/{publicId}/items', [CustomerOrderController::class, 'addItems'])
     ->middleware('throttle:customer-chunks')->name('customer.order.items');
+Route::post('o/{publicId}/reprint', [CustomerOrderController::class, 'reprint'])
+    ->middleware('throttle:customer-chunks')->name('customer.order.reprint');
+Route::post('o/{publicId}/forget-photos', [CustomerOrderController::class, 'forgetPhotos'])
+    ->middleware('throttle:customer-chunks')->name('customer.order.forget-photos');
 Route::get('logo/{shop:slug}', [ShopSettingsController::class, 'logo'])->name('shop.logo');
+
+/*
+| Staff invitation link (§8.7). Guests are sent to sign in / register and come back here.
+*/
+Route::get('invitations/{token}', [InvitationController::class, 'show'])->name('invitations.show');
+Route::post('invitations/{token}/accept', [InvitationController::class, 'accept'])->middleware('auth')->name('invitations.accept');
 
 /*
 | Shop dashboard (§8).
@@ -49,6 +65,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('photo', [ItemController::class, 'savePhoto'])->name('photo');
             Route::post('auto-result', [ItemController::class, 'autoResult'])->name('auto-result');
             Route::get('files/{kind}', [ItemController::class, 'file'])->name('file');
+            Route::post('convert', [ItemController::class, 'convert'])->name('convert');
+            Route::put('service', [ServiceController::class, 'updateItem'])->name('service');
+            Route::post('done', [ServiceController::class, 'done'])->name('done');
+            Route::delete('service', [ServiceController::class, 'removeItem'])->name('service.destroy');
+            Route::delete('derived', [DerivedItemController::class, 'destroy'])->name('derived.destroy');
         });
 
         Route::prefix('dashboard/orders/{order}')->name('dashboard.orders.')->group(function () {
@@ -59,7 +80,33 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('cancel', [OrderActionController::class, 'cancel'])->name('cancel');
             Route::put('price', [OrderActionController::class, 'price'])->name('price');
             Route::post('reprint', [OrderActionController::class, 'reprint'])->name('reprint');
+            Route::post('credit', [OrderActionController::class, 'credit'])->name('credit');
+            Route::delete('credit', [OrderActionController::class, 'uncredit'])->name('uncredit');
+            Route::post('services', [ServiceController::class, 'addToOrder'])->name('services');
+            Route::post('card-copy', [DerivedItemController::class, 'cardCopy'])->name('card-copy');
+            Route::post('tool-result', [DerivedItemController::class, 'toolResult'])->name('tool-result');
+            Route::post('combine-photos', [DerivedItemController::class, 'combinePhotos'])->name('combine-photos');
         });
+
+        // বাকির খাতা (§8.10)
+        Route::prefix('dashboard/credit')->name('dashboard.credit')->group(function () {
+            Route::get('/', [CreditController::class, 'index']);
+            Route::post('/', [CreditController::class, 'store'])->name('.store');
+            Route::get('search', [CreditController::class, 'search'])->name('.search');
+            Route::delete('entries/{entry}', [CreditController::class, 'destroyEntry'])->name('.entries.destroy');
+            Route::get('{customer}', [CreditController::class, 'show'])->name('.show');
+            Route::put('{customer}', [CreditController::class, 'update'])->name('.update');
+            Route::delete('{customer}', [CreditController::class, 'destroy'])->name('.destroy');
+            Route::post('{customer}/payments', [CreditController::class, 'payment'])->name('.payments');
+            Route::post('{customer}/adjustments', [CreditController::class, 'adjustment'])->name('.adjustments');
+            Route::get('{customer}/statement/{month}', [CreditController::class, 'statement'])->name('.statement');
+        });
+
+        // সংরক্ষিত ছবি (§8.11)
+        Route::get('dashboard/saved-photos', [SavedPhotoController::class, 'index'])->name('dashboard.saved-photos');
+        Route::post('dashboard/saved-photos/reprint', [SavedPhotoController::class, 'reprint'])->name('dashboard.saved-photos.reprint');
+        Route::get('dashboard/saved-photos/{photo}/image', [SavedPhotoController::class, 'image'])->name('dashboard.saved-photos.image');
+        Route::delete('dashboard/saved-photos/{photo}', [SavedPhotoController::class, 'destroy'])->name('dashboard.saved-photos.destroy');
 
         Route::prefix('dashboard/shop')->name('shop.')->group(function () {
             Route::get('profile', [ShopSettingsController::class, 'profile'])->name('profile');
@@ -73,6 +120,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('devices/{device}/code', [DeviceController::class, 'code'])->name('devices.code');
             Route::put('devices/{device}', [DeviceController::class, 'update'])->name('devices.update');
             Route::delete('devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
+
+            Route::get('services', [ServiceController::class, 'index'])->name('services');
+            Route::post('services', [ServiceController::class, 'store'])->name('services.store');
+            Route::put('services/{service}', [ServiceController::class, 'update'])->name('services.update');
+            Route::delete('services/{service}', [ServiceController::class, 'destroy'])->name('services.destroy');
+
+            Route::get('staff', [StaffController::class, 'index'])->name('staff');
+            Route::post('staff', [StaffController::class, 'invite'])->name('staff.invite');
+            Route::delete('staff/invitations/{invitation}', [StaffController::class, 'cancel'])->name('staff.invitations.destroy');
+            Route::delete('staff/{user}', [StaffController::class, 'remove'])->name('staff.destroy');
 
             Route::get('poster', [PosterController::class, 'index'])->name('poster');
             Route::get('poster/{size}.pdf', [PosterController::class, 'pdf'])->name('poster.pdf');

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\StoreOrderRequest;
 use App\Models\Order;
 use App\Models\Shop;
+use App\Services\Photos\SavedPhotoService;
 use App\Services\Printing\PrintPricing;
 use App\Services\SignalService;
 use App\Support\CurrentShop;
@@ -81,6 +82,38 @@ class OrderController extends Controller
         return response()->json($this->statusPayload($order, $signals));
     }
 
+    /** "আবার প্রিন্ট করুন" from the same phone (§5.5): a new order from the kept photos. */
+    public function reprint(Request $request, string $publicId, SavedPhotoService $saved): JsonResponse
+    {
+        $order = $this->find($publicId);
+        $data = $request->validate(['copies' => ['required', 'integer', 'min:1', 'max:100']]);
+
+        $key = 'orders:shop:'.$order->shop_id;
+        abort_if(RateLimiter::tooManyAttempts($key, 60), 429);
+        RateLimiter::hit($key, 60);
+
+        $photos = $saved->forOrder($order);
+        abort_if($photos->isEmpty(), 404);
+
+        $copies = $photos->mapWithKeys(fn ($p) => [$p->id => (int) $data['copies']])->all();
+        $new = $saved->reprint($order->shop, $photos, $copies, null, $order->customer_phone);
+
+        return response()->json([
+            'public_id' => $new->public_id,
+            'token_no' => $new->token_no,
+            'status_url' => $new->statusUrl(),
+        ]);
+    }
+
+    /** "আমার ছবি মুছে দিন" — deleted at once (§5.5, §15). */
+    public function forgetPhotos(string $publicId, SavedPhotoService $saved, SignalService $signals): JsonResponse
+    {
+        $order = $this->find($publicId);
+        $saved->forgetOrder($order);
+
+        return response()->json($this->statusPayload($order->refresh(), $signals));
+    }
+
     private function find(string $publicId): Order
     {
         $order = Order::withoutGlobalScopes()->with('shop')->where('public_id', $publicId)->firstOrFail();
@@ -103,6 +136,21 @@ class OrderController extends Controller
             'signal_url' => $signals->url($order),
             'signal_version' => $signals->current($order),
             'created_at' => $order->created_at->toIso8601String(),
+            'kept_photos' => $order->keep_photos ? $this->keptPhotos($order) : null,
+        ];
+    }
+
+    /** What the status page needs for "আবার প্রিন্ট" / "আমার ছবি মুছে দিন". */
+    private function keptPhotos(Order $order): array
+    {
+        $photos = app(SavedPhotoService::class)->forOrder($order)->load('photoPreset');
+
+        return [
+            'count' => $photos->count(),
+            // Until the shop has printed, nothing is kept yet — but the customer may still withdraw.
+            'pending' => $photos->isEmpty() && ! in_array($order->status, [OrderStatus::Ready, OrderStatus::Delivered, OrderStatus::Cancelled], true),
+            'default_copies' => (int) ($photos->first()?->photoPreset?->default_copies ?? 4),
+            'expires_at' => $photos->min('expires_at')?->toIso8601String(),
         ];
     }
 }

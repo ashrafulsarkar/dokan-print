@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Customer;
 
+use App\Support\Phone;
 use Illuminate\Foundation\Http\FormRequest;
 
 /** Everything except the files is optional (§5.1). */
@@ -10,6 +11,13 @@ class StoreOrderRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->filled('phone')) {
+            $this->merge(['phone' => Phone::normalize((string) $this->input('phone'))]);
+        }
     }
 
     public function rules(): array
@@ -25,7 +33,7 @@ class StoreOrderRequest extends FormRequest
             'items.*.color' => ['nullable', 'boolean'],
             'note' => ['nullable', 'string', 'max:1000'],
             'name' => ['nullable', 'string', 'max:100'],
-            'phone' => [$phoneRequired ? 'required' : 'nullable', 'string', 'regex:/^(\+?88)?01[3-9]\d{8}$/'],
+            'phone' => [$phoneRequired ? 'required' : 'nullable', 'string', 'regex:/^01[3-9]\d{8}$/'],
             'keep_photos' => ['nullable', 'boolean'],
             'turnstile_token' => ['nullable', 'string', 'max:4096'],
         ];

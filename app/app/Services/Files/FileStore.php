@@ -22,6 +22,19 @@ class FileStore
         return "shops/{$shopId}/orders/{$orderId}";
     }
 
+    /** Photos kept with the customer's consent (§8.11), outside the 24-hour order folder. */
+    public function savedDir(int $shopId): string
+    {
+        return "shops/{$shopId}/saved";
+    }
+
+    public function copy(string $from, string $to): string
+    {
+        $this->disk()->copy($from, $to);
+
+        return $to;
+    }
+
     public function uploadDir(string $uploadId): string
     {
         return "uploads/{$uploadId}";

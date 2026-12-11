@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToShop;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A final photo kept with the customer's consent (§8.11, phase 2). */
 #[Fillable([
@@ -18,5 +19,15 @@ class SavedPhoto extends Model
     protected function casts(): array
     {
         return ['consented_at' => 'datetime', 'expires_at' => 'datetime', 'deleted_at' => 'datetime'];
+    }
+
+    public function photoPreset(): BelongsTo
+    {
+        return $this->belongsTo(PhotoPreset::class);
+    }
+
+    public function isActive(): bool
+    {
+        return $this->deleted_at === null && $this->expires_at->isFuture() && $this->final_image_path !== null;
     }
 }

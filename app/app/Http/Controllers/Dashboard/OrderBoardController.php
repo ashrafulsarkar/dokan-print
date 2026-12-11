@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Device;
 use App\Models\Order;
 use App\Models\PhotoPreset;
+use App\Models\ShopService;
 use App\Services\SignalService;
 use App\Support\CurrentShop;
 use App\Support\Presenters\OrderPresenter;
@@ -23,7 +24,7 @@ class OrderBoardController extends Controller
 
         $orders = Order::query()
             ->whereIn('status', OrderStatus::open())
-            ->with(['items.latestPrintJob'])
+            ->with(['items.latestPrintJob', 'creditCustomer'])
             ->orderBy('id')
             ->limit(200)
             ->get();
@@ -40,6 +41,13 @@ class OrderBoardController extends Controller
             'presets' => $shop->photoPresets()->where('is_active', true)->orderBy('sort_order')->get()
                 ->map(fn (PhotoPreset $p) => $p->engineRules())->values(),
             'papers' => ['document' => ['A4', 'Legal', 'Letter'], 'photo' => ['4R', 'A4']],
+            'services' => ShopService::query()->where('is_active', true)->orderBy('sort_order')->get()
+                ->map(fn (ShopService $s) => [
+                    'id' => $s->id,
+                    'name' => $s->name,
+                    'price' => $s->price !== null ? $s->price / 100 : null,
+                    'requires_file' => $s->requires_file,
+                ])->values(),
         ]);
     }
 
@@ -49,7 +57,7 @@ class OrderBoardController extends Controller
         $search = trim((string) $request->query('q'));
 
         $orders = Order::query()
-            ->with('items.latestPrintJob')
+            ->with(['items.latestPrintJob', 'creditCustomer'])
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->where('customer_phone', 'like', "%{$search}%")
                 ->orWhere('customer_name', 'like', "%{$search}%")

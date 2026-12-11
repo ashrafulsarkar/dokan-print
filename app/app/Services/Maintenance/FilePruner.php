@@ -7,6 +7,7 @@ use App\Models\OrderItem;
 use App\Models\Setting;
 use App\Models\Upload;
 use App\Services\Files\FileStore;
+use App\Services\Photos\SavedPhotoService;
 use App\Services\SignalService;
 use App\Services\Uploads\ChunkedUploadService;
 
@@ -22,10 +23,14 @@ class FilePruner
         private SignalService $signals,
     ) {}
 
-    /** @return array{orders: int, uploads: int} */
+    /** @return array{orders: int, uploads: int, saved_photos: int} */
     public function run(): array
     {
-        return ['orders' => $this->pruneOrders(), 'uploads' => $this->pruneUploads()];
+        return [
+            'orders' => $this->pruneOrders(),
+            'uploads' => $this->pruneUploads(),
+            'saved_photos' => app(SavedPhotoService::class)->prune(),
+        ];
     }
 
     public function pruneOrders(): int

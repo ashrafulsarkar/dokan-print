@@ -30,6 +30,11 @@ class PrintPricing
     {
         $shop ??= $item->order->shop;
 
+        // Included in a NID copy, a merged PDF or a shared sheet: charged there instead.
+        if ($item->isCombinedMember()) {
+            return ['unit_price' => 0, 'line_total' => 0, 'known' => true];
+        }
+
         return match ($item->type) {
             ItemType::Document => $this->document($item, $shop),
             ItemType::PhotoSheet => $this->photo($item, $shop),

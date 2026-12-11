@@ -6,14 +6,19 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ProcessingStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Credit\OrderCreditRequest;
+use App\Models\CreditCustomer;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Services\Credit\CreditLedger;
+use App\Services\Photos\SavedPhotoService;
 use App\Services\Printing\PrintPricing;
 use App\Services\Printing\PrintService;
 use App\Services\SignalService;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 /** Whole-order actions (§8.1): print all, problem, paid, delivered, cancel, price, reprint. */
 class OrderActionController extends Controller
@@ -22,6 +27,8 @@ class OrderActionController extends Controller
         private PrintService $printing,
         private PrintPricing $pricing,
         private SignalService $signals,
+        private CreditLedger $ledger,
+        private SavedPhotoService $savedPhotos,
     ) {}
 
     public function printAll(Request $request, Order $order): RedirectResponse
@@ -49,6 +56,9 @@ class OrderActionController extends Controller
         $this->authorize('update', $order);
         $paid = $request->boolean('paid', true);
 
+        // Paid in cash after all: the order comes off the credit ledger.
+        $this->ledger->removeOrderCharge($order);
+
         $order->forceFill([
             'payment_status' => $paid ? PaymentStatus::Paid : PaymentStatus::Unpaid,
             'paid_at' => $paid ? now() : null,
@@ -64,6 +74,8 @@ class OrderActionController extends Controller
         $this->authorize('update', $order);
 
         $order->forceFill(['status' => OrderStatus::Delivered, 'delivered_at' => now()])->save();
+        // Digital-only photos (Teletalk) are never "printed"; keep them once handed over.
+        $this->savedPhotos->capture($order);
         $this->signals->bumpOrder($order);
 
         return back();
@@ -75,6 +87,7 @@ class OrderActionController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
 
         $order->forceFill(['status' => OrderStatus::Cancelled, 'cancel_reason' => $data['reason']])->save();
+        $this->ledger->removeOrderCharge($order);
         $order->items->each(fn (OrderItem $i) => $i->printJobs()->where('status', 'queued')->delete());
         $this->signals->bumpOrder($order);
 
@@ -95,7 +108,42 @@ class OrderActionController extends Controller
             $order->forceFill(['total' => Money::toPaisa($data['total']), 'total_overridden' => true])->save();
         }
 
+        $this->ledger->syncOrder($order->refresh());
+
         $this->signals->bumpOrder($order);
+
+        return back();
+    }
+
+    /** "বাকিতে" — charge the order to a credit customer, adding them on the spot if new (§8.10). */
+    public function credit(OrderCreditRequest $request, Order $order): RedirectResponse
+    {
+        $data = $request->validated();
+
+        $customer = ! empty($data['credit_customer_id'])
+            ? CreditCustomer::query()->findOrFail($data['credit_customer_id'])
+            : CreditCustomer::query()->firstOrCreate(
+                ['shop_id' => $order->shop_id, 'phone' => $data['phone']],
+                ['name' => $data['name'], 'organization' => $data['organization'] ?? null],
+            );
+
+        $result = $this->ledger->chargeOrder($order, $customer, $request->user());
+
+        if ($result['over_limit']) {
+            Inertia::flash('toast', ['type' => 'warning', 'message' => __('credit.over_limit', [
+                'balance' => Money::format($customer->balance),
+                'limit' => Money::format((int) $customer->credit_limit),
+            ])]);
+        }
+
+        return back();
+    }
+
+    public function uncredit(Order $order): RedirectResponse
+    {
+        $this->authorize('update', $order);
+        $this->ledger->removeOrderCharge($order);
+        $this->signals->bump($order->shop);
 
         return back();
     }
@@ -113,7 +161,7 @@ class OrderActionController extends Controller
         $items = $order->items->when(! empty($data['items']), fn ($c) => $c->whereIn('id', $data['items']));
 
         foreach ($items as $item) {
-            if ($item->print_path && $item->processing_status === ProcessingStatus::Ready) {
+            if ($item->print_path && $item->processing_status === ProcessingStatus::Ready && ! $item->isCombinedMember()) {
                 $this->printing->queue($item, $request->user());
             }
         }
