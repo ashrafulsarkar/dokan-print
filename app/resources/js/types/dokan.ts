@@ -45,6 +45,16 @@ export interface OrderStatusPayload {
         default_copies: number;
         expires_at: string | null;
     } | null;
+    payment: CustomerPaymentOptions | null;
+}
+
+export interface CustomerPaymentOptions {
+    paid: boolean;
+    amount?: string;
+    checkout?: boolean;
+    manual?: { number: string; type: 'personal' | 'agent' | 'merchant' } | null;
+    pending?: { trx_id: string } | null;
+    rejected?: boolean;
 }
 
 export interface PrintInfo {
@@ -117,7 +127,7 @@ export interface BoardOrder {
     status: string;
     column: 'new' | 'printing' | 'ready' | null;
     problem_message: string | null;
-    source: 'web' | 'counter' | 'whatsapp';
+    source: 'web' | 'counter' | 'telegram' | 'whatsapp';
     subtotal: number;
     total: number;
     total_display: string;
@@ -131,6 +141,13 @@ export interface BoardOrder {
         over_limit: boolean;
     } | null;
     keep_photos: boolean;
+    payment_method: string | null;
+    pending_payment: {
+        id: number;
+        trx_id: string;
+        sender_number: string;
+        amount_display: string;
+    } | null;
     delivered_at: string | null;
     items: BoardItem[];
 }

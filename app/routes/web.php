@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\SystemController as AdminSystemController;
 use App\Http\Controllers\Channels\TelegramWebhookController;
 use App\Http\Controllers\Channels\WhatsAppWebhookController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
+use App\Http\Controllers\Customer\OrderPaymentController as CustomerOrderPaymentController;
 use App\Http\Controllers\Customer\ShopPageController;
 use App\Http\Controllers\Customer\UploadController;
 use App\Http\Controllers\Dashboard\BillingController;
@@ -22,6 +23,8 @@ use App\Http\Controllers\Dashboard\ItemController;
 use App\Http\Controllers\Dashboard\OnboardingController;
 use App\Http\Controllers\Dashboard\OrderActionController;
 use App\Http\Controllers\Dashboard\OrderBoardController;
+use App\Http\Controllers\Dashboard\OrderPaymentController as DashboardOrderPaymentController;
+use App\Http\Controllers\Dashboard\PaymentSettingsController;
 use App\Http\Controllers\Dashboard\PosterController;
 use App\Http\Controllers\Dashboard\SavedPhotoController;
 use App\Http\Controllers\Dashboard\ServiceController;
@@ -82,6 +85,12 @@ Route::post('o/{publicId}/reprint', [CustomerOrderController::class, 'reprint'])
     ->middleware('throttle:customer-chunks')->name('customer.order.reprint');
 Route::post('o/{publicId}/forget-photos', [CustomerOrderController::class, 'forgetPhotos'])
     ->middleware('throttle:customer-chunks')->name('customer.order.forget-photos');
+// Customer pays the shop with bKash (§17 ফেজ ৪)
+Route::post('o/{publicId}/pay/bkash', [CustomerOrderPaymentController::class, 'checkout'])
+    ->middleware('throttle:10,1')->name('customer.pay.bkash');
+Route::get('payments/bkash/callback', [CustomerOrderPaymentController::class, 'callback'])->name('customer.pay.bkash.callback');
+Route::post('o/{publicId}/pay/trx', [CustomerOrderPaymentController::class, 'trx'])
+    ->middleware('throttle:10,1')->name('customer.pay.trx');
 Route::get('logo/{shop:slug}', [ShopSettingsController::class, 'logo'])->name('shop.logo');
 
 /*
@@ -137,6 +146,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('combine-photos', [DerivedItemController::class, 'combinePhotos'])->name('combine-photos');
         });
 
+        Route::post('dashboard/order-payments/{payment}/confirm', [DashboardOrderPaymentController::class, 'confirm'])->name('dashboard.order-payments.confirm');
+        Route::post('dashboard/order-payments/{payment}/reject', [DashboardOrderPaymentController::class, 'reject'])->name('dashboard.order-payments.reject');
+
         // বাকির খাতা (§8.10)
         Route::prefix('dashboard/credit')->name('dashboard.credit')->group(function () {
             Route::get('/', [CreditController::class, 'index']);
@@ -179,6 +191,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('staff', [StaffController::class, 'invite'])->name('staff.invite');
             Route::delete('staff/invitations/{invitation}', [StaffController::class, 'cancel'])->name('staff.invitations.destroy');
             Route::delete('staff/{user}', [StaffController::class, 'remove'])->name('staff.destroy');
+
+            Route::get('payments', [PaymentSettingsController::class, 'edit'])->name('payments');
+            Route::put('payments', [PaymentSettingsController::class, 'update'])->middleware('feature:online_payment')->name('payments.update');
 
             Route::get('channels', [ChannelController::class, 'index'])->name('channels');
             Route::post('channels/whatsapp', [ChannelController::class, 'connect'])->middleware('throttle:10,1')->name('channels.whatsapp.connect');

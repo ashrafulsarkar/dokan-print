@@ -153,6 +153,17 @@ function canEdit(item: BoardItem): boolean {
     return item.type === 'document' || item.type === 'nid_copy';
 }
 
+function rejectPayment() {
+    if (
+        props.order.pending_payment &&
+        confirm(t('board.bkash_reject_confirm'))
+    ) {
+        post(
+            dashboard.orderPayments.reject(props.order.pending_payment.id).url,
+        );
+    }
+}
+
 function post(url: string, data: Record<string, unknown> = {}) {
     router.post(url, data as never, opts);
 }
@@ -277,9 +288,50 @@ defineExpose({ printAll, firstItem: () => props.order.items[0] });
             <span
                 v-if="order.payment_status === 'paid'"
                 class="rounded bg-teal-100 px-1.5 py-0.5 text-xs text-teal-800"
-                >{{ t('board.paid') }}</span
+                >{{
+                    order.payment_method === 'bkash'
+                        ? t('board.paid_bkash')
+                        : t('board.paid')
+                }}</span
             >
         </header>
+
+        <div
+            v-if="order.pending_payment"
+            class="mt-2 flex flex-wrap items-center gap-2 rounded bg-pink-50 p-2 text-sm text-pink-950"
+            data-test="bkash-claim"
+        >
+            <span class="grow">
+                {{
+                    t('board.bkash_pending', {
+                        amount: order.pending_payment.amount_display,
+                        trx: order.pending_payment.trx_id,
+                        sender: order.pending_payment.sender_number,
+                    })
+                }}
+            </span>
+            <button
+                type="button"
+                class="rounded bg-pink-600 px-2 py-1 text-white"
+                data-test="bkash-confirm"
+                @click.stop="
+                    post(
+                        dashboard.orderPayments.confirm(
+                            order.pending_payment.id,
+                        ).url,
+                    )
+                "
+            >
+                {{ t('board.bkash_confirm') }}
+            </button>
+            <button
+                type="button"
+                class="rounded border border-pink-300 px-2 py-1"
+                @click.stop="rejectPayment"
+            >
+                {{ t('board.bkash_reject') }}
+            </button>
+        </div>
 
         <p
             v-if="order.customer_note"

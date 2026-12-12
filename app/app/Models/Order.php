@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -106,5 +107,12 @@ class Order extends Model
     public function statusUrl(): string
     {
         return route('customer.order', $this->public_id);
+    }
+
+    /** A customer's bKash TrxID waiting for the shop to check. */
+    public function pendingPayment(): HasOne
+    {
+        return $this->hasOne(OrderPayment::class)->withoutGlobalScopes()
+            ->where('method', 'bkash_manual')->where('status', 'pending')->latestOfMany();
     }
 }

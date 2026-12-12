@@ -38,6 +38,13 @@ class OrderPresenter
                 'over_limit' => $order->creditCustomer->credit_limit !== null && $order->creditCustomer->balance > $order->creditCustomer->credit_limit,
             ] : null,
             'keep_photos' => $order->keep_photos,
+            'payment_method' => $order->payment_method,
+            'pending_payment' => ($p = $order->pendingPayment) ? [
+                'id' => $p->id,
+                'trx_id' => $p->trx_id,
+                'sender_number' => $p->sender_number,
+                'amount_display' => Money::format($p->amount),
+            ] : null,
             'delivered_at' => $order->delivered_at?->toIso8601String(),
             'items' => $order->items->map(fn (OrderItem $i) => $this->item($i))->values(),
         ];

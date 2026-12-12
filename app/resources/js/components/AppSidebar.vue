@@ -117,6 +117,11 @@ const shopNavItems = computed<NavItem[]>(() => [
                   icon: Users,
               },
               {
+                  title: t('nav.payments'),
+                  href: shopRoutes.payments(),
+                  icon: Wallet,
+              },
+              {
                   title: t('nav.channels'),
                   href: shopRoutes.channels(),
                   icon: MessageCircle,

@@ -24,7 +24,7 @@ class OrderBoardController extends Controller
 
         $orders = Order::query()
             ->whereIn('status', OrderStatus::open())
-            ->with(['items.latestPrintJob', 'creditCustomer'])
+            ->with(['items.latestPrintJob', 'creditCustomer', 'pendingPayment'])
             ->orderBy('id')
             ->limit(200)
             ->get();
@@ -57,7 +57,7 @@ class OrderBoardController extends Controller
         $search = trim((string) $request->query('q'));
 
         $orders = Order::query()
-            ->with(['items.latestPrintJob', 'creditCustomer'])
+            ->with(['items.latestPrintJob', 'creditCustomer', 'pendingPayment'])
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->where('customer_phone', 'like', "%{$search}%")
                 ->orWhere('customer_name', 'like', "%{$search}%")

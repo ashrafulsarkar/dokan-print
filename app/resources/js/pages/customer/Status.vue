@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import BkashPayment from '@/components/customer/BkashPayment.vue';
 import CustomerShell from '@/components/customer/CustomerShell.vue';
 import { useSignal } from '@/composables/useSignal';
 import { postJson, useUploadQueue } from '@/composables/useUploadQueue';
@@ -13,6 +14,7 @@ const props = defineProps<{
     order: OrderStatusPayload;
     shop: { name: string; slug: string; phone: string | null };
     limits: { chunk_bytes: number };
+    paid_flash: boolean | null;
 }>();
 
 const { t } = useI18n();
@@ -269,6 +271,14 @@ async function onFiles(e: Event) {
                 <p class="font-semibold">{{ t('status.cancelled') }}</p>
                 <p v-if="order.cancel_reason">{{ order.cancel_reason }}</p>
             </div>
+
+            <BkashPayment
+                v-if="order.payment"
+                :public-id="order.public_id"
+                :payment="order.payment"
+                :paid-flash="paid_flash"
+                @update="(p) => (order.payment = p)"
+            />
 
             <!-- Kept photos: reprint / delete (§5.5) -->
             <div

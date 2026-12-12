@@ -9,6 +9,7 @@ use App\Http\Requests\Customer\StoreOrderRequest;
 use App\Models\Order;
 use App\Models\Shop;
 use App\Services\Billing\OrderUsage;
+use App\Services\Payments\CustomerPayments;
 use App\Services\Photos\SavedPhotoService;
 use App\Services\Printing\PrintPricing;
 use App\Services\SignalService;
@@ -60,6 +61,7 @@ class OrderController extends Controller
             'order' => $this->statusPayload($order, $signals),
             'shop' => ['name' => $order->shop->name, 'slug' => $order->shop->slug, 'phone' => $order->shop->phone],
             'limits' => ['chunk_bytes' => (int) config('dokanprint.chunk_bytes')],
+            'paid_flash' => request()->has('paid') ? request()->boolean('paid') : null,
         ]);
     }
 
@@ -140,6 +142,7 @@ class OrderController extends Controller
             'signal_version' => $signals->current($order),
             'created_at' => $order->created_at->toIso8601String(),
             'kept_photos' => $order->keep_photos ? $this->keptPhotos($order) : null,
+            'payment' => app(CustomerPayments::class)->options($order),
         ];
     }
 
