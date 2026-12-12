@@ -51,6 +51,6 @@
         </div>
     </div>
     <div class="border-t border-slate-800">
-        <p class="mx-auto max-w-6xl px-4 py-4 text-xs text-slate-500">© {{ $year }} {{ $legalName }}. {{ __('site.footer.rights') }}</p>
+        <p class="mx-auto max-w-6xl px-4 py-4 text-center text-xs text-slate-500">© {{ $year }} {{ $legalName }}. {{ __('site.footer.rights') }}</p>
     </div>
 </footer>

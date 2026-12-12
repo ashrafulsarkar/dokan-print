@@ -148,8 +148,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('print-all', [OrderActionController::class, 'printAll'])->name('print-all');
             Route::post('problem', [OrderActionController::class, 'problem'])->name('problem');
             Route::post('paid', [OrderActionController::class, 'paid'])->name('paid');
+            Route::post('ready', [OrderActionController::class, 'ready'])->name('ready');
             Route::post('delivered', [OrderActionController::class, 'delivered'])->name('delivered');
             Route::post('cancel', [OrderActionController::class, 'cancel'])->name('cancel');
+            Route::post('reopen', [OrderActionController::class, 'reopen'])->name('reopen');
             Route::put('price', [OrderActionController::class, 'price'])->name('price');
             Route::post('reprint', [OrderActionController::class, 'reprint'])->name('reprint');
             Route::put('counter', [OrderActionController::class, 'counter'])->name('counter');
@@ -169,6 +171,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/', [CreditController::class, 'index']);
             Route::post('/', [CreditController::class, 'store'])->middleware('feature:credit_ledger')->name('.store');
             Route::get('search', [CreditController::class, 'search'])->name('.search');
+            Route::get('order-customers', [CreditController::class, 'orderCustomers'])->name('.order-customers');
             Route::delete('entries/{entry}', [CreditController::class, 'destroyEntry'])->name('.entries.destroy');
             Route::get('{customer}', [CreditController::class, 'show'])->name('.show');
             Route::put('{customer}', [CreditController::class, 'update'])->name('.update');

@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { localDigits } from '@/i18n';
+import { dashboard as home } from '@/routes';
 import dashboard from '@/routes/dashboard';
 import type { BoardOrder } from '@/types/dokan';
 
@@ -25,6 +26,18 @@ function submit() {
         dashboard.history().url,
         search.value ? { q: search.value } : {},
         { preserveState: true, replace: true },
+    );
+}
+
+// Delivered and cancelled orders are off the board; the rest are still on it.
+const closed = (order: BoardOrder) =>
+    order.status === 'delivered' || order.status === 'cancelled';
+
+function reopen(order: BoardOrder) {
+    router.post(
+        dashboard.orders.reopen(order.id).url,
+        {},
+        { preserveScroll: true },
     );
 }
 
@@ -65,7 +78,7 @@ function reprint(order: BoardOrder) {
                         <td class="p-3 text-lg font-bold">
                             {{ localDigits(o.token_no) }}
                         </td>
-                        <td class="p-3 text-slate-500">
+                        <td class="p-3 whitespace-nowrap text-slate-500">
                             {{ new Date(o.created_at).toLocaleString() }}
                         </td>
                         <td class="p-3">
@@ -78,22 +91,43 @@ function reprint(order: BoardOrder) {
                             {{ o.items.length }} ·
                             {{ o.items.map((i) => i.original_name).join(', ') }}
                         </td>
-                        <td class="p-3">
+                        <td class="p-3 whitespace-nowrap">
                             {{ t('history.status.' + o.status) }}
                         </td>
-                        <td class="p-3 font-medium">{{ o.total_display }}</td>
-                        <td class="p-3 text-right">
-                            <button
-                                v-if="o.items.some((i) => i.urls.print)"
-                                type="button"
-                                class="rounded border px-3 py-1"
-                                @click="reprint(o)"
-                            >
-                                {{ t('board.reprint') }}
-                            </button>
-                            <span v-else class="text-xs text-slate-400">{{
-                                t('history.files_deleted')
-                            }}</span>
+                        <td class="p-3 font-medium whitespace-nowrap">
+                            {{ o.total_display }}
+                        </td>
+                        <td class="p-3">
+                            <div class="flex items-center justify-end gap-2">
+                                <button
+                                    v-if="closed(o)"
+                                    type="button"
+                                    class="rounded-md bg-teal-600 px-3 py-1 font-medium whitespace-nowrap text-white hover:bg-teal-700"
+                                    :data-test="'reopen-' + o.token_no"
+                                    @click="reopen(o)"
+                                >
+                                    {{ t('history.reopen') }}
+                                </button>
+                                <Link
+                                    v-else
+                                    :href="home()"
+                                    class="rounded-md border border-teal-600 px-3 py-1 whitespace-nowrap text-teal-700 hover:bg-teal-50"
+                                    >{{ t('history.on_board') }}</Link
+                                >
+                                <button
+                                    v-if="o.items.some((i) => i.urls.print)"
+                                    type="button"
+                                    class="rounded-md border px-3 py-1 whitespace-nowrap hover:bg-slate-50"
+                                    @click="reprint(o)"
+                                >
+                                    {{ t('board.reprint') }}
+                                </button>
+                                <span
+                                    v-else
+                                    class="text-xs whitespace-nowrap text-slate-400"
+                                    >{{ t('history.files_deleted') }}</span
+                                >
+                            </div>
                         </td>
                     </tr>
                     <tr v-if="!orders.data.length">

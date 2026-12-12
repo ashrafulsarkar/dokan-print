@@ -57,7 +57,9 @@ if (typeof window !== 'undefined') {
                     : 'border-transparent bg-white/70 backdrop-blur-sm'
             "
         >
-            <div class="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4">
+            <div
+                class="relative mx-auto flex h-16 max-w-6xl items-center gap-6 px-4"
+            >
                 <Link
                     :href="home()"
                     class="flex shrink-0 items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900"
@@ -70,7 +72,9 @@ if (typeof window !== 'undefined') {
                     {{ $page.props.name }}
                 </Link>
 
-                <nav class="hidden flex-1 items-center gap-1 lg:flex">
+                <nav
+                    class="hidden flex-1 items-center justify-center gap-1 lg:flex xl:absolute xl:left-1/2 xl:flex-none xl:-translate-x-1/2"
+                >
                     <component
                         :is="isInertia(item.href) ? Link : 'a'"
                         v-for="item in nav"

@@ -19,6 +19,8 @@ const { t } = useI18n();
 
 const query = ref(props.order.customer_phone ?? '');
 const results = ref<CreditCustomerRow[]>([]);
+// People from earlier orders who are not in the credit book yet.
+const fromOrders = ref<{ name: string | null; phone: string }[]>([]);
 const adding = ref(false);
 const form = ref({
     name: props.order.customer_name ?? '',
@@ -29,14 +31,54 @@ const errors = ref<Record<string, string>>({});
 const busy = ref(false);
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-async function search() {
-    const url = dashboard.credit.search({ query: { q: query.value } }).url;
+async function getJson<T>(url: string): Promise<T[]> {
     const response = await fetch(url, {
         headers: { Accept: 'application/json' },
         credentials: 'same-origin',
     });
-    results.value = response.ok ? await response.json() : [];
-    adding.value = adding.value || (!results.value.length && !!query.value);
+
+    return response.ok ? await response.json() : [];
+}
+
+async function search() {
+    const q = { query: { q: query.value } };
+    [results.value, fromOrders.value] = await Promise.all([
+        getJson<CreditCustomerRow>(dashboard.credit.search(q).url),
+        getJson<{ name: string | null; phone: string }>(
+            dashboard.credit.orderCustomers(q).url,
+        ),
+    ]);
+
+    if (!results.value.length && !fromOrders.value.length && query.value) {
+        adding.value = true;
+        prefill();
+    }
+}
+
+/** What was typed in the search goes into the new-customer form: digits → mobile, else name. */
+function prefill() {
+    const typed = query.value.trim();
+    const digits = typed.replace(/[০-৯]/g, (d) =>
+        String('০১২৩৪৫৬৭৮৯'.indexOf(d)),
+    );
+
+    if (/^[+\d\s-]+$/.test(digits)) {
+        form.value.phone ||= digits.replace(/\D/g, '');
+    } else if (typed) {
+        form.value.name ||= typed;
+    }
+}
+
+function addFromOrder(c: { name: string | null; phone: string }) {
+    if (c.name) {
+        submit({ name: c.name, phone: c.phone, organization: '' });
+
+        return;
+    }
+
+    // No name on the order: fill the form so the shop types it.
+    form.value.phone = c.phone;
+    adding.value = true;
 }
 
 watch(query, () => {
@@ -110,11 +152,43 @@ function submit(data: Record<string, unknown>) {
                     </li>
                 </ul>
 
+                <div v-if="fromOrders.length" data-test="credit-from-orders">
+                    <p class="mb-1 text-xs text-slate-500">
+                        {{ t('credit.from_orders') }}
+                    </p>
+                    <ul class="divide-y rounded border">
+                        <li v-for="c in fromOrders" :key="c.phone">
+                            <button
+                                type="button"
+                                class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800"
+                                :disabled="busy"
+                                :data-test="'credit-order-customer-' + c.phone"
+                                @click="addFromOrder(c)"
+                            >
+                                <span class="min-w-0 flex-1">
+                                    <span class="block font-medium">{{
+                                        c.name || t('credit.no_name')
+                                    }}</span>
+                                    <span class="text-xs text-slate-500">{{
+                                        c.phone
+                                    }}</span>
+                                </span>
+                                <span class="text-xs text-teal-700"
+                                    >+ {{ t('credit.add_and_charge') }}</span
+                                >
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+
                 <button
                     v-if="!adding"
                     type="button"
                     class="text-teal-700 underline"
-                    @click="adding = true"
+                    @click="
+                        adding = true;
+                        prefill();
+                    "
                 >
                     + {{ t('credit.new_customer') }}
                 </button>
@@ -127,7 +201,7 @@ function submit(data: Record<string, unknown>) {
                     <input
                         v-model="form.name"
                         required
-                        class="w-full rounded border px-2 py-1.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
                         :placeholder="t('credit.name')"
                         data-test="credit-name"
                     />
@@ -135,7 +209,7 @@ function submit(data: Record<string, unknown>) {
                         v-model="form.phone"
                         required
                         inputmode="tel"
-                        class="w-full rounded border px-2 py-1.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
                         :placeholder="t('credit.phone')"
                         data-test="credit-phone"
                     />
@@ -144,7 +218,7 @@ function submit(data: Record<string, unknown>) {
                     </p>
                     <input
                         v-model="form.organization"
-                        class="w-full rounded border px-2 py-1.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
                         :placeholder="t('credit.organization')"
                     />
                     <button

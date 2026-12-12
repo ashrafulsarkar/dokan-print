@@ -43,7 +43,7 @@ const secretFields = ['app_key', 'app_secret', 'username', 'password'] as const;
 
 <template>
     <Head :title="t('payments.title')" />
-    <div class="max-w-xl space-y-4 p-4">
+    <div class="space-y-4 p-4">
         <div>
             <h1 class="text-xl font-semibold">{{ t('payments.title') }}</h1>
             <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">

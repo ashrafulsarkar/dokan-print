@@ -8,6 +8,7 @@ return [
         'license' => 'Driving licence copy',
     ],
     'shared_sheet' => 'Shared sheet (:count people)',
+    'reopened' => 'Token :token is back on the board',
     'errors' => [
         'photo_unreadable' => 'The photo cannot be read — ask the customer to send another.',
         'cannot_open' => 'The file cannot be opened — download it and print manually.',

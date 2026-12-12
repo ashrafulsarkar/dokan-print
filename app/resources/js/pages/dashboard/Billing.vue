@@ -332,7 +332,7 @@ const statusClass: Record<string, string> = {
         <!-- Checkout -->
         <section
             v-if="canManage && selected"
-            class="max-w-xl space-y-4 rounded-xl border p-4"
+            class="space-y-4 rounded-xl border p-4"
             data-test="checkout"
         >
             <h2 class="font-semibold">
@@ -404,7 +404,7 @@ const statusClass: Record<string, string> = {
                 </p>
                 <form
                     v-else
-                    class="grid gap-2 sm:grid-cols-2"
+                    class="grid items-start gap-2 sm:grid-cols-2"
                     @submit.prevent="submitManual"
                 >
                     <div class="flex gap-2 sm:col-span-2">
@@ -492,7 +492,7 @@ const statusClass: Record<string, string> = {
         <!-- Referral -->
         <section
             v-if="referral"
-            class="max-w-xl space-y-2 rounded-xl border border-dashed border-teal-600 p-4"
+            class="space-y-2 rounded-xl border border-dashed border-teal-600 p-4"
             data-test="referral"
         >
             <h2 class="font-semibold">{{ t('billing.referral.title') }}</h2>

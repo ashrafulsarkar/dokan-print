@@ -92,7 +92,9 @@ const columns = computed(() => [
             </div>
         </div>
         <div class="border-t border-white/10">
-            <p class="mx-auto max-w-6xl px-4 py-5 text-xs text-slate-500">
+            <p
+                class="mx-auto max-w-6xl px-4 py-5 text-center text-xs text-slate-500"
+            >
                 © {{ site.year }} {{ site.legalName }}.
                 {{ site.footer.rights }}
             </p>

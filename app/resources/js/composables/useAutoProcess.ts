@@ -73,7 +73,13 @@ export function useAutoProcess(
                         photo_params: JSON.stringify(result.params),
                         warnings: JSON.stringify(result.warnings),
                     });
-                } catch {
+                } catch (e) {
+                    console.warn(
+                        '[auto-process] item',
+                        item.id,
+                        'failed:',
+                        (e as Error).message,
+                    );
                     await formPost(endpoint, { failed: true }).catch(
                         () => undefined,
                     );

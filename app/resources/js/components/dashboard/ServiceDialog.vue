@@ -97,7 +97,7 @@ function save() {
                         type="number"
                         min="1"
                         max="1000"
-                        class="w-24 rounded border px-2 py-1"
+                        class="h-8 w-24 rounded-md border px-2 text-sm"
                     />
                 </label>
                 <label class="flex items-center gap-2">
@@ -109,7 +109,7 @@ function save() {
                         min="0"
                         step="0.5"
                         :required="needsPrice || !!item"
-                        class="w-24 rounded border px-2 py-1"
+                        class="h-8 w-24 rounded-md border px-2 text-sm"
                         data-test="service-price"
                     />
                     <span v-if="needsPrice" class="text-xs text-amber-700">{{

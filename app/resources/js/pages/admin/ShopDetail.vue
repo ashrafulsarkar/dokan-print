@@ -125,7 +125,7 @@ function suspend(on: boolean) {
                 <div class="flex gap-2">
                     <select
                         v-model="planForm.plan_id"
-                        class="flex-1 rounded border px-2 py-1.5"
+                        class="h-9 flex-1 rounded-md border px-3 text-sm"
                     >
                         <option v-for="p in plans" :key="p.id" :value="p.id">
                             {{ p.name[locale as 'bn' | 'en'] ?? p.slug }}
@@ -133,7 +133,7 @@ function suspend(on: boolean) {
                     </select>
                     <select
                         v-model="planForm.cycle"
-                        class="rounded border px-2 py-1.5"
+                        class="h-9 rounded-md border px-3 text-sm"
                     >
                         <option value="monthly">
                             {{ t('plans.monthly') }}
@@ -149,7 +149,7 @@ function suspend(on: boolean) {
                     <input
                         v-model="planForm.until"
                         type="date"
-                        class="w-full rounded border px-2 py-1.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
                     />
                     <span class="text-xs text-red-700">{{
                         planForm.errors.until
@@ -179,7 +179,7 @@ function suspend(on: boolean) {
                         type="number"
                         min="1"
                         max="730"
-                        class="w-24 rounded border px-2 py-1.5"
+                        class="h-9 w-24 rounded-md border px-3 text-sm"
                         data-test="extend-days"
                     />
                     {{ t('admin.shops.days') }}

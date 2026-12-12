@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\BillingCycle;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PlanRequest;
 use App\Models\AuditLog;
@@ -29,10 +30,12 @@ class PlanController extends Controller
 
         return Inertia::render('admin/Plans', [
             'plans' => Plan::query()->with('features')->orderBy('sort_order')->get()->map(fn (Plan $p) => [
-                ...$p->only(['id', 'slug', 'name', 'description', 'trial_days', 'sort_order', 'is_popular', 'is_visible', 'is_active', 'yearly_discount_percent']),
+                ...$p->only(['id', 'slug', 'name', 'description', 'trial_days', 'sort_order', 'is_popular', 'is_visible', 'is_active', 'yearly_discount_percent', 'six_month_discount_percent']),
                 'monthly_price' => $p->monthly_price / 100,
                 'yearly_price_override' => $p->yearly_price_override !== null ? $p->yearly_price_override / 100 : null,
                 'yearly_display' => Money::format($pricing->yearlyPrice($p), null, false),
+                'six_month_price_override' => $p->six_month_price_override !== null ? $p->six_month_price_override / 100 : null,
+                'six_month_display' => Money::format($pricing->sixMonthPrice($p), null, false),
                 'features' => $p->features->pluck('value', 'key'),
                 'shops' => (int) ($counts[$p->id] ?? 0),
             ]),
@@ -79,12 +82,16 @@ class PlanController extends Controller
             'monthly_price' => ['required', 'numeric', 'min:0'],
             'yearly_discount_percent' => ['nullable', 'numeric', 'min:0', 'max:90'],
             'yearly_price_override' => ['nullable', 'numeric', 'min:0'],
+            'six_month_discount_percent' => ['nullable', 'numeric', 'min:0', 'max:90'],
+            'six_month_price_override' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $plan = new Plan([
             'monthly_price' => Money::toPaisa($data['monthly_price']),
             'yearly_discount_percent' => $data['yearly_discount_percent'] ?? null,
             'yearly_price_override' => isset($data['yearly_price_override']) ? Money::toPaisa($data['yearly_price_override']) : null,
+            'six_month_discount_percent' => $data['six_month_discount_percent'] ?? null,
+            'six_month_price_override' => isset($data['six_month_price_override']) ? Money::toPaisa($data['six_month_price_override']) : null,
         ]);
 
         return response()->json([
@@ -92,6 +99,10 @@ class PlanController extends Controller
             'yearly' => Money::format($pricing->yearlyPrice($plan), null, false),
             'per_month' => Money::format($pricing->effectiveMonthlyOnYearly($plan), null, false),
             'savings_percent' => $pricing->savingsPercent($plan),
+            'six_month_paisa' => $pricing->sixMonthPrice($plan),
+            'six_month' => Money::format($pricing->sixMonthPrice($plan), null, false),
+            'six_month_per_month' => Money::format($pricing->effectiveMonthly($plan, BillingCycle::SixMonths), null, false),
+            'six_month_savings_percent' => $pricing->savingsPercent($plan, BillingCycle::SixMonths),
         ]);
     }
 }

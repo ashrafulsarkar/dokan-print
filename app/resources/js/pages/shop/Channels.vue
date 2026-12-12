@@ -180,7 +180,7 @@ function disconnect() {
 
 <template>
     <Head :title="t('channels.title')" />
-    <div class="max-w-xl space-y-6 p-4">
+    <div class="space-y-6 p-4">
         <div>
             <h1 class="text-xl font-semibold">{{ t('channels.title') }}</h1>
             <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">

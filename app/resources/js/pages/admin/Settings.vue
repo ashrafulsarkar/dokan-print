@@ -69,7 +69,7 @@ const groups: { title: string; fields: { key: string; type: string }[] }[] = [
 <template>
     <Head :title="t('admin.nav.settings')" />
     <form
-        class="max-w-2xl space-y-5 p-4"
+        class="space-y-5 p-4"
         @submit.prevent="
             form.put(admin.settings.update().url, { preserveScroll: true })
         "
@@ -96,7 +96,7 @@ const groups: { title: string; fields: { key: string; type: string }[] }[] = [
                     <select
                         v-if="f.type === 'rounding'"
                         v-model="form[f.key]"
-                        class="w-full rounded border px-2 py-1.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
                     >
                         <option
                             v-for="r in ['nearest_10', 'nearest_1', 'none']"
@@ -110,7 +110,7 @@ const groups: { title: string; fields: { key: string; type: string }[] }[] = [
                         v-else-if="f.type === 'textarea'"
                         v-model="form[f.key] as string"
                         rows="2"
-                        class="w-full rounded border px-2 py-1.5"
+                        class="w-full rounded-md border px-3 py-2 text-sm"
                     />
                     <input
                         v-else
@@ -119,7 +119,7 @@ const groups: { title: string; fields: { key: string; type: string }[] }[] = [
                         :inputmode="f.type === 'tel' ? 'tel' : undefined"
                         :readonly="f.type === 'readonly'"
                         step="any"
-                        class="w-full rounded border px-2 py-1.5 read-only:bg-slate-100"
+                        class="h-9 w-full rounded-md border px-3 text-sm read-only:bg-slate-100"
                         :data-test="'setting-' + f.key"
                     />
                     <span

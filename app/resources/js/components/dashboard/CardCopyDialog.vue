@@ -282,7 +282,10 @@ async function save() {
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 border-t pt-3">
-                    <select v-model="kind" class="rounded border px-2 py-1.5">
+                    <select
+                        v-model="kind"
+                        class="h-9 rounded-md border px-3 text-sm"
+                    >
                         <option
                             v-for="k in ['nid', 'birth', 'student', 'license']"
                             :key="k"

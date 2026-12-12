@@ -11,7 +11,7 @@ import shopRoutes from '@/routes/shop';
 
 const can = useFeature();
 const props = defineProps<{
-    shop: {
+    profile: {
         name: string;
         slug: string;
         address: string | null;
@@ -34,20 +34,20 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const form = useForm({
-    name: props.shop.name,
-    slug: props.shop.slug,
-    address: props.shop.address ?? '',
-    phone: props.shop.phone ?? '',
-    is_open: props.shop.is_open,
-    welcome_message: props.shop.welcome_message ?? '',
-    district: props.shop.district ?? '',
-    upazila: props.shop.upazila ?? '',
-    latitude: props.shop.latitude ?? '',
-    longitude: props.shop.longitude ?? '',
-    opening_hours: props.shop.opening_hours?.text ?? '',
+    name: props.profile.name,
+    slug: props.profile.slug,
+    address: props.profile.address ?? '',
+    phone: props.profile.phone ?? '',
+    is_open: props.profile.is_open,
+    welcome_message: props.profile.welcome_message ?? '',
+    district: props.profile.district ?? '',
+    upazila: props.profile.upazila ?? '',
+    latitude: props.profile.latitude ?? '',
+    longitude: props.profile.longitude ?? '',
+    opening_hours: props.profile.opening_hours?.text ?? '',
     logo: null as File | null,
-    is_listed: props.shop.is_listed,
-    brand_color: props.shop.brand_color ?? '',
+    is_listed: props.profile.is_listed,
+    brand_color: props.profile.brand_color ?? '',
 });
 
 function submit() {
@@ -68,21 +68,21 @@ const fields = ['name', 'slug', 'phone', 'address', 'upazila'] as const;
 
 <template>
     <Head :title="t('profile.title')" />
-    <form class="max-w-2xl space-y-4 p-4" @submit.prevent="submit">
+    <form class="space-y-4 p-4" @submit.prevent="submit">
         <h1 class="text-xl font-semibold">{{ t('profile.title') }}</h1>
         <p class="text-sm">
             {{ t('profile.link') }}:
             <a
-                :href="shop.upload_url"
+                :href="profile.upload_url"
                 target="_blank"
                 class="text-teal-700 underline"
-                >{{ shop.upload_url }}</a
+                >{{ profile.upload_url }}</a
             >
         </p>
         <div class="flex items-center gap-4">
             <img
-                v-if="shop.logo_url"
-                :src="shop.logo_url"
+                v-if="profile.logo_url"
+                :src="profile.logo_url"
                 alt=""
                 class="size-16 rounded object-cover"
             />
@@ -133,7 +133,7 @@ const fields = ['name', 'slug', 'phone', 'address', 'upazila'] as const;
                 <InputError :message="form.errors.brand_color" />
             </div>
         </div>
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid items-start gap-4 sm:grid-cols-2">
             <div v-for="f in fields" :key="f" class="grid gap-1.5">
                 <Label :for="f">{{ t('onboarding.' + f) }}</Label>
                 <Input :id="f" v-model="form[f]" />
@@ -147,7 +147,7 @@ const fields = ['name', 'slug', 'phone', 'address', 'upazila'] as const;
                 <select
                     id="district"
                     v-model="form.district"
-                    class="h-9 rounded-md border px-2 text-sm"
+                    class="h-9 rounded-md border px-3 text-sm"
                 >
                     <option value=""></option>
                     <option
@@ -204,11 +204,11 @@ const fields = ['name', 'slug', 'phone', 'address', 'upazila'] as const;
                     t('profile.listed_hint')
                 }}</span>
                 <a
-                    v-if="shop.directory_url"
-                    :href="shop.directory_url"
+                    v-if="profile.directory_url"
+                    :href="profile.directory_url"
                     target="_blank"
                     class="text-teal-800 underline"
-                    >{{ shop.directory_url }}</a
+                    >{{ profile.directory_url }}</a
                 >
             </span>
         </label>

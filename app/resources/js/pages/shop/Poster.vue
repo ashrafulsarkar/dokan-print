@@ -13,7 +13,7 @@ const { t } = useI18n();
 
 <template>
     <Head :title="t('poster.title')" />
-    <div class="max-w-xl space-y-4 p-4">
+    <div class="space-y-4 p-4">
         <h1 class="text-xl font-semibold">{{ t('poster.title') }}</h1>
         <p class="text-sm text-slate-600">{{ t('poster.intro') }}</p>
         <!-- qr_svg is generated server-side by bacon-qr-code from the shop's own URL -->

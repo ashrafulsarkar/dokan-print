@@ -280,6 +280,8 @@ class PrintService
             $allDone => OrderStatus::Ready,
             $order->status === OrderStatus::NeedsCustomer => OrderStatus::NeedsCustomer,
             $preparing => OrderStatus::Processing,
+            // Marked ready by hand (printed without the agent) stays ready.
+            $order->status === OrderStatus::Ready => OrderStatus::Ready,
             default => OrderStatus::Review,
         };
 

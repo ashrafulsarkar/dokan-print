@@ -80,7 +80,7 @@ function remove(s: ServiceRow) {
 
 <template>
     <Head :title="t('services.title')" />
-    <div class="max-w-3xl space-y-4 p-4">
+    <div class="space-y-4 p-4">
         <h1 class="text-xl font-semibold">{{ t('services.title') }}</h1>
         <p class="text-sm text-slate-600">{{ t('services.intro') }}</p>
 
@@ -93,7 +93,7 @@ function remove(s: ServiceRow) {
                 v-model="form.name"
                 required
                 list="service-examples"
-                class="rounded border px-2 py-1.5"
+                class="h-9 rounded-md border px-3 text-sm"
                 :placeholder="t('services.name')"
                 data-test="service-name"
             />
@@ -105,13 +105,13 @@ function remove(s: ServiceRow) {
                 type="number"
                 min="0"
                 step="0.5"
-                class="rounded border px-2 py-1.5"
+                class="h-9 rounded-md border px-3 text-sm"
                 :placeholder="t('services.price_placeholder')"
                 data-test="service-form-price"
             />
             <input
                 v-model="form.description"
-                class="rounded border px-2 py-1.5 sm:col-span-2"
+                class="h-9 rounded-md border px-3 text-sm sm:col-span-2"
                 :placeholder="t('services.description')"
             />
             <label class="flex items-center gap-2">

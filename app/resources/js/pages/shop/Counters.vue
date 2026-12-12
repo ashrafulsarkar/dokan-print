@@ -50,7 +50,7 @@ const activeCount = () => props.counters.filter((c) => c.is_active).length;
 
 <template>
     <Head :title="t('counters.title')" />
-    <div class="max-w-2xl space-y-4 p-4">
+    <div class="space-y-4 p-4">
         <div>
             <h1 class="text-xl font-semibold">{{ t('counters.title') }}</h1>
             <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
@@ -114,7 +114,7 @@ const activeCount = () => props.counters.filter((c) => c.is_active).length;
                     <input
                         v-model="c.name"
                         maxlength="40"
-                        class="flex-1 rounded border px-2 py-1"
+                        class="h-8 flex-1 rounded-md border px-2 text-sm"
                         :disabled="!allowed"
                     />
                     <label class="flex items-center gap-1 text-sm">

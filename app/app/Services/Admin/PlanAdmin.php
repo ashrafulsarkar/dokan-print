@@ -74,6 +74,7 @@ class PlanAdmin
 
         return $plan->only([
             'slug', 'name', 'description', 'monthly_price', 'yearly_discount_percent', 'yearly_price_override',
+            'six_month_discount_percent', 'six_month_price_override',
             'trial_days', 'sort_order', 'is_popular', 'is_visible', 'is_active',
         ]) + $plan->features->mapWithKeys(fn ($f) => ['feature.'.$f->key => $f->value])->all();
     }

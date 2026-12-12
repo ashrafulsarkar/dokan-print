@@ -24,10 +24,14 @@ class PlanPricing
         return $this->round($raw);
     }
 
-    /** Six months paid at once, with the six-month discount (admin setting, default 10%). */
+    /** Six months paid at once: the plan's override, else its 6-month discount, else the default setting (10%). */
     public function sixMonthPrice(Plan $plan): int
     {
-        return $this->round($plan->monthly_price * 6 * (1 - (float) Setting::get('default_six_month_discount_percent') / 100));
+        if ($plan->six_month_price_override !== null) {
+            return (int) $plan->six_month_price_override;
+        }
+
+        return $this->round($plan->monthly_price * 6 * (1 - $this->sixMonthDiscountPercent($plan) / 100));
     }
 
     /** What one payment for the cycle costs. */
@@ -66,6 +70,11 @@ class PlanPricing
     public function discountPercent(Plan $plan): float
     {
         return (float) ($plan->yearly_discount_percent ?? Setting::get('default_yearly_discount_percent'));
+    }
+
+    public function sixMonthDiscountPercent(Plan $plan): float
+    {
+        return (float) ($plan->six_month_discount_percent ?? Setting::get('default_six_month_discount_percent'));
     }
 
     private function round(float $paisa): int

@@ -130,3 +130,16 @@ test('the same phone number can be a credit customer in two shops', function () 
 
     expect(fn () => CreditCustomer::create(['shop_id' => $shopB->id, 'name' => 'Same', 'phone' => '01711111111']))->not->toThrow(Exception::class);
 });
+
+test('the credit dialog suggests earlier order customers who are not in the book yet', function () {
+    placeOrder($this->shop, [['upload_id' => completedUpload($this->shop, UploadKind::Document, pdfBytes(1), 'x.pdf', ['page_count' => 1])->id]], ['name' => 'করিম', 'phone' => '01811111111']);
+
+    $this->actingAs($this->owner);
+    $this->getJson(route('dashboard.credit.order-customers', ['q' => '01811']))->assertOk()
+        ->assertJsonPath('0.name', 'করিম')->assertJsonPath('0.phone', '01811111111');
+    $this->getJson(route('dashboard.credit.order-customers', ['q' => 'করিম']))->assertOk()->assertJsonCount(1);
+
+    // Once in the book, the person comes from the credit search instead.
+    CreditCustomer::create(['name' => 'করিম', 'phone' => '01811111111']);
+    $this->getJson(route('dashboard.credit.order-customers', ['q' => '01811']))->assertOk()->assertJsonCount(0);
+});

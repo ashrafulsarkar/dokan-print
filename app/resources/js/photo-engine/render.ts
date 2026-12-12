@@ -1,6 +1,7 @@
 import { applyAdjustments } from './adjust';
 import { createCanvas, ctx2d, encodeJpeg } from './canvas';
 import type { AnyCanvas } from './canvas';
+import { composite } from './mask';
 import type { PhotoParams, PresetRules } from './types';
 
 /**
@@ -55,14 +56,7 @@ export function render(
         transform(mctx);
         mctx.drawImage(mask, 0, 0);
         const alpha = mctx.getImageData(0, 0, W, H).data;
-        const [br, bg, bb] = hexToRgb(params.background);
-
-        for (let i = 0; i < img.data.length; i += 4) {
-            const a = alpha[i] / 255;
-            img.data[i] = img.data[i] * a + br * (1 - a);
-            img.data[i + 1] = img.data[i + 1] * a + bg * (1 - a);
-            img.data[i + 2] = img.data[i + 2] * a + bb * (1 - a);
-        }
+        composite(img.data, alpha, W, H, hexToRgb(params.background));
     }
 
     pctx.putImageData(img, 0, 0);

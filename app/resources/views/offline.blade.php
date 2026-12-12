@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0f766e">
     <title>{{ __('ui.pwa.offline_title') }} - {{ config('app.name') }}</title>
     <style>
-        body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, 'Hind Siliguri', sans-serif; background: #f8fafc; color: #0f172a; }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: 'Anek Bangla', system-ui, sans-serif; background: #f8fafc; color: #0f172a; }
         main { max-width: 22rem; padding: 2rem 1.5rem; text-align: center; }
         img { width: 72px; height: 72px; }
         h1 { font-size: 1.25rem; margin: 1rem 0 .5rem; }

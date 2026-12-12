@@ -63,7 +63,7 @@ function submit() {
                 <select
                     id="district"
                     v-model="form.district"
-                    class="h-9 rounded-md border px-2 text-sm"
+                    class="h-9 rounded-md border px-3 text-sm"
                 >
                     <option value=""></option>
                     <option

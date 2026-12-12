@@ -1,9 +1,10 @@
 @import 'tailwindcss';
 
 @import 'tw-animate-css';
-@import '@fontsource/hind-siliguri/400.css';
-@import '@fontsource/hind-siliguri/500.css';
-@import '@fontsource/hind-siliguri/600.css';
+@import '@fontsource/anek-bangla/400.css';
+@import '@fontsource/anek-bangla/500.css';
+@import '@fontsource/anek-bangla/600.css';
+@import '@fontsource/anek-bangla/700.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -12,7 +13,7 @@
 
 @theme inline {
     --font-sans:
-        'Hind Siliguri', ui-sans-serif, system-ui, sans-serif,
+        'Anek Bangla', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
@@ -143,4 +144,55 @@
     body {
         @apply bg-background text-foreground;
     }
+
+    /* Plain inputs, selects and textareas look and focus like the Input component. */
+    input:not(
+        [type='checkbox'],
+        [type='radio'],
+        [type='file'],
+        [type='color'],
+        [type='range'],
+        [type='hidden']
+    ),
+    select,
+    textarea {
+        @apply border-input bg-transparent shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:bg-input/30;
+    }
+
+    /* Tailwind v4 no longer gives buttons a pointer cursor. */
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    input[type='submit']:not(:disabled),
+    input[type='button']:not(:disabled),
+    input[type='reset']:not(:disabled),
+    input[type='checkbox']:not(:disabled),
+    input[type='radio']:not(:disabled),
+    select:not(:disabled),
+    summary,
+    label[for] {
+        cursor: pointer;
+    }
+}
+
+/* Login, register and the other auth pages: the public site's teal brand. */
+.auth-theme {
+    --background: oklch(1 0 0);
+    --card: oklch(1 0 0);
+    --primary: oklch(0.6 0.118 184.704); /* teal-600 */
+    --primary-foreground: oklch(1 0 0);
+    --ring: oklch(0.704 0.14 182.503); /* teal-500 */
+    --border: oklch(0.929 0.013 255.508); /* slate-200 */
+    --input: oklch(0.869 0.022 252.894); /* slate-300 */
+    --muted-foreground: oklch(0.554 0.046 257.417); /* slate-500 */
+}
+
+.dark .auth-theme {
+    --background: oklch(0.208 0.042 265.755); /* slate-900 */
+    --card: oklch(0.208 0.042 265.755);
+    --primary: oklch(0.704 0.14 182.503); /* teal-500 */
+    --primary-foreground: oklch(0.277 0.046 192.524); /* teal-950 */
+    --ring: oklch(0.777 0.152 181.912); /* teal-400 */
+    --border: oklch(0.372 0.044 257.287); /* slate-700 */
+    --input: oklch(0.446 0.043 257.281); /* slate-600 */
+    --muted-foreground: oklch(0.704 0.04 256.788); /* slate-400 */
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\PrintJobStatus;
 use App\Enums\ProcessingStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Credit\OrderCreditRequest;
@@ -21,7 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
-/** Whole-order actions (§8.1): print all, problem, paid, delivered, cancel, price, reprint. */
+/** Whole-order actions (§8.1): print all, problem, paid, ready, delivered, cancel, reopen, price, reprint. */
 class OrderActionController extends Controller
 {
     public function __construct(
@@ -82,6 +83,24 @@ class OrderActionController extends Controller
         return back();
     }
 
+    /**
+     * "রেডি" by hand: the shop printed without the agent (none paired, or from the
+     * downloaded file). Prints still waiting in the queue are dropped so they do not come
+     * out later; the customer is told it is ready (Order model).
+     */
+    public function ready(Order $order): RedirectResponse
+    {
+        $this->authorize('update', $order);
+        abort_unless(in_array($order->status, OrderStatus::open(), true) && $order->status !== OrderStatus::Ready, 422);
+
+        $order->items->each(fn (OrderItem $i) => $i->printJobs()->where('status', PrintJobStatus::Queued)->delete());
+        $order->forceFill(['status' => OrderStatus::Ready, 'problem_message' => null])->save();
+        $this->savedPhotos->capture($order);
+        $this->signals->bumpOrder($order);
+
+        return back();
+    }
+
     public function delivered(Request $request, Order $order): RedirectResponse
     {
         $this->authorize('update', $order);
@@ -103,6 +122,24 @@ class OrderActionController extends Controller
         $this->ledger->removeOrderCharge($order);
         $order->items->each(fn (OrderItem $i) => $i->printJobs()->where('status', 'queued')->delete());
         $this->signals->bumpOrder($order);
+
+        return back();
+    }
+
+    /**
+     * "আবার খুলুন" from past orders: a delivered or cancelled order goes back to the
+     * board's new column, so the shop can print, edit or hand it over again.
+     */
+    public function reopen(Order $order): RedirectResponse
+    {
+        $this->authorize('update', $order);
+        abort_unless(in_array($order->status, [OrderStatus::Delivered, OrderStatus::Cancelled], true), 422);
+
+        $order->forceFill(['status' => OrderStatus::Review, 'delivered_at' => null, 'cancel_reason' => null])->save();
+        $this->signals->bumpOrder($order);
+
+        $token = app()->getLocale() === 'bn' ? Money::bnDigits((string) $order->token_no) : (string) $order->token_no;
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('orders.reopened', ['token' => $token])]);
 
         return back();
     }

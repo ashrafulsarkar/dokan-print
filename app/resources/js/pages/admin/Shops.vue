@@ -47,7 +47,7 @@ function apply() {
             />
             <select
                 v-model="filters.status"
-                class="rounded border px-2"
+                class="h-9 rounded-md border px-3 text-sm"
                 @change="apply"
             >
                 <option value="">{{ t('admin.shops.all_status') }}</option>
@@ -67,7 +67,7 @@ function apply() {
             </select>
             <select
                 v-model="filters.plan"
-                class="rounded border px-2"
+                class="h-9 rounded-md border px-3 text-sm"
                 @change="apply"
             >
                 <option value="">{{ t('admin.shops.all_plans') }}</option>
