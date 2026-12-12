@@ -49,4 +49,21 @@ return [
         'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
     ],
 
+    // WhatsApp Cloud API through the platform's Meta app (Tech Provider). Each shop connects
+    // its own number with Embedded Signup. Off until app id, secret and config id are set.
+    'whatsapp' => [
+        'app_id' => env('META_APP_ID'),
+        'app_secret' => env('META_APP_SECRET'),
+        'config_id' => env('WHATSAPP_CONFIG_ID'),
+        'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
+        'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v21.0'),
+        // Approved utility templates for messages after the 24 h window; body {{1}} = token, {{2}} = shop.
+        'templates' => [
+            'ready' => env('WHATSAPP_TEMPLATE_READY'),
+            'needs_customer' => env('WHATSAPP_TEMPLATE_NEEDS_CUSTOMER'),
+            'cancelled' => env('WHATSAPP_TEMPLATE_CANCELLED'),
+        ],
+        'template_language' => env('WHATSAPP_TEMPLATE_LANGUAGE', 'bn'),
+    ],
+
 ];

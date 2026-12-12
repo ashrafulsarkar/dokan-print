@@ -18,7 +18,7 @@ return [
         'services' => 'Services',
         'staff' => 'Staff',
         'orders' => 'Orders', 'history' => 'Past orders', 'pricing' => 'Prices & defaults', 'profile' => 'Shop profile',
-        'devices' => 'Print agent', 'poster' => 'QR poster', 'open_page' => 'Customer page',
+        'devices' => 'Print agent', 'poster' => 'QR poster', 'channels' => 'Telegram & WhatsApp', 'open_page' => 'Customer page',
         'shop_open' => 'Shop open', 'shop_closed' => 'Closed now', 'new_shop' => 'New shop',
     ],
     'welcome' => [
@@ -164,6 +164,19 @@ return [
         'photo_printer' => 'Photo printer', 'color_printer' => 'Colour printer', 'system_default' => 'System default',
         'accepts' => 'Prints', 'remove_confirm' => 'Remove this computer? The agent will stop printing.',
         'none' => 'No computers yet',
+    ],
+    'channels' => [
+        'title' => 'Telegram & WhatsApp',
+        'intro' => 'Customers can also send files from Telegram or WhatsApp. Orders come to the same list with a token.',
+        'telegram' => 'Telegram', 'telegram_hint' => 'Share this link or put it next to the QR code. Customers send files to the bot.',
+        'telegram_off' => 'The Telegram bot is not set up on this server yet.',
+        'copy' => 'Copy', 'copied' => 'Copied',
+        'whatsapp' => 'WhatsApp', 'whatsapp_hint' => 'Connect your own WhatsApp Business number. You can keep using the WhatsApp Business app on your phone (Coexistence).',
+        'whatsapp_off' => 'WhatsApp is coming soon. It will turn on once Meta approves DokanPrint.',
+        'connect' => 'Connect WhatsApp', 'connecting' => 'Connecting…', 'disconnect' => 'Disconnect',
+        'disconnect_confirm' => 'Disconnect WhatsApp? Customers will not be able to order from WhatsApp.',
+        'connected_as' => 'Connected: :phone', 'coexistence' => 'The Business app on your phone keeps working.',
+        'cancelled' => 'Setup was not finished.',
     ],
     'poster' => [
         'title' => 'QR poster', 'intro' => 'Print the poster and put it on the counter. Scanning opens your page.',

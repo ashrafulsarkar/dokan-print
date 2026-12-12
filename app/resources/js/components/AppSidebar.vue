@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import {
+    MessageCircle,
     BadgePercent,
     BookOpen,
     CreditCard,
@@ -114,6 +115,11 @@ const shopNavItems = computed<NavItem[]>(() => [
                   title: t('nav.staff'),
                   href: shopRoutes.staff(),
                   icon: Users,
+              },
+              {
+                  title: t('nav.channels'),
+                  href: shopRoutes.channels(),
+                  icon: MessageCircle,
               },
           ]
         : []),

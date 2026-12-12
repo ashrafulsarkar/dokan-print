@@ -29,4 +29,12 @@ return [
         'btn_order' => '✅ Place order',
         'btn_cancel' => '✖ Cancel',
     ],
+    'whatsapp' => [
+        'received' => '✓ :shop got your file. Send more, or tap "Place order" when done. Type a note if you need anything special.',
+        'ordered' => "✅ Order placed!\nToken: :token\nTell the counter this number. We will message you here when it is ready.\nStatus: :url",
+        'taken' => 'This WhatsApp number is already connected to another shop.',
+        'failed' => 'Could not connect WhatsApp. Please try again.',
+        'connected' => 'WhatsApp connected.',
+        'disconnected' => 'WhatsApp disconnected.',
+    ],
 ];

@@ -9,10 +9,12 @@ use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Admin\SystemController as AdminSystemController;
 use App\Http\Controllers\Channels\TelegramWebhookController;
+use App\Http\Controllers\Channels\WhatsAppWebhookController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\ShopPageController;
 use App\Http\Controllers\Customer\UploadController;
 use App\Http\Controllers\Dashboard\BillingController;
+use App\Http\Controllers\Dashboard\ChannelController;
 use App\Http\Controllers\Dashboard\CreditController;
 use App\Http\Controllers\Dashboard\DerivedItemController;
 use App\Http\Controllers\Dashboard\DeviceController;
@@ -55,6 +57,8 @@ Route::post('payments/sslcommerz/ipn', [PaymentCallbackController::class, 'sslIp
 */
 // Messaging channels (Phase 4): webhooks, no CSRF (signed or secret header instead).
 Route::post('channels/telegram/webhook', TelegramWebhookController::class)->middleware('throttle:600,1')->name('channels.telegram.webhook');
+Route::get('channels/whatsapp/webhook', [WhatsAppWebhookController::class, 'verify'])->name('channels.whatsapp.verify');
+Route::post('channels/whatsapp/webhook', [WhatsAppWebhookController::class, 'receive'])->middleware('throttle:1200,1')->name('channels.whatsapp.webhook');
 
 // Public shop directory (§5.6) — plain HTML for search engines.
 Route::get('shops', [DirectoryController::class, 'index'])->name('directory.index');
@@ -175,6 +179,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('staff', [StaffController::class, 'invite'])->name('staff.invite');
             Route::delete('staff/invitations/{invitation}', [StaffController::class, 'cancel'])->name('staff.invitations.destroy');
             Route::delete('staff/{user}', [StaffController::class, 'remove'])->name('staff.destroy');
+
+            Route::get('channels', [ChannelController::class, 'index'])->name('channels');
+            Route::post('channels/whatsapp', [ChannelController::class, 'connect'])->middleware('throttle:10,1')->name('channels.whatsapp.connect');
+            Route::delete('channels/whatsapp', [ChannelController::class, 'disconnect'])->name('channels.whatsapp.disconnect');
 
             Route::get('poster', [PosterController::class, 'index'])->name('poster');
             Route::get('poster/{size}.pdf', [PosterController::class, 'pdf'])->name('poster.pdf');
