@@ -37,4 +37,9 @@ return [
         'connected' => 'WhatsApp যুক্ত হয়েছে।',
         'disconnected' => 'WhatsApp বিচ্ছিন্ন করা হয়েছে।',
     ],
+    'sms' => [
+        'ready' => 'টোকেন :token রেডি — :shop',
+        'needs_customer' => 'টোকেন :token-এ সমস্যা — :shop। দেখুন: :url',
+        'cancelled' => 'টোকেন :token বাতিল — :shop',
+    ],
 ];

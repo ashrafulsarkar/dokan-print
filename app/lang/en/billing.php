@@ -66,6 +66,7 @@ return [
         'reports' => 'Reports and CSV',
     ],
     'limits' => [
+        'sms_per_month' => 'SMS per month',
         'orders_per_month' => 'Orders per month',
         'devices' => 'Print agent devices',
         'staff' => 'Staff',

@@ -49,6 +49,13 @@ return [
         'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
     ],
 
+    // SMS for order news (Phase 5), paid by the platform; each plan has sms_per_month.
+    'bulksmsbd' => [
+        'api_key' => env('BULKSMSBD_API_KEY'),
+        'sender_id' => env('BULKSMSBD_SENDER_ID'),
+        'url' => env('BULKSMSBD_URL', 'https://bulksmsbd.net/api/smsapi'),
+    ],
+
     // WhatsApp Cloud API through the platform's Meta app (Tech Provider). Each shop connects
     // its own number with Embedded Signup. Off until app id, secret and config id are set.
     'whatsapp' => [

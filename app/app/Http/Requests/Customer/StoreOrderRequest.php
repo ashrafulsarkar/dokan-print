@@ -23,7 +23,7 @@ class StoreOrderRequest extends FormRequest
     public function rules(): array
     {
         $shop = $this->route('shop');
-        $phoneRequired = $shop && ($shop->setting('phone_required') || $this->boolean('keep_photos'));
+        $phoneRequired = $shop && ($shop->setting('phone_required') || $this->boolean('keep_photos') || $this->boolean('sms'));
 
         return [
             'items' => ['required', 'array', 'min:1', 'max:30'],
@@ -35,6 +35,7 @@ class StoreOrderRequest extends FormRequest
             'name' => ['nullable', 'string', 'max:100'],
             'phone' => [$phoneRequired ? 'required' : 'nullable', 'string', 'regex:/^01[3-9]\d{8}$/'],
             'keep_photos' => ['nullable', 'boolean'],
+            'sms' => ['nullable', 'boolean'],
             'turnstile_token' => ['nullable', 'string', 'max:4096'],
         ];
     }

@@ -33,6 +33,7 @@ return [
         'find_shop' => 'Looking for a print shop? Find one near you', 'see_pricing' => 'Plans & prices', 'register' => 'Open your shop', 'login' => 'Log in', 'dashboard' => 'Dashboard',
     ],
     'upload' => [
+        'sms' => 'Send me an SMS when it is ready',
         'telegram' => 'Or send files on Telegram',
         'closed' => 'The shop is closed right now. You can still send files; they print when it opens.',
         'unavailable' => 'This shop is not taking orders right now.',
@@ -198,6 +199,8 @@ return [
         'save' => 'Save', 'saved' => 'Payment settings saved.',
     ],
     'channels' => [
+        'sms' => 'SMS', 'sms_hint' => 'Customers who give a phone number can get an SMS when the order is ready. DokanPrint pays for it.',
+        'sms_toggle' => 'Offer SMS to customers', 'sms_usage' => 'This month: {used} of {limit}', 'sms_unlimited' => 'This month: {used} (unlimited)', 'sms_off' => 'SMS is not set up on this server yet.',
         'title' => 'Telegram & WhatsApp',
         'intro' => 'Customers can also send files from Telegram or WhatsApp. Orders come to the same list with a token.',
         'telegram' => 'Telegram', 'telegram_hint' => 'Share this link or put it next to the QR code. Customers send files to the bot.',
@@ -383,12 +386,14 @@ return [
             'devices' => '{n} print computers',
             'staff' => '{n} staff',
             'file_size_mb' => 'Files up to {n} MB',
+            'sms_per_month' => '{n} SMS a month',
         ],
         'unlimited_limits' => [
             'orders_per_month' => 'Unlimited orders',
             'devices' => 'Unlimited print computers',
             'staff' => 'Unlimited staff',
             'file_size_mb' => 'Any file size',
+            'sms_per_month' => 'Unlimited SMS',
         ],
         'features' => [
             'photo_tool' => 'Passport photo tool',
@@ -509,7 +514,7 @@ return [
             'archive' => 'Archive',
             'archive_confirm' => 'Hide this plan from new shops? Current shops keep it.',
             'up' => 'Move up', 'down' => 'Move down',
-            'limit_names' => ['orders_per_month' => 'Orders a month', 'devices' => 'Print computers', 'staff' => 'Staff', 'file_size_mb' => 'File size (MB)'],
+            'limit_names' => ['sms_per_month' => 'SMS a month', 'orders_per_month' => 'Orders a month', 'devices' => 'Print computers', 'staff' => 'Staff', 'file_size_mb' => 'File size (MB)'],
             'history' => 'Change history',
         ],
         'coupons' => [

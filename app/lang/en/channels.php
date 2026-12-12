@@ -37,4 +37,9 @@ return [
         'connected' => 'WhatsApp connected.',
         'disconnected' => 'WhatsApp disconnected.',
     ],
+    'sms' => [
+        'ready' => 'DokanPrint: Token :token is ready at :shop.',
+        'needs_customer' => 'DokanPrint: :shop needs something for token :token. :url',
+        'cancelled' => 'DokanPrint: Token :token was cancelled by :shop.',
+    ],
 ];

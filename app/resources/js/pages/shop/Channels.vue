@@ -2,6 +2,7 @@
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { localDigits } from '@/i18n';
 import shopRoutes from '@/routes/shop';
 
 /**
@@ -11,6 +12,7 @@ import shopRoutes from '@/routes/shop';
  */
 const props = defineProps<{
     telegram_url: string | null;
+    sms: { configured: boolean; enabled: boolean; used: number; limit: number };
     whatsapp: {
         signup: { app_id: string; config_id: string; version: string } | null;
         account: {
@@ -159,6 +161,14 @@ async function connect() {
     }
 }
 
+function toggleSms(event: Event) {
+    router.put(
+        shopRoutes.channels.sms().url,
+        { enabled: (event.target as HTMLInputElement).checked },
+        { preserveScroll: true },
+    );
+}
+
 function disconnect() {
     if (confirm(t('channels.disconnect_confirm'))) {
         router.delete(shopRoutes.channels.whatsapp.disconnect().url, {
@@ -203,6 +213,39 @@ function disconnect() {
             </template>
             <p v-else class="text-sm text-slate-500">
                 {{ t('channels.telegram_off') }}
+            </p>
+        </section>
+
+        <section class="space-y-2 rounded-lg border p-4">
+            <h2 class="font-semibold">{{ t('channels.sms') }}</h2>
+            <template v-if="sms.configured">
+                <p class="text-sm text-slate-600 dark:text-slate-300">
+                    {{ t('channels.sms_hint') }}
+                </p>
+                <label class="flex items-center gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        :checked="sms.enabled"
+                        data-test="sms-toggle"
+                        @change="toggleSms"
+                    />
+                    {{ t('channels.sms_toggle') }}
+                </label>
+                <p class="text-sm" data-test="sms-usage">
+                    {{
+                        sms.limit < 0
+                            ? t('channels.sms_unlimited', {
+                                  used: localDigits(sms.used),
+                              })
+                            : t('channels.sms_usage', {
+                                  used: localDigits(sms.used),
+                                  limit: localDigits(sms.limit),
+                              })
+                    }}
+                </p>
+            </template>
+            <p v-else class="text-sm text-slate-500">
+                {{ t('channels.sms_off') }}
             </p>
         </section>
 

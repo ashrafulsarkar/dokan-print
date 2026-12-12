@@ -196,6 +196,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('payments', [PaymentSettingsController::class, 'update'])->middleware('feature:online_payment')->name('payments.update');
 
             Route::get('channels', [ChannelController::class, 'index'])->name('channels');
+            Route::put('channels/sms', [ChannelController::class, 'sms'])->name('channels.sms');
             Route::post('channels/whatsapp', [ChannelController::class, 'connect'])->middleware('throttle:10,1')->name('channels.whatsapp.connect');
             Route::delete('channels/whatsapp', [ChannelController::class, 'disconnect'])->name('channels.whatsapp.disconnect');
 

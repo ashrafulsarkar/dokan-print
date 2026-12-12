@@ -44,6 +44,7 @@ const color = ref<boolean | null>(null);
 const note = ref('');
 const name = ref('');
 const phone = ref('');
+const wantSms = ref(false);
 const keepPhotos = ref(false);
 const showMore = ref(props.shop.phone_required);
 const submitting = ref(false);
@@ -145,7 +146,7 @@ async function submit() {
     errors.value = {};
 
     if (
-        (props.shop.phone_required || keepPhotos.value) &&
+        (props.shop.phone_required || keepPhotos.value || wantSms.value) &&
         !phone.value.trim()
     ) {
         errors.value.phone = t('upload.phone_required');
@@ -173,6 +174,7 @@ async function submit() {
             name: name.value || null,
             phone: phone.value || null,
             keep_photos: keepPhotos.value,
+            sms: wantSms.value,
             turnstile_token: turnstileToken.value,
         });
 
@@ -613,7 +615,9 @@ onMounted(() => {
                     </label>
                     <label class="block text-sm">
                         {{ t('upload.phone')
-                        }}<span v-if="shop.phone_required || keepPhotos">
+                        }}<span
+                            v-if="shop.phone_required || keepPhotos || wantSms"
+                        >
                             *</span
                         >
                         <input
@@ -630,6 +634,18 @@ onMounted(() => {
                             class="text-xs text-red-700"
                             >{{ errors.phone }}</span
                         >
+                    </label>
+                    <label
+                        v-if="shop.sms_available"
+                        class="flex items-center gap-2 text-sm"
+                    >
+                        <input
+                            v-model="wantSms"
+                            type="checkbox"
+                            class="size-4 accent-teal-700"
+                            data-test="want-sms"
+                        />
+                        {{ t('upload.sms') }}
                     </label>
                     <label
                         v-if="hasPhotos && shop.keep_photos_allowed !== false"

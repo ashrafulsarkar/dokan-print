@@ -44,6 +44,7 @@ class Shop extends Model
         'photo_pricing_mode' => 'per_sheet', // per_sheet|per_copy
         'min_order_total' => 0,
         'payment_methods' => ['cash'],
+        'sms_notify' => true,
     ];
 
     protected static function booted(): void

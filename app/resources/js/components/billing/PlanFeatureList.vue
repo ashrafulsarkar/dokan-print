@@ -9,7 +9,13 @@ import type { PlanCard } from '@/types/dokan';
 const props = defineProps<{ plan: PlanCard }>();
 const { t } = useI18n();
 
-const limitKeys = ['orders_per_month', 'devices', 'staff', 'file_size_mb'];
+const limitKeys = [
+    'orders_per_month',
+    'devices',
+    'staff',
+    'file_size_mb',
+    'sms_per_month',
+];
 const featureKeys = [
     'photo_tool',
     'nid_tool',

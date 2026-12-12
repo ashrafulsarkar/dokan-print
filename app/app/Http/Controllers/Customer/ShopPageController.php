@@ -7,6 +7,7 @@ use App\Models\PhotoPreset;
 use App\Models\Setting;
 use App\Models\Shop;
 use App\Services\Billing\OrderUsage;
+use App\Services\Channels\Sms\SmsService;
 use App\Services\Channels\Telegram\TelegramClient;
 use App\Services\Uploads\ChunkedUploadService;
 use Inertia\Inertia;
@@ -15,7 +16,7 @@ use Inertia\Response;
 /** The customer upload page /s/{slug} (§5.2). */
 class ShopPageController extends Controller
 {
-    public function show(Shop $shop, ChunkedUploadService $uploads, OrderUsage $usage, TelegramClient $telegram): Response
+    public function show(Shop $shop, ChunkedUploadService $uploads, OrderUsage $usage, TelegramClient $telegram, SmsService $sms): Response
     {
         $branding = $shop->plan()->allows('branding');
 
@@ -41,6 +42,7 @@ class ShopPageController extends Controller
                 'default_photo_copies' => $shop->default_photo_copies,
                 'default_doc_copies' => $shop->default_doc_copies,
                 'telegram_url' => $telegram->shopLink($shop->slug),
+                'sms_available' => $sms->available($shop),
             ],
             'presets' => $presets->map(fn (PhotoPreset $p) => $p->engineRules())->values(),
             'defaultPresetId' => $default?->id,

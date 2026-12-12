@@ -9,6 +9,7 @@ use App\Http\Requests\Customer\StoreOrderRequest;
 use App\Models\Order;
 use App\Models\Shop;
 use App\Services\Billing\OrderUsage;
+use App\Services\Channels\Sms\SmsService;
 use App\Services\Payments\CustomerPayments;
 use App\Services\Photos\SavedPhotoService;
 use App\Services\Printing\PrintPricing;
@@ -26,7 +27,7 @@ use Inertia\Response;
 /** Customer order creation and the public status page (§5.3, §5.4). */
 class OrderController extends Controller
 {
-    public function store(StoreOrderRequest $request, Shop $shop, CreateOrder $create, Turnstile $turnstile, PrintPricing $pricing): JsonResponse
+    public function store(StoreOrderRequest $request, Shop $shop, CreateOrder $create, Turnstile $turnstile, PrintPricing $pricing, SmsService $sms): JsonResponse
     {
         abort_if($shop->isSuspended(), 403);
         // Expired subscription or full monthly allowance: a clear message, not a crash (§10.3).
@@ -42,6 +43,11 @@ class OrderController extends Controller
         }
 
         $order = $create->handle($shop, $request->validated());
+
+        // "রেডি হলে SMS দিন" (Phase 5): only while the shop's monthly allowance lasts.
+        if ($request->boolean('sms') && $order->customer_phone && $sms->available($shop)) {
+            $order->forceFill(['notify_channel' => 'sms', 'notify_to' => $order->customer_phone])->save();
+        }
         $order->load('items.photoPreset', 'shop');
         $known = $pricing->isKnown($order) && $order->total > 0;
 

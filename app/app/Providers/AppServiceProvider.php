@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\Channels\Sms\BulkSmsBdGateway;
+use App\Services\Channels\Sms\SmsGateway;
 use App\Support\CurrentShop;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -21,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // One "current shop" per request (dashboard user, device or public page).
         $this->app->scoped(CurrentShop::class);
+        $this->app->bind(SmsGateway::class, BulkSmsBdGateway::class);
     }
 
     /**

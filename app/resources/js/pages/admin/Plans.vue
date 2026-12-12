@@ -47,7 +47,13 @@ const FEATURES = [
     'featured',
     'branches',
 ];
-const LIMITS = ['orders_per_month', 'devices', 'staff', 'file_size_mb'];
+const LIMITS = [
+    'orders_per_month',
+    'devices',
+    'staff',
+    'file_size_mb',
+    'sms_per_month',
+];
 
 const editing = ref<AdminPlan | null>(null);
 const open = ref(false);

@@ -21,7 +21,7 @@ class Entitlements
     ];
 
     /** Numeric limits; -1 = unlimited. */
-    public const LIMITS = ['orders_per_month', 'devices', 'staff', 'file_size_mb'];
+    public const LIMITS = ['orders_per_month', 'devices', 'staff', 'file_size_mb', 'sms_per_month'];
 
     public function subscription(Shop $shop): ?Subscription
     {

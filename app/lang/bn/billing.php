@@ -66,6 +66,7 @@ return [
         'reports' => 'রিপোর্ট ও CSV',
     ],
     'limits' => [
+        'sms_per_month' => 'মাসে SMS',
         'orders_per_month' => 'মাসে অর্ডার',
         'devices' => 'প্রিন্ট এজেন্ট ডিভাইস',
         'staff' => 'স্টাফ',

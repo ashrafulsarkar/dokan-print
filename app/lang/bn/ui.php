@@ -64,6 +64,7 @@ return [
         'dashboard' => 'ড্যাশবোর্ড',
     ],
     'upload' => [
+        'sms' => 'রেডি হলে আমাকে SMS দিন',
         'telegram' => 'অথবা Telegram-এ ফাইল পাঠান',
         'closed' => 'দোকান এখন বন্ধ। ফাইল পাঠাতে পারবেন, দোকান খুললে প্রিন্ট হবে।',
         'unavailable' => 'এই দোকান এখন অর্ডার নিচ্ছে না।',
@@ -382,6 +383,8 @@ return [
         'save' => 'সংরক্ষণ', 'saved' => 'পেমেন্ট সেটিংস সংরক্ষিত।',
     ],
     'channels' => [
+        'sms' => 'SMS', 'sms_hint' => 'যে কাস্টমার ফোন নম্বর দেন, অর্ডার রেডি হলে তিনি SMS পেতে পারেন। খরচ DokanPrint দেয়।',
+        'sms_toggle' => 'কাস্টমারকে SMS-এর সুযোগ দিন', 'sms_usage' => 'এই মাসে: {limit}টির মধ্যে {used}টি', 'sms_unlimited' => 'এই মাসে: {used}টি (আনলিমিটেড)', 'sms_off' => 'এই সার্ভারে SMS এখনো চালু হয়নি।',
         'title' => 'Telegram ও WhatsApp',
         'intro' => 'কাস্টমার Telegram বা WhatsApp থেকেও ফাইল পাঠাতে পারবেন। অর্ডার টোকেনসহ একই তালিকায় আসবে।',
         'telegram' => 'Telegram', 'telegram_hint' => 'এই লিংক শেয়ার করুন বা QR কোডের পাশে রাখুন। কাস্টমার বটে ফাইল পাঠাবেন।',
@@ -570,12 +573,14 @@ return [
             'devices' => '{n}টি প্রিন্ট কম্পিউটার',
             'staff' => '{n} জন স্টাফ',
             'file_size_mb' => '{n} MB পর্যন্ত ফাইল',
+            'sms_per_month' => 'মাসে {n}টি SMS',
         ],
         'unlimited_limits' => [
             'orders_per_month' => 'আনলিমিটেড অর্ডার',
             'devices' => 'আনলিমিটেড প্রিন্ট কম্পিউটার',
             'staff' => 'আনলিমিটেড স্টাফ',
             'file_size_mb' => 'যেকোনো সাইজের ফাইল',
+            'sms_per_month' => 'আনলিমিটেড SMS',
         ],
         'features' => [
             'photo_tool' => 'পাসপোর্ট ছবি টুল',
@@ -696,7 +701,7 @@ return [
             'archive' => 'আর্কাইভ',
             'archive_confirm' => 'নতুন দোকান থেকে প্ল্যানটি লুকাবেন? বর্তমান দোকানগুলো রাখতে পারবে।',
             'up' => 'উপরে', 'down' => 'নিচে',
-            'limit_names' => ['orders_per_month' => 'মাসিক অর্ডার', 'devices' => 'প্রিন্ট কম্পিউটার', 'staff' => 'স্টাফ', 'file_size_mb' => 'ফাইল সাইজ (MB)'],
+            'limit_names' => ['sms_per_month' => 'মাসিক SMS', 'orders_per_month' => 'মাসিক অর্ডার', 'devices' => 'প্রিন্ট কম্পিউটার', 'staff' => 'স্টাফ', 'file_size_mb' => 'ফাইল সাইজ (MB)'],
             'history' => 'পরিবর্তনের ইতিহাস',
         ],
         'coupons' => [
