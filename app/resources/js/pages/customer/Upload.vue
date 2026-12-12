@@ -322,6 +322,14 @@ onMounted(() => {
             >
                 {{ shop.welcome_message }}
             </p>
+            <a
+                v-if="shop.telegram_url && shop.accepting"
+                :href="shop.telegram_url"
+                target="_blank"
+                rel="noopener"
+                class="inline-block text-sm text-sky-700 underline"
+                >{{ t('upload.telegram') }}</a
+            >
 
             <!-- Step 1: what to print -->
             <div>

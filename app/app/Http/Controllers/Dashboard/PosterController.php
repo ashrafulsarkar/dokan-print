@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
+use App\Services\Channels\Telegram\TelegramClient;
 use App\Services\PosterService;
 use App\Support\CurrentShop;
 use Illuminate\Http\Response as HttpResponse;
@@ -12,7 +13,7 @@ use Inertia\Response;
 /** QR poster (§8.5). */
 class PosterController extends Controller
 {
-    public function __construct(private CurrentShop $current, private PosterService $posters) {}
+    public function __construct(private CurrentShop $current, private PosterService $posters, private TelegramClient $telegram) {}
 
     public function index(): Response
     {
@@ -21,6 +22,7 @@ class PosterController extends Controller
         return Inertia::render('shop/Poster', [
             'upload_url' => $shop->uploadUrl(),
             'qr_svg' => $this->posters->qrSvg($shop, 280),
+            'telegram_url' => $this->telegram->shopLink($shop->slug),
         ]);
     }
 

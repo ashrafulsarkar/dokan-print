@@ -11,6 +11,7 @@ export interface CustomerShop {
     closed_reason?: string | null;
     keep_photos_allowed?: boolean;
     welcome_message: string | null;
+    telegram_url: string | null;
     accept_photos: boolean;
     accept_documents: boolean;
     phone_required: boolean;

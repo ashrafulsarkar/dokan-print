@@ -24,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
         // Gateways post back cross-site; those requests are verified with the gateway instead.
-        $middleware->validateCsrfTokens(except: ['payments/sslcommerz/*']);
+        $middleware->validateCsrfTokens(except: ['payments/sslcommerz/*', 'channels/*']);
 
         $middleware->web(append: [
             SetLocale::class,

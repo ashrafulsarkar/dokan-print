@@ -8,9 +8,9 @@ use App\Http\Controllers\Admin\ReferralController as AdminReferralController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Admin\SystemController as AdminSystemController;
+use App\Http\Controllers\Channels\TelegramWebhookController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\ShopPageController;
-use App\Http\Controllers\Directory\DirectoryController;
 use App\Http\Controllers\Customer\UploadController;
 use App\Http\Controllers\Dashboard\BillingController;
 use App\Http\Controllers\Dashboard\CreditController;
@@ -25,6 +25,7 @@ use App\Http\Controllers\Dashboard\SavedPhotoController;
 use App\Http\Controllers\Dashboard\ServiceController;
 use App\Http\Controllers\Dashboard\ShopSettingsController;
 use App\Http\Controllers\Dashboard\StaffController;
+use App\Http\Controllers\Directory\DirectoryController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\PaymentCallbackController;
@@ -52,6 +53,9 @@ Route::post('payments/sslcommerz/ipn', [PaymentCallbackController::class, 'sslIp
 /*
 | Customer side — no login (§5). Shops are looked up by slug.
 */
+// Messaging channels (Phase 4): webhooks, no CSRF (signed or secret header instead).
+Route::post('channels/telegram/webhook', TelegramWebhookController::class)->middleware('throttle:600,1')->name('channels.telegram.webhook');
+
 // Public shop directory (§5.6) — plain HTML for search engines.
 Route::get('shops', [DirectoryController::class, 'index'])->name('directory.index');
 Route::get('shops/{district}', [DirectoryController::class, 'district'])->where('district', '[a-z-]+')->name('directory.district');

@@ -42,4 +42,11 @@ return [
         'sandbox' => env('SSLCOMMERZ_SANDBOX', true),
     ],
 
+    // One platform bot for every shop (Phase 4). Webhook: php artisan telegram:webhook
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        'bot_username' => env('TELEGRAM_BOT_USERNAME'),
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
+    ],
+
 ];

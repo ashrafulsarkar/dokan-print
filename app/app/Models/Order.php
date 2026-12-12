@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Jobs\NotifyCustomer;
 use App\Models\Concerns\BelongsToShop;
 use App\Services\Billing\OrderUsage;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -34,7 +35,7 @@ use Illuminate\Support\Carbon;
     'shop_id', 'public_id', 'token_no', 'token_date', 'customer_name', 'customer_phone', 'customer_note',
     'status', 'problem_message', 'cancel_reason', 'subtotal', 'total', 'total_overridden', 'payment_method',
     'payment_status', 'paid_at', 'reviewed_by', 'delivered_at', 'source', 'credit_customer_id', 'keep_photos',
-    'files_deleted_at',
+    'files_deleted_at', 'notify_channel', 'notify_to',
 ])]
 class Order extends Model
 {
@@ -66,6 +67,13 @@ class Order extends Model
 
             if ($shop) {
                 app(OrderUsage::class)->recordCreated($shop);
+            }
+        });
+
+        // Ready / problem / cancelled → tell the customer on the channel they used (§16).
+        static::updated(function (Order $order) {
+            if ($order->notify_channel && $order->wasChanged('status') && in_array($order->status, NotifyCustomer::STATUSES, true)) {
+                NotifyCustomer::dispatch($order->id, $order->status->value)->afterCommit();
             }
         });
     }

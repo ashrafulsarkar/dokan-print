@@ -32,6 +32,7 @@ return [
         'find_shop' => 'Looking for a print shop? Find one near you', 'see_pricing' => 'Plans & prices', 'register' => 'Open your shop', 'login' => 'Log in', 'dashboard' => 'Dashboard',
     ],
     'upload' => [
+        'telegram' => 'Or send files on Telegram',
         'closed' => 'The shop is closed right now. You can still send files; they print when it opens.',
         'unavailable' => 'This shop is not taking orders right now.',
         'what' => 'What do you want to print?',
@@ -167,6 +168,7 @@ return [
     'poster' => [
         'title' => 'QR poster', 'intro' => 'Print the poster and put it on the counter. Scanning opens your page.',
         'a4' => 'A4 poster', 'a5' => 'A5 poster', 'qr' => 'QR only (SVG)',
+        'telegram' => 'Telegram link (customers can send files to the bot too)',
     ],
     'tools' => [
         'picked' => '{n} picked',

@@ -3,7 +3,11 @@ import { Head } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import shopRoutes from '@/routes/shop';
 
-defineProps<{ upload_url: string; qr_svg: string }>();
+defineProps<{
+    upload_url: string;
+    qr_svg: string;
+    telegram_url: string | null;
+}>();
 const { t } = useI18n();
 </script>
 
@@ -20,6 +24,15 @@ const { t } = useI18n();
                 target="_blank"
                 class="text-teal-700 underline"
                 >{{ upload_url }}</a
+            >
+        </p>
+        <p v-if="telegram_url" class="text-sm">
+            {{ t('poster.telegram') }}:
+            <a
+                :href="telegram_url"
+                target="_blank"
+                class="text-sky-700 underline"
+                >{{ telegram_url }}</a
             >
         </p>
         <div class="flex flex-wrap gap-2 text-sm">
