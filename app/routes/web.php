@@ -3,6 +3,7 @@
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\ShopPageController;
 use App\Http\Controllers\Customer\UploadController;
+use App\Http\Controllers\Dashboard\BillingController;
 use App\Http\Controllers\Dashboard\CreditController;
 use App\Http\Controllers\Dashboard\DerivedItemController;
 use App\Http\Controllers\Dashboard\DeviceController;
@@ -16,10 +17,27 @@ use App\Http\Controllers\Dashboard\ServiceController;
 use App\Http\Controllers\Dashboard\ShopSettingsController;
 use App\Http\Controllers\Dashboard\StaffController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\PaymentCallbackController;
+use App\Http\Controllers\PricingController;
+use App\Http\Middleware\EnsureSubscriptionActive;
 use App\Http\Middleware\ResolveCurrentShop;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
+
+/*
+| Pricing, plan choice and shop referral links (§10.1, §10.5).
+*/
+Route::get('pricing', [PricingController::class, 'index'])->name('pricing');
+Route::get('start/{plan}', [PricingController::class, 'start'])->name('pricing.start');
+Route::get('r/{code}', [PricingController::class, 'referral'])->name('referral.link');
+
+/*
+| Payment gateway returns and IPN (§10.4). CSRF-exempt; verified with the gateway.
+*/
+Route::post('payments/sslcommerz/return/{result}', [PaymentCallbackController::class, 'sslReturn'])
+    ->whereIn('result', ['success', 'fail', 'cancel'])->name('payments.sslcommerz.return');
+Route::post('payments/sslcommerz/ipn', [PaymentCallbackController::class, 'sslIpn'])->name('payments.sslcommerz.ipn');
 
 /*
 | Customer side — no login (§5). Shops are looked up by slug.
@@ -54,8 +72,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('onboarding/shop', [OnboardingController::class, 'store'])->name('onboarding.shop.store');
     Route::post('shops/{shop}/switch', [OnboardingController::class, 'switch'])->name('shops.switch');
 
-    Route::middleware(ResolveCurrentShop::class)->group(function () {
+    Route::middleware([ResolveCurrentShop::class, EnsureSubscriptionActive::class])->group(function () {
         Route::get('dashboard', [OrderBoardController::class, 'index'])->name('dashboard');
+        Route::get('dashboard/billing', [BillingController::class, 'index'])->name('billing');
+        Route::get('dashboard/billing/quote', [BillingController::class, 'quote'])->name('billing.quote');
+        Route::post('dashboard/billing/manual', [BillingController::class, 'manual'])->name('billing.manual');
+        Route::post('dashboard/billing/online', [BillingController::class, 'online'])->name('billing.online');
+        Route::get('dashboard/billing/invoices/{invoice}', [BillingController::class, 'invoice'])->name('billing.invoice');
         Route::get('dashboard/history', [OrderBoardController::class, 'history'])->name('dashboard.history');
 
         Route::prefix('dashboard/items/{item}')->name('dashboard.items.')->group(function () {
@@ -80,18 +103,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('cancel', [OrderActionController::class, 'cancel'])->name('cancel');
             Route::put('price', [OrderActionController::class, 'price'])->name('price');
             Route::post('reprint', [OrderActionController::class, 'reprint'])->name('reprint');
-            Route::post('credit', [OrderActionController::class, 'credit'])->name('credit');
+            Route::post('credit', [OrderActionController::class, 'credit'])->middleware('feature:credit_ledger')->name('credit');
             Route::delete('credit', [OrderActionController::class, 'uncredit'])->name('uncredit');
-            Route::post('services', [ServiceController::class, 'addToOrder'])->name('services');
-            Route::post('card-copy', [DerivedItemController::class, 'cardCopy'])->name('card-copy');
-            Route::post('tool-result', [DerivedItemController::class, 'toolResult'])->name('tool-result');
+            Route::post('services', [ServiceController::class, 'addToOrder'])->middleware('feature:manual_services')->name('services');
+            Route::post('card-copy', [DerivedItemController::class, 'cardCopy'])->middleware('feature:nid_tool')->name('card-copy');
+            Route::post('tool-result', [DerivedItemController::class, 'toolResult'])->middleware('feature:nid_tool')->name('tool-result');
             Route::post('combine-photos', [DerivedItemController::class, 'combinePhotos'])->name('combine-photos');
         });
 
         // বাকির খাতা (§8.10)
         Route::prefix('dashboard/credit')->name('dashboard.credit')->group(function () {
             Route::get('/', [CreditController::class, 'index']);
-            Route::post('/', [CreditController::class, 'store'])->name('.store');
+            Route::post('/', [CreditController::class, 'store'])->middleware('feature:credit_ledger')->name('.store');
             Route::get('search', [CreditController::class, 'search'])->name('.search');
             Route::delete('entries/{entry}', [CreditController::class, 'destroyEntry'])->name('.entries.destroy');
             Route::get('{customer}', [CreditController::class, 'show'])->name('.show');
@@ -104,7 +127,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // সংরক্ষিত ছবি (§8.11)
         Route::get('dashboard/saved-photos', [SavedPhotoController::class, 'index'])->name('dashboard.saved-photos');
-        Route::post('dashboard/saved-photos/reprint', [SavedPhotoController::class, 'reprint'])->name('dashboard.saved-photos.reprint');
+        Route::post('dashboard/saved-photos/reprint', [SavedPhotoController::class, 'reprint'])->middleware('feature:saved_photos')->name('dashboard.saved-photos.reprint');
         Route::get('dashboard/saved-photos/{photo}/image', [SavedPhotoController::class, 'image'])->name('dashboard.saved-photos.image');
         Route::delete('dashboard/saved-photos/{photo}', [SavedPhotoController::class, 'destroy'])->name('dashboard.saved-photos.destroy');
 
@@ -121,9 +144,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('devices/{device}', [DeviceController::class, 'update'])->name('devices.update');
             Route::delete('devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
 
-            Route::get('services', [ServiceController::class, 'index'])->name('services');
-            Route::post('services', [ServiceController::class, 'store'])->name('services.store');
-            Route::put('services/{service}', [ServiceController::class, 'update'])->name('services.update');
+            Route::get('services', [ServiceController::class, 'index'])->middleware('feature:manual_services')->name('services');
+            Route::post('services', [ServiceController::class, 'store'])->middleware('feature:manual_services')->name('services.store');
+            Route::put('services/{service}', [ServiceController::class, 'update'])->middleware('feature:manual_services')->name('services.update');
             Route::delete('services/{service}', [ServiceController::class, 'destroy'])->name('services.destroy');
 
             Route::get('staff', [StaffController::class, 'index'])->name('staff');

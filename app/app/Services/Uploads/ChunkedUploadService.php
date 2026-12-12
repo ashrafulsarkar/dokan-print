@@ -107,8 +107,9 @@ class ChunkedUploadService
 
     public function maxBytes(Shop $shop): int
     {
-        // Plan limits arrive in phase 3; until then use the config default.
-        $mb = (int) ($shop->setting('max_file_mb') ?? config('dokanprint.default_max_file_mb'));
+        // File size limit from the plan (§10.2); the config value when the plan sets none.
+        $limit = $shop->plan()->limit('file_size_mb');
+        $mb = $limit !== null && $limit > 0 ? $limit : (int) config('dokanprint.default_max_file_mb');
 
         return $mb * 1024 * 1024;
     }

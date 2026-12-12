@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\UploadChunkRequest;
 use App\Models\Shop;
 use App\Models\Upload;
+use App\Services\Billing\OrderUsage;
 use App\Services\Uploads\ChunkedUploadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class UploadController extends Controller
 {
     public function store(UploadChunkRequest $request, Shop $shop, ChunkedUploadService $uploads, FinalizeUpload $finalize): JsonResponse
     {
-        abort_if($shop->isSuspended(), 403);
+        abort_unless(app(OrderUsage::class)->acceptsOrders($shop), 403, __('billing.refusal.'.(app(OrderUsage::class)->refusal($shop) ?? 'suspended')));
 
         $upload = $this->resolveUpload($request, $shop, $uploads);
 

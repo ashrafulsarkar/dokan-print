@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\StoreOrderRequest;
 use App\Models\Order;
 use App\Models\Shop;
+use App\Services\Billing\OrderUsage;
 use App\Services\Photos\SavedPhotoService;
 use App\Services\Printing\PrintPricing;
 use App\Services\SignalService;
@@ -27,6 +28,8 @@ class OrderController extends Controller
     public function store(StoreOrderRequest $request, Shop $shop, CreateOrder $create, Turnstile $turnstile, PrintPricing $pricing): JsonResponse
     {
         abort_if($shop->isSuspended(), 403);
+        // Expired subscription or full monthly allowance: a clear message, not a crash (§10.3).
+        app(OrderUsage::class)->ensureCanCreate($shop);
 
         // §15: at most 60 orders per shop per minute.
         $key = 'orders:shop:'.$shop->id;

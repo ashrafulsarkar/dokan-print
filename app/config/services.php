@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Online subscription payments (§10.4). Empty store id = online payment hidden.
+    'sslcommerz' => [
+        'store_id' => env('SSLCOMMERZ_STORE_ID'),
+        'store_password' => env('SSLCOMMERZ_STORE_PASSWORD'),
+        'sandbox' => env('SSLCOMMERZ_SANDBOX', true),
+    ],
+
 ];

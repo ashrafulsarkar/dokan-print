@@ -13,6 +13,7 @@ use App\Support\CurrentShop;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -52,13 +53,18 @@ class ShopSettingsController extends Controller
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
         ]);
 
+        // Own logo and colours are a Business feature (§10.2).
+        if ($request->hasFile('logo') && ! $shop->plan()->allows('branding')) {
+            throw ValidationException::withMessages(['logo' => __('billing.feature_locked', ['feature' => __('billing.features.branding')])]);
+        }
+
         if ($request->hasFile('logo')) {
             app(FileStore::class)->delete($shop->logo_path);
             $data['logo_path'] = $request->file('logo')->store("shops/{$shop->id}/logo", 'local');
         }
 
         unset($data['logo']);
-        $data['opening_hours'] = $data['opening_hours'] !== null ? ['text' => $data['opening_hours']] : null;
+        $data['opening_hours'] = isset($data['opening_hours']) ? ['text' => $data['opening_hours']] : null;
         $shop->fill($data)->save();
 
         return back();

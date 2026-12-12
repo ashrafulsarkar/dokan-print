@@ -44,6 +44,11 @@ class SavedPhotoService
         }
 
         $shop = $order->shop;
+
+        // Saved photos are a plan feature (§10.2): without it nothing is kept.
+        if (! $shop->plan()->allows('saved_photos')) {
+            return 0;
+        }
         $days = max(1, min(30, (int) $shop->saved_photo_days));
         $consentedAt = $order->created_at;
         $expiresAt = $consentedAt->copy()->addDays($days);

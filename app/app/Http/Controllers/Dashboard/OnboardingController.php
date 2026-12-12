@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Actions\Shops\CreateShop;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\PricingController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -32,6 +33,10 @@ class OnboardingController extends Controller
             'district' => ['nullable', 'string', 'max:60'],
             'upazila' => ['nullable', 'string', 'max:60'],
         ]);
+
+        // Plan picked on the pricing page, referral link followed before signing in (§10).
+        $data['plan'] = $request->session()->pull('signup_plan');
+        $data['referral_code'] = PricingController::referralCode($request);
 
         $shop = $create->handle($request->user(), $data);
         $request->session()->put('current_shop_id', $shop->id);

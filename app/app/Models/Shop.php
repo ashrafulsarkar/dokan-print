@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Enums\ShopRole;
+use App\Services\Billing\Entitlements;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 /**
@@ -23,7 +25,7 @@ use Illuminate\Support\Str;
     'welcome_message', 'locale', 'district', 'upazila', 'latitude', 'longitude', 'is_listed',
     'referral_code', 'saved_photo_days', 'settings', 'default_photo_preset_id', 'default_photo_copies',
     'default_photo_paper', 'default_photo_background', 'default_doc_copies', 'default_doc_color',
-    'default_doc_paper', 'suspended_at',
+    'default_doc_paper', 'suspended_at', 'billing_flags',
 ])]
 class Shop extends Model
 {
@@ -60,6 +62,7 @@ class Shop extends Model
             'default_doc_color' => 'boolean',
             'token_counter_date' => 'date',
             'suspended_at' => 'datetime',
+            'billing_flags' => 'array',
             'latitude' => 'float',
             'longitude' => 'float',
         ];
@@ -107,7 +110,27 @@ class Shop extends Model
 
     public function subscriptions(): HasMany
     {
-        return $this->hasMany(Subscription::class);
+        return $this->hasMany(Subscription::class)->withoutGlobalScope('shop');
+    }
+
+    /** The newest subscription is the one in force (§10). */
+    public function subscription(): HasOne
+    {
+        return $this->hasOne(Subscription::class)->withoutGlobalScope('shop')->latestOfMany();
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->withoutGlobalScope('shop');
+    }
+
+    /**
+     * The plan whose features and limits apply now (§10.3):
+     * `$shop->plan()->allows('nid_tool')`, `$shop->plan()->limit('devices')`.
+     */
+    public function plan(): Plan
+    {
+        return app(Entitlements::class)->plan($this);
     }
 
     public function roleOf(User $user): ?ShopRole

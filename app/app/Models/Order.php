@@ -6,6 +6,7 @@ use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Concerns\BelongsToShop;
+use App\Services\Billing\OrderUsage;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -43,6 +44,30 @@ class Order extends Model
     public function uniqueIds(): array
     {
         return ['public_id'];
+    }
+
+    /**
+     * Every new order, whoever makes it (customer page, counter, reprint), passes the
+     * plan check here (§10.3): expired subscription, suspension or a full monthly
+     * allowance stops it; 80% / 100% alerts go out after it is saved.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Order $order) {
+            $shop = Shop::query()->find($order->shop_id);
+
+            if ($shop) {
+                app(OrderUsage::class)->ensureCanCreate($shop);
+            }
+        });
+
+        static::created(function (Order $order) {
+            $shop = Shop::query()->find($order->shop_id);
+
+            if ($shop) {
+                app(OrderUsage::class)->recordCreated($shop);
+            }
+        });
     }
 
     protected function casts(): array

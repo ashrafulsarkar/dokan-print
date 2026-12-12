@@ -7,6 +7,7 @@ use App\Models\Shop;
 use App\Models\ShopInvitation;
 use App\Models\User;
 use App\Notifications\StaffInvitation;
+use App\Services\Billing\Entitlements;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -27,6 +28,14 @@ class StaffService
 
         if ($shop->users()->where('email', $email)->exists()) {
             throw ValidationException::withMessages(['email' => __('staff.already_member')]);
+        }
+
+        // Plan staff limit (§10.2): members other than the owner plus open invitations.
+        $used = $shop->users()->wherePivot('role', ShopRole::Staff->value)->count()
+            + ShopInvitation::withoutGlobalScopes()->where('shop_id', $shop->id)->whereNull('accepted_at')->where('expires_at', '>', now())->where('email', '!=', $email)->count();
+
+        if (! app(Entitlements::class)->withinLimit($shop, 'staff', $used)) {
+            throw ValidationException::withMessages(['email' => __('billing.limit_reached.staff', ['n' => $shop->plan()->limit('staff')])]);
         }
 
         $token = Str::random(48);

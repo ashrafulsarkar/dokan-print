@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Setting;
+use App\Services\Billing\SubscriptionService;
 use App\Services\Maintenance\FilePruner;
 use App\Services\Printing\PrintService;
 use Illuminate\Support\Facades\Schedule;
@@ -22,3 +23,7 @@ Schedule::call(fn () => app(PrintService::class)->requeueStale())
 // File auto-delete (§15): hourly.
 Schedule::call(fn () => app(FilePruner::class)->run())
     ->hourly()->name('files-prune')->withoutOverlapping();
+
+// Subscription status and renewal reminders (§10.1, §10.4). Reminders are sent once each.
+Schedule::call(fn () => app(SubscriptionService::class)->tick())
+    ->hourly()->name('billing-tick')->withoutOverlapping();

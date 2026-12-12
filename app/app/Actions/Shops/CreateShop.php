@@ -7,6 +7,8 @@ use App\Models\PhotoPreset;
 use App\Models\PriceRule;
 use App\Models\Shop;
 use App\Models\User;
+use App\Services\Billing\SubscriptionService;
+use App\Services\Referrals\ReferralService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -25,6 +27,8 @@ class CreateShop
         ['service' => 'photo', 'paper' => null, 'duplex' => false, 'min_qty' => 1, 'unit_price' => 4000],
         ['service' => 'nid_copy', 'paper' => null, 'duplex' => false, 'min_qty' => 1, 'unit_price' => 500],
     ];
+
+    public function __construct(private SubscriptionService $subscriptions, private ReferralService $referrals) {}
 
     public function handle(User $owner, array $data): Shop
     {
@@ -51,6 +55,12 @@ class CreateShop
             foreach (self::STARTER_PRICES as $rule) {
                 PriceRule::create($rule + ['shop_id' => $shop->id]);
             }
+
+            // Free trial, no payment needed (§10.1), on the plan picked on the pricing page.
+            $this->subscriptions->startTrial($shop, $this->subscriptions->trialPlan($data['plan'] ?? null));
+
+            // Referral code from the /r/{code} link or typed at sign-up (§10.5).
+            $this->referrals->record($shop, $data['referral_code'] ?? $owner->referral_code_used);
 
             return $shop;
         });

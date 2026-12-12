@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Middleware\AuthenticateDevice;
+use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RequireFeature;
 use App\Http\Middleware\ResolveCurrentShop;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
@@ -21,12 +23,19 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        // Gateways post back cross-site; those requests are verified with the gateway instead.
+        $middleware->validateCsrfTokens(except: ['payments/sslcommerz/*']);
 
         $middleware->web(append: [
             SetLocale::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+        ]);
+
+        $middleware->alias([
+            'feature' => RequireFeature::class,
+            'admin' => EnsureSuperAdmin::class,
         ]);
 
         // Resolve the current shop / device before route-model binding, so bound models

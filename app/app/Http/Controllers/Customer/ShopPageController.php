@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PhotoPreset;
 use App\Models\Setting;
 use App\Models\Shop;
+use App\Services\Billing\OrderUsage;
 use App\Services\Uploads\ChunkedUploadService;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -13,8 +14,10 @@ use Inertia\Response;
 /** The customer upload page /s/{slug} (§5.2). */
 class ShopPageController extends Controller
 {
-    public function show(Shop $shop, ChunkedUploadService $uploads): Response
+    public function show(Shop $shop, ChunkedUploadService $uploads, OrderUsage $usage): Response
     {
+        $branding = $shop->plan()->allows('branding');
+
         $presets = $shop->photoPresets()->where('is_active', true)->orderBy('sort_order')->get();
         $default = $presets->firstWhere('id', $shop->default_photo_preset_id) ?? $presets->first();
 
@@ -22,9 +25,12 @@ class ShopPageController extends Controller
             'shop' => [
                 'name' => $shop->name,
                 'slug' => $shop->slug,
-                'logo_url' => $shop->logo_path ? route('shop.logo', $shop) : null,
+                'logo_url' => $branding && $shop->logo_path ? route('shop.logo', $shop) : null,
                 'is_open' => $shop->is_open,
-                'accepting' => ! $shop->isSuspended(),
+                'accepting' => $usage->acceptsOrders($shop),
+                // Why not (suspended|expired|limit) — the page shows a polite note (§10.1, §10.3).
+                'closed_reason' => $usage->refusal($shop),
+                'keep_photos_allowed' => $shop->plan()->allows('saved_photos'),
                 'welcome_message' => $shop->welcome_message,
                 'accept_photos' => (bool) $shop->setting('accept_photos'),
                 'accept_documents' => (bool) $shop->setting('accept_documents'),

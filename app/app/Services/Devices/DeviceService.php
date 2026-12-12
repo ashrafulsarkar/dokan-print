@@ -4,7 +4,9 @@ namespace App\Services\Devices;
 
 use App\Models\Device;
 use App\Models\Shop;
+use App\Services\Billing\Entitlements;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Print agent pairing (§8.6, §9.1). Only SHA-256 hashes of codes and tokens are stored.
@@ -20,6 +22,13 @@ class DeviceService
      */
     public function createPairing(Shop $shop, string $name): array
     {
+        // Plan device limit (§10.2). Revoked devices do not count.
+        $used = Device::withoutGlobalScopes()->where('shop_id', $shop->id)->whereNull('revoked_at')->count();
+
+        if (! app(Entitlements::class)->withinLimit($shop, 'devices', $used)) {
+            throw ValidationException::withMessages(['name' => __('billing.limit_reached.devices', ['n' => $shop->plan()->limit('devices')])]);
+        }
+
         $code = $this->generateCode();
 
         $device = Device::create([

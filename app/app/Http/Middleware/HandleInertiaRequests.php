@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Setting;
+use App\Services\Billing\BillingSummary;
 use App\Support\CurrentShop;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -58,6 +60,11 @@ class HandleInertiaRequests extends Middleware
                 'role' => $shop->roleOf($user)?->value,
                 'upload_url' => $shop->uploadUrl(),
             ] : null,
+            // Plan, status, usage and features for banners and locked buttons (§10).
+            'billing' => $shop && $user ? fn () => app(BillingSummary::class)->forShop($shop) : null,
+            // Super admin acting as a shop owner (§11.4): red banner with a way back.
+            'impersonating' => fn () => $request->hasSession() && $request->session()->has('impersonator_id'),
+            'announcement' => fn () => $user ? Setting::get('announcement') : null,
             'shops' => $user ? fn () => $user->shops()->get(['shops.id', 'shops.name'])->map->only(['id', 'name']) : [],
             'flash' => [
                 'pairing' => fn () => $request->session()->get('pairing'),

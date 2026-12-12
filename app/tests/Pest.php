@@ -2,13 +2,16 @@
 
 use App\Actions\CreateOrder;
 use App\Actions\Shops\CreateShop;
+use App\Enums\BillingCycle;
 use App\Enums\UploadKind;
 use App\Models\Order;
 use App\Models\PhotoPreset;
+use App\Models\Plan;
 use App\Models\PrintJob;
 use App\Models\Shop;
 use App\Models\Upload;
 use App\Models\User;
+use App\Services\Billing\SubscriptionService;
 use App\Services\Devices\DeviceService;
 use App\Services\Files\FileStore;
 use App\Services\Printing\PrintService;
@@ -199,4 +202,30 @@ function cardJpeg(int $w = 1011, ?int $h = null): UploadedFile
     $h ??= (int) round($w * 54 / 85.6);
 
     return UploadedFile::fake()->createWithContent('card.jpg', jpegBytes($w, $h));
+}
+
+/** Move a shop to a plan (paid, monthly, a month left) — for plan limit tests. */
+function putOnPlan(Shop $shop, string $slug): Shop
+{
+    app(SubscriptionService::class)->changePlan(
+        $shop,
+        Plan::query()->where('slug', $slug)->firstOrFail(),
+        BillingCycle::Monthly,
+        now()->addMonth(),
+    );
+
+    return $shop->fresh();
+}
+
+/** Set one feature/limit of a plan. */
+function setPlanFeature(string $slug, string $key, string|int $value): void
+{
+    Plan::query()->where('slug', $slug)->firstOrFail()
+        ->features()->updateOrCreate(['key' => $key], ['value' => (string) $value]);
+}
+
+/** A one-page PDF order (cheapest way to count orders). */
+function quickOrder(Shop $shop): Order
+{
+    return placeOrder($shop, [['upload_id' => completedUpload($shop, UploadKind::Document, pdfBytes(1), 'a.pdf', ['page_count' => 1, 'page_count_verified' => true])->id]]);
 }

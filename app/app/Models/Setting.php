@@ -23,6 +23,14 @@ class Setting extends Model
         'latest_agent_version' => '1.0.0',
         'currency' => 'BDT',
         'announcement' => null,
+        // Where shops send manual payments (§10.4), shown on the billing page.
+        'manual_bkash_number' => null,
+        'manual_nagad_number' => null,
+        // Referral rewards (§10.5).
+        'referral_enabled' => true,
+        'referral_reward_days_referrer' => 30,
+        'referral_reward_days_referred' => 30,
+        'referral_max_per_shop' => 12,
         'last_cron_at' => null,
     ];
 
