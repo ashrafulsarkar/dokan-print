@@ -144,6 +144,7 @@ return [
     'profile' => [
         'color' => 'Shop colour', 'color_hint' => 'Used for buttons on your customer page and on the poster.', 'color_too_light' => 'Pick a darker colour so white text stays readable.', 'color_reset' => 'Default colour',
         'map' => 'Shop location (tap the map to place the pin)', 'listed' => 'Show my shop in the public directory', 'listed_hint' => 'Customers nearby can find you on DokanPrint\'s "Find a print shop" page and send files from home.',
+        'slug_hint' => 'Changing the link changes the QR code, but QR codes printed earlier (the old link) still lead to the new one.',
         'title' => 'Shop profile', 'logo' => 'Logo', 'welcome' => 'Welcome message on the customer page',
         'hours' => 'Opening hours', 'lat' => 'Latitude', 'lng' => 'Longitude', 'is_open' => 'Shop open', 'link' => 'Customer link',
     ],

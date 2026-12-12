@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Directory;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Site\SiteController;
+use App\Models\Shop;
 use App\Services\Directory\ShopDirectory;
 use App\Support\Areas;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -78,9 +80,14 @@ class DirectoryController extends Controller
         ]);
     }
 
-    public function shop(string $slug): View
+    public function shop(string $slug): View|RedirectResponse
     {
         $shop = $this->directory->find($slug);
+
+        // An old link of a listed shop: send search engines and visitors to the current one.
+        if (! $shop && ($moved = Shop::findBySlug($slug)) && $moved->slug !== $slug && $this->directory->find($moved->slug)) {
+            return redirect()->route('directory.shop', $moved->slug, 301);
+        }
         abort_unless($shop, 404);
 
         return view('directory.shop', [

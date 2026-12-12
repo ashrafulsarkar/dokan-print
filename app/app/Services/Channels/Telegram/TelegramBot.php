@@ -109,7 +109,7 @@ class TelegramBot
 
     private function start(TelegramChat $chat, string $slug): void
     {
-        $shop = $slug !== '' ? Shop::query()->where('slug', mb_strtolower($slug))->first() : null;
+        $shop = $slug !== '' ? Shop::findBySlug(mb_strtolower($slug)) : null;
 
         if (! $shop) {
             $this->client->sendMessage($chat->chat_id, __('channels.telegram.no_shop', ['url' => route('directory.index')]));

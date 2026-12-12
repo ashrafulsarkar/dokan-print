@@ -63,6 +63,11 @@ node tests/e2e/site-flow.mjs                # পাবলিক পেজ: ৩�
 - অনলাইন পেমেন্ট (SSLCommerz): `.env`-এ `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_SANDBOX=true` (লাইভে `false`)। না দিলে বিলিং পেজে শুধু ম্যানুয়াল পেমেন্ট দেখায়। IPN URL: `/payments/sslcommerz/ipn`।
 - মেয়াদ, গ্রেস আর রিমাইন্ডার ঘণ্টায় একবার scheduler-এ চলে (`billing-tick`)।
 
+### QR কোড আর দোকানের লিংক
+
+- QR-এ থাকে `APP_URL/s/<দোকানের-লিংক>`। লাইভে `.env`-এ `APP_ENV=production` আর `APP_URL=https://আপনার-ডোমেইন` দিন, তাহলে QR আর পোস্টার সবসময় এই ঠিকানা দিয়ে তৈরি হবে। ডোমেইন বদলালে পোস্টার আবার প্রিন্ট করতে হবে।
+- দোকান প্রোফাইলে লিংক বদলালে পুরোনো লিংক নতুনটায় চলে যায় (301), তাই আগে ছাপানো QR কাজ করতে থাকে।
+
 ### ডিরেক্টরি, Telegram, WhatsApp, কাস্টমারের বিকাশ (ফেজ ৪)
 
 - ডিরেক্টরি: `/shops`, `/shops/{জেলা}`, `/shops/{জেলা}/{উপজেলা}`, দোকানের পেজ `/shop/{slug}`, আর `/sitemap.xml` ও `/robots.txt`। দোকান দেখাতে প্রোফাইলে "ডিরেক্টরিতে দেখান" চালু করুন।
