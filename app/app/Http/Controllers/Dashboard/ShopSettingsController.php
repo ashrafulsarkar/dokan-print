@@ -10,6 +10,7 @@ use App\Models\PriceRule;
 use App\Models\Shop;
 use App\Services\Files\FileStore;
 use App\Support\Areas;
+use App\Support\Branding;
 use App\Support\CurrentShop;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class ShopSettingsController extends Controller
 
         return Inertia::render('shop/Profile', [
             'districts' => collect(Areas::districts())->map(fn ($d, $slug) => ['slug' => $slug, 'name' => $d[app()->getLocale()] ?? $d['en']])->sortBy('name')->values(),
-            'shop' => $shop->only(['name', 'slug', 'address', 'phone', 'is_open', 'welcome_message', 'district', 'upazila', 'latitude', 'longitude', 'opening_hours', 'is_listed']) + [
+            'shop' => $shop->only(['name', 'slug', 'address', 'phone', 'is_open', 'welcome_message', 'district', 'upazila', 'latitude', 'longitude', 'opening_hours', 'is_listed', 'brand_color']) + [
                 'directory_url' => $shop->is_listed ? route('directory.shop', $shop->slug) : null,
                 'logo_url' => $shop->logo_path ? route('shop.logo', $shop) : null,
                 'upload_url' => $shop->uploadUrl(),
@@ -55,11 +56,23 @@ class ShopSettingsController extends Controller
             'longitude' => ['nullable', 'numeric', 'between:88,93'],
             'opening_hours' => ['nullable', 'string', 'max:200'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
+            // Dark enough for white text on buttons.
+            'brand_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/', function ($attr, $value, $fail) {
+                if ($value && ! Branding::readable($value)) {
+                    $fail(__('ui.profile.color_too_light'));
+                }
+            }],
         ]);
 
         // Own logo and colours are a Business feature (§10.2).
         if ($request->hasFile('logo') && ! $shop->plan()->allows('branding')) {
             throw ValidationException::withMessages(['logo' => __('billing.feature_locked', ['feature' => __('billing.features.branding')])]);
+        }
+
+        if (! $shop->plan()->allows('branding')) {
+            unset($data['brand_color']); // kept as it was; shows again after an upgrade
+        } elseif (isset($data['brand_color'])) {
+            $data['brand_color'] = strtolower($data['brand_color']);
         }
 
         if ($request->hasFile('logo')) {

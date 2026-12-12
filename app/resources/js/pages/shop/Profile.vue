@@ -26,6 +26,7 @@ const props = defineProps<{
         logo_url: string | null;
         upload_url: string;
         is_listed: boolean;
+        brand_color: string | null;
         directory_url: string | null;
     };
     districts: { slug: string; name: string }[];
@@ -46,6 +47,7 @@ const form = useForm({
     opening_hours: props.shop.opening_hours?.text ?? '',
     logo: null as File | null,
     is_listed: props.shop.is_listed,
+    brand_color: props.shop.brand_color ?? '',
 });
 
 function submit() {
@@ -54,6 +56,7 @@ function submit() {
         latitude: d.latitude === '' ? null : d.latitude,
         longitude: d.longitude === '' ? null : d.longitude,
         opening_hours: d.opening_hours || null,
+        brand_color: d.brand_color || null,
     })).post(shopRoutes.profile.update().url, {
         forceFormData: true,
         preserveScroll: true,
@@ -99,6 +102,35 @@ const fields = ['name', 'slug', 'phone', 'address', 'upazila'] as const;
                     "
                 />
                 <InputError :message="form.errors.logo" />
+                <Label for="brand-color" class="mt-2">{{
+                    t('profile.color')
+                }}</Label>
+                <div class="flex items-center gap-2">
+                    <input
+                        id="brand-color"
+                        type="color"
+                        :value="form.brand_color || '#0f766e'"
+                        class="h-9 w-14 rounded border"
+                        data-test="brand-color"
+                        @input="
+                            form.brand_color = (
+                                $event.target as HTMLInputElement
+                            ).value
+                        "
+                    />
+                    <button
+                        v-if="form.brand_color"
+                        type="button"
+                        class="text-sm text-slate-600 underline"
+                        @click="form.brand_color = ''"
+                    >
+                        {{ t('profile.color_reset') }}
+                    </button>
+                </div>
+                <p class="text-xs text-slate-500">
+                    {{ t('profile.color_hint') }}
+                </p>
+                <InputError :message="form.errors.brand_color" />
             </div>
         </div>
         <div class="grid gap-4 sm:grid-cols-2">

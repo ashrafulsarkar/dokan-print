@@ -6,4 +6,5 @@ return [
     'step2' => 'Send your file or photo',
     'step3' => 'Say your token, collect prints',
     'privacy' => 'Your files are deleted after 24 hours',
+    'powered_by' => 'Runs on :app',
 ];

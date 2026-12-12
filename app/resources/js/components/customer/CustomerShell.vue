@@ -1,8 +1,32 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { ShopBrand } from '@/types/dokan';
 
-defineProps<{ title: string; shopName: string; logoUrl?: string | null }>();
+const props = defineProps<{
+    title: string;
+    shopName: string;
+    logoUrl?: string | null;
+    brand?: ShopBrand | null;
+}>();
+const appName = computed(() => (usePage().props.name as string) ?? '');
+
+/**
+ * Shop colour (Phase 5): Tailwind 4 utilities read --color-* variables, so overriding the
+ * teal shades here re-colours every teal button and highlight on the customer pages.
+ */
+const theme = computed(() =>
+    props.brand
+        ? {
+              '--color-teal-700': props.brand.color,
+              '--color-teal-600': props.brand.color,
+              '--color-teal-800': props.brand.color,
+              '--color-teal-50': props.brand.light,
+              '--color-teal-100': props.brand.light,
+          }
+        : {},
+);
 
 const { t, locale } = useI18n();
 
@@ -17,14 +41,16 @@ function switchLanguage() {
     <Head :title="title" />
     <div
         class="min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+        :style="theme"
+        data-test="customer-shell"
     >
         <header
             class="sticky top-0 z-10 border-b bg-white/95 backdrop-blur dark:bg-slate-900/95"
         >
             <div class="mx-auto flex max-w-lg items-center gap-3 px-4 py-3">
                 <img
-                    v-if="logoUrl"
-                    :src="logoUrl"
+                    v-if="brand?.logo_url ?? logoUrl"
+                    :src="(brand?.logo_url ?? logoUrl) as string"
                     alt=""
                     class="size-9 rounded-md object-cover"
                 />
@@ -48,6 +74,13 @@ function switchLanguage() {
         </header>
         <main class="mx-auto max-w-lg px-4 pt-4 pb-24">
             <slot />
+            <p
+                v-if="brand?.powered_by"
+                class="mt-8 text-center text-xs text-slate-400"
+                data-test="powered-by"
+            >
+                {{ t('upload.powered_by', { app: appName }) }}
+            </p>
         </main>
     </div>
 </template>

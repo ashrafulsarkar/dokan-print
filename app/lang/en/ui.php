@@ -34,6 +34,7 @@ return [
         'find_shop' => 'Looking for a print shop? Find one near you', 'see_pricing' => 'Plans & prices', 'register' => 'Open your shop', 'login' => 'Log in', 'dashboard' => 'Dashboard',
     ],
     'upload' => [
+        'powered_by' => 'Runs on {app}',
         'sms' => 'Send me an SMS when it is ready',
         'telegram' => 'Or send files on Telegram',
         'closed' => 'The shop is closed right now. You can still send files; they print when it opens.',
@@ -141,6 +142,7 @@ return [
         'phone' => 'Shop phone', 'address' => 'Address', 'district' => 'District', 'upazila' => 'Upazila', 'submit' => 'Open shop',
     ],
     'profile' => [
+        'color' => 'Shop colour', 'color_hint' => 'Used for buttons on your customer page and on the poster.', 'color_too_light' => 'Pick a darker colour so white text stays readable.', 'color_reset' => 'Default colour',
         'map' => 'Shop location (tap the map to place the pin)', 'listed' => 'Show my shop in the public directory', 'listed_hint' => 'Customers nearby can find you on DokanPrint\'s "Find a print shop" page and send files from home.',
         'title' => 'Shop profile', 'logo' => 'Logo', 'welcome' => 'Welcome message on the customer page',
         'hours' => 'Opening hours', 'lat' => 'Latitude', 'lng' => 'Longitude', 'is_open' => 'Shop open', 'link' => 'Customer link',
@@ -413,7 +415,7 @@ return [
             'manual_services' => 'Manual services (lamination, binding…)',
             'online_payment' => 'Online payment from customers',
             'counter_display' => 'Counter display',
-            'branding' => 'Your logo on the customer page',
+            'branding' => 'Your logo and colour on the customer page',
             'counter_folder' => 'Counter folder',
             'credit_ledger' => 'Credit book',
             'saved_photos' => 'Saved customer photos',

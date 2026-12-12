@@ -8,11 +8,16 @@ import { postJson, useUploadQueue } from '@/composables/useUploadQueue';
 import { localDigits } from '@/i18n';
 import { recentOrders, rememberOrder } from '@/lib/recentOrders';
 import customer from '@/routes/customer';
-import type { OrderStatusPayload } from '@/types/dokan';
+import type { OrderStatusPayload, ShopBrand } from '@/types/dokan';
 
 const props = defineProps<{
     order: OrderStatusPayload;
-    shop: { name: string; slug: string; phone: string | null };
+    shop: {
+        name: string;
+        slug: string;
+        phone: string | null;
+        brand: ShopBrand;
+    };
     limits: { chunk_bytes: number };
     paid_flash: boolean | null;
 }>();
@@ -178,6 +183,7 @@ async function onFiles(e: Event) {
     <CustomerShell
         :title="t('status.title', { token: order.token_no })"
         :shop-name="shop.name"
+        :brand="shop.brand"
     >
         <div class="space-y-6 text-center">
             <div class="rounded-2xl bg-white p-6 shadow-sm dark:bg-slate-900">

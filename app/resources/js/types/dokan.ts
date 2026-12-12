@@ -2,6 +2,13 @@ import type { PhotoParams, PresetRules, Warning } from '@/photo-engine/types';
 
 export type { PresetRules, PhotoParams, Warning };
 
+export interface ShopBrand {
+    logo_url: string | null;
+    color: string;
+    light: string;
+    powered_by: boolean;
+}
+
 export interface CustomerShop {
     name: string;
     slug: string;
@@ -12,6 +19,7 @@ export interface CustomerShop {
     keep_photos_allowed?: boolean;
     welcome_message: string | null;
     telegram_url: string | null;
+    brand: ShopBrand;
     sms_available: boolean;
     accept_photos: boolean;
     accept_documents: boolean;

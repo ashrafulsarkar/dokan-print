@@ -15,6 +15,7 @@ use App\Services\Payments\CustomerPayments;
 use App\Services\Photos\SavedPhotoService;
 use App\Services\Printing\PrintPricing;
 use App\Services\SignalService;
+use App\Support\Branding;
 use App\Support\CurrentShop;
 use App\Support\Money;
 use App\Support\Turnstile;
@@ -67,7 +68,7 @@ class OrderController extends Controller
 
         return Inertia::render('customer/Status', [
             'order' => $this->statusPayload($order, $signals),
-            'shop' => ['name' => $order->shop->name, 'slug' => $order->shop->slug, 'phone' => $order->shop->phone],
+            'shop' => ['name' => $order->shop->name, 'slug' => $order->shop->slug, 'phone' => $order->shop->phone, 'brand' => Branding::for($order->shop)],
             'limits' => ['chunk_bytes' => (int) config('dokanprint.chunk_bytes')],
             'paid_flash' => request()->has('paid') ? request()->boolean('paid') : null,
         ]);

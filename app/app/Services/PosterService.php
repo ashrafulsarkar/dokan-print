@@ -3,11 +3,13 @@
 namespace App\Services;
 
 use App\Models\Shop;
+use App\Support\Branding;
 use App\Support\Money;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
+use Illuminate\Support\Facades\Storage;
 use Mpdf\Config\ConfigVariables;
 use Mpdf\Config\FontVariables;
 use Mpdf\Mpdf;
@@ -36,23 +38,32 @@ class PosterService
         $qr = 'data:image/svg+xml;base64,'.base64_encode($this->qrSvg($shop, 600));
         $scale = $size === 'A5' ? 0.7 : 1.0;
         $px = fn (float $v) => round($v * $scale, 1);
+        $brand = Branding::for($shop);
+        $color = $brand['color'];
+        $logo = '';
+
+        if ($brand['logo_url'] && Storage::disk('local')->exists($shop->logo_path)) {
+            $mime = Storage::disk('local')->mimeType($shop->logo_path) ?: 'image/png';
+            $logo = '<div><img src="data:'.$mime.';base64,'.base64_encode(Storage::disk('local')->get($shop->logo_path)).'" style="height:'.$px(28).'mm" /></div>';
+        }
 
         $steps = collect([
             ['📱', __('poster.step1')],
             ['📤', __('poster.step2')],
             ['🖨️', __('poster.step3')],
         ])->map(fn ($s, $i) => '<td style="width:33%;text-align:center;padding:'.$px(4).'mm">'
-            .'<div style="font-size:'.$px(30).'pt;font-weight:bold;color:#0f766e">'.Money::bnDigits((string) ($i + 1)).'</div>'
+            .'<div style="font-size:'.$px(30).'pt;font-weight:bold;color:'.$color.'">'.Money::bnDigits((string) ($i + 1)).'</div>'
             .'<div style="font-size:'.$px(15).'pt">'.e($s[1]).'</div></td>')->implode('');
 
         $html = '
-        <div style="text-align:center;font-family:hindsiliguri">
-            <div style="font-size:'.$px(34).'pt;font-weight:bold">'.e($shop->name).'</div>
+        <div style="text-align:center;font-family:hindsiliguri">'.$logo.'
+            <div style="font-size:'.$px(34).'pt;font-weight:bold;color:'.$color.'">'.e($shop->name).'</div>
             <div style="font-size:'.$px(18).'pt;color:#444;margin-top:'.$px(2).'mm">'.e(__('poster.tagline')).'</div>
             <div style="margin:'.$px(10).'mm 0"><img src="'.$qr.'" style="width:'.$px(110).'mm;height:'.$px(110).'mm" /></div>
             <table style="width:100%;border-collapse:collapse"><tr>'.$steps.'</tr></table>
             <div style="font-size:'.$px(12).'pt;color:#666;margin-top:'.$px(8).'mm">'.e($shop->uploadUrl()).'</div>
-            <div style="font-size:'.$px(11).'pt;color:#888;margin-top:'.$px(3).'mm">'.e(__('poster.privacy')).'</div>
+            <div style="font-size:'.$px(11).'pt;color:#888;margin-top:'.$px(3).'mm">'.e(__('poster.privacy')).'</div>'
+            .($brand['powered_by'] ? '<div style="font-size:'.$px(9).'pt;color:#aaa;margin-top:'.$px(2).'mm">'.e(__('poster.powered_by', ['app' => config('app.name')])).'</div>' : '').'
         </div>';
 
         $mpdf->WriteHTML($html);

@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
  * @property int|null $default_photo_preset_id
  */
 #[Fillable([
-    'owner_id', 'name', 'slug', 'logo_path', 'address', 'phone', 'opening_hours', 'is_open',
+    'owner_id', 'name', 'slug', 'logo_path', 'brand_color', 'address', 'phone', 'opening_hours', 'is_open',
     'welcome_message', 'locale', 'district', 'upazila', 'latitude', 'longitude', 'is_listed',
     'referral_code', 'saved_photo_days', 'settings', 'default_photo_preset_id', 'default_photo_copies',
     'default_photo_paper', 'default_photo_background', 'default_doc_copies', 'default_doc_color',

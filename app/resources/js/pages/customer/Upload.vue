@@ -275,6 +275,7 @@ onMounted(() => {
         :title="shop.name"
         :shop-name="shop.name"
         :logo-url="shop.logo_url"
+        :brand="shop.brand"
     >
         <!-- Order sent: big token number (§5.3) -->
         <section v-if="done" class="space-y-6 text-center" data-test="done">

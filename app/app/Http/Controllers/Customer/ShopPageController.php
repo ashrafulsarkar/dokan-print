@@ -11,6 +11,7 @@ use App\Services\Channels\Sms\SmsService;
 use App\Services\Channels\Telegram\TelegramClient;
 use App\Services\Counters;
 use App\Services\Uploads\ChunkedUploadService;
+use App\Support\Branding;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,6 +30,7 @@ class ShopPageController extends Controller
                 'name' => $shop->name,
                 'slug' => $shop->slug,
                 'logo_url' => $branding && $shop->logo_path ? route('shop.logo', $shop) : null,
+                'brand' => Branding::for($shop),
                 'is_open' => $shop->is_open,
                 'accepting' => $usage->acceptsOrders($shop),
                 // Why not (suspended|expired|limit) — the page shows a polite note (§10.1, §10.3).
