@@ -21,6 +21,7 @@ export interface CustomerShop {
     telegram_url: string | null;
     brand: ShopBrand;
     sms_available: boolean;
+    cv_url: string | null;
     accept_photos: boolean;
     accept_documents: boolean;
     phone_required: boolean;

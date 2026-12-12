@@ -34,6 +34,7 @@ const props = defineProps<{
     settings: Record<string, unknown> & {
         accept_photos: boolean;
         accept_documents: boolean;
+        accept_cv: boolean;
         phone_required: boolean;
         auto_print_documents: boolean;
         auto_print_max_pages: number;
@@ -58,6 +59,7 @@ const form = useForm({
     settings: {
         accept_photos: props.settings.accept_photos,
         accept_documents: props.settings.accept_documents,
+        accept_cv: props.settings.accept_cv,
         phone_required: props.settings.phone_required,
         auto_print_documents: props.settings.auto_print_documents,
         auto_print_max_pages: props.settings.auto_print_max_pages,
@@ -88,6 +90,7 @@ function submit() {
 const toggles = [
     'accept_photos',
     'accept_documents',
+    'accept_cv',
     'phone_required',
     'auto_print_documents',
     'auto_print_color',
@@ -96,6 +99,7 @@ const toggles = [
 const toggleLabel: Record<string, string> = {
     accept_photos: 'pricing.accept_photos',
     accept_documents: 'pricing.accept_documents',
+    accept_cv: 'pricing.accept_cv',
     phone_required: 'pricing.phone_required',
     auto_print_documents: 'pricing.auto_print',
     auto_print_color: 'pricing.auto_print_color',

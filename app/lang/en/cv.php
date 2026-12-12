@@ -1,0 +1,32 @@
+<?php
+
+// Labels printed on the CV (the CV's own language, chosen in the builder).
+return [
+    'objective' => 'Career Objective',
+    'education' => 'Education',
+    'experience' => 'Experience',
+    'skills' => 'Skills',
+    'languages' => 'Languages',
+    'personal' => 'Personal Information',
+    'references' => 'References',
+    'contact' => 'Contact',
+    'father' => "Father's Name",
+    'mother' => "Mother's Name",
+    'dob' => 'Date of Birth',
+    'nid' => 'NID',
+    'gender' => 'Gender',
+    'religion' => 'Religion',
+    'marital' => 'Marital Status',
+    'nationality' => 'Nationality',
+    'address' => 'Present Address',
+    'permanent_address' => 'Permanent Address',
+    'phone' => 'Phone',
+    'email' => 'Email',
+    'exam' => 'Exam / Degree',
+    'institute' => 'Institute',
+    'board' => 'Board',
+    'year' => 'Year',
+    'result' => 'Result',
+    'declaration' => 'I hereby declare that the information given above is true to the best of my knowledge.',
+    'signature' => 'Signature',
+];

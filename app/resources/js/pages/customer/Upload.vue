@@ -330,6 +330,20 @@ onMounted(() => {
                 {{ shop.welcome_message }}
             </p>
             <a
+                v-if="shop.cv_url && shop.accepting"
+                :href="shop.cv_url"
+                class="flex items-center gap-3 rounded-xl border bg-white p-3 text-left dark:bg-slate-900"
+                data-test="cv-link"
+            >
+                <span class="text-2xl">📄</span>
+                <span>
+                    <span class="block font-semibold">{{ t('cv.link') }}</span>
+                    <span class="block text-sm text-slate-500">{{
+                        t('cv.link_hint')
+                    }}</span>
+                </span>
+            </a>
+            <a
                 v-if="shop.telegram_url && shop.accepting"
                 :href="shop.telegram_url"
                 target="_blank"

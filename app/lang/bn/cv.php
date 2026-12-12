@@ -1,0 +1,32 @@
+<?php
+
+// Labels printed on the CV (the CV's own language, chosen in the builder).
+return [
+    'objective' => 'ক্যারিয়ারের লক্ষ্য',
+    'education' => 'শিক্ষাগত যোগ্যতা',
+    'experience' => 'কাজের অভিজ্ঞতা',
+    'skills' => 'দক্ষতা',
+    'languages' => 'ভাষা',
+    'personal' => 'ব্যক্তিগত তথ্য',
+    'references' => 'রেফারেন্স',
+    'contact' => 'যোগাযোগ',
+    'father' => 'পিতার নাম',
+    'mother' => 'মাতার নাম',
+    'dob' => 'জন্ম তারিখ',
+    'nid' => 'জাতীয় পরিচয়পত্র নং',
+    'gender' => 'লিঙ্গ',
+    'religion' => 'ধর্ম',
+    'marital' => 'বৈবাহিক অবস্থা',
+    'nationality' => 'জাতীয়তা',
+    'address' => 'বর্তমান ঠিকানা',
+    'permanent_address' => 'স্থায়ী ঠিকানা',
+    'phone' => 'মোবাইল',
+    'email' => 'ইমেইল',
+    'exam' => 'পরীক্ষা / ডিগ্রি',
+    'institute' => 'প্রতিষ্ঠান',
+    'board' => 'বোর্ড',
+    'year' => 'সাল',
+    'result' => 'ফলাফল',
+    'declaration' => 'আমি এই মর্মে ঘোষণা করছি যে উপরের সব তথ্য আমার জানামতে সত্য।',
+    'signature' => 'স্বাক্ষর',
+];

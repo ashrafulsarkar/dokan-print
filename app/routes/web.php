@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Admin\SystemController as AdminSystemController;
 use App\Http\Controllers\Channels\TelegramWebhookController;
 use App\Http\Controllers\Channels\WhatsAppWebhookController;
+use App\Http\Controllers\Customer\CvController as CustomerCvController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\OrderPaymentController as CustomerOrderPaymentController;
 use App\Http\Controllers\Customer\ShopPageController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Dashboard\BillingController;
 use App\Http\Controllers\Dashboard\ChannelController;
 use App\Http\Controllers\Dashboard\CounterController;
 use App\Http\Controllers\Dashboard\CreditController;
+use App\Http\Controllers\Dashboard\CvController as DashboardCvController;
 use App\Http\Controllers\Dashboard\DerivedItemController;
 use App\Http\Controllers\Dashboard\DeviceController;
 use App\Http\Controllers\Dashboard\ItemController;
@@ -78,6 +80,10 @@ Route::post('s/{shop:slug}/uploads', [UploadController::class, 'store'])
 Route::post('s/{shop:slug}/uploads/{upload}/photo', [UploadController::class, 'photo'])
     ->middleware('throttle:customer-chunks')->name('customer.uploads.photo');
 Route::post('s/{shop:slug}/orders', [CustomerOrderController::class, 'store'])->name('customer.orders.store');
+// CV builder (Phase 5)
+Route::get('s/{shop:slug}/cv', [CustomerCvController::class, 'show'])->name('customer.cv');
+Route::post('s/{shop:slug}/cv/preview', [CustomerCvController::class, 'preview'])->middleware('throttle:20,1')->name('customer.cv.preview');
+Route::post('s/{shop:slug}/cv', [CustomerCvController::class, 'store'])->middleware('throttle:10,1')->name('customer.cv.store');
 Route::get('o/{publicId}', [CustomerOrderController::class, 'show'])->name('customer.order');
 Route::get('o/{publicId}/status', [CustomerOrderController::class, 'status'])->name('customer.order.status');
 Route::post('o/{publicId}/items', [CustomerOrderController::class, 'addItems'])
@@ -164,6 +170,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('{customer}/adjustments', [CreditController::class, 'adjustment'])->name('.adjustments');
             Route::get('{customer}/statement/{month}', [CreditController::class, 'statement'])->name('.statement');
         });
+
+        // CV builder at the counter (Phase 5)
+        Route::get('dashboard/cv', [DashboardCvController::class, 'create'])->name('dashboard.cv');
+        Route::post('dashboard/cv/preview', [DashboardCvController::class, 'preview'])->middleware('throttle:30,1')->name('dashboard.cv.preview');
+        Route::post('dashboard/cv', [DashboardCvController::class, 'store'])->name('dashboard.cv.store');
 
         // সংরক্ষিত ছবি (§8.11)
         Route::get('dashboard/saved-photos', [SavedPhotoController::class, 'index'])->name('dashboard.saved-photos');

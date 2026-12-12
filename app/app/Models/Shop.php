@@ -45,6 +45,7 @@ class Shop extends Model
         'min_order_total' => 0,
         'payment_methods' => ['cash'],
         'sms_notify' => true,
+        'accept_cv' => true,
     ];
 
     protected static function booted(): void

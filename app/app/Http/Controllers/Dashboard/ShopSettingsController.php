@@ -153,6 +153,7 @@ class ShopSettingsController extends Controller
             'defaults.default_doc_paper' => ['required', 'in:A4,Legal,Letter'],
             'settings.accept_photos' => ['required', 'boolean'],
             'settings.accept_documents' => ['required', 'boolean'],
+            'settings.accept_cv' => ['sometimes', 'boolean'],
             'settings.phone_required' => ['required', 'boolean'],
             'settings.auto_print_documents' => ['required', 'boolean'],
             'settings.auto_print_max_pages' => ['required', 'integer', 'min:1', 'max:500'],
