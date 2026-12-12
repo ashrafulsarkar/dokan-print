@@ -2,7 +2,6 @@
 
 namespace App\Services\Admin;
 
-use App\Enums\BillingCycle;
 use App\Enums\PrintJobStatus;
 use App\Enums\SubscriptionPaymentStatus;
 use App\Enums\SubscriptionStatus;
@@ -27,10 +26,10 @@ class AdminMetrics
         $states = $latest->groupBy(fn (Subscription $s) => $s->effectiveStatus()->value)->map->count();
         $monthStart = now()->startOfMonth();
 
-        // MRR: what paying shops bring per month (yearly price spread over 12 months).
+        // MRR: what paying shops bring per month (a longer cycle's price spread over its months).
         $mrr = $latest
             ->filter(fn (Subscription $s) => $s->effectiveStatus() === SubscriptionStatus::Active && $s->price_paid > 0)
-            ->sum(fn (Subscription $s) => $s->billing_cycle === BillingCycle::Yearly ? intdiv($s->price_paid, 12) : $s->price_paid);
+            ->sum(fn (Subscription $s) => intdiv($s->price_paid, $s->billing_cycle->months()));
 
         $revenue = Payment::withoutGlobalScopes()->where('status', SubscriptionPaymentStatus::Paid)
             ->where('paid_at', '>=', $monthStart)->sum('amount');

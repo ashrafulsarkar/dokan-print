@@ -105,7 +105,7 @@ return [
         ],
 
         'plans_title' => 'Plans that fit your shop',
-        'plans_lead' => 'Any plan is free for the first :days days. Then pay monthly or yearly, with a discount for yearly.',
+        'plans_lead' => 'Any plan is free for the first :days days. Then pay monthly, for 6 months or yearly, with a discount on 6 months and yearly.',
         'per_month' => '/month',
         'orders' => ':count orders a month',
         'orders_unlimited' => 'Unlimited orders',
@@ -232,7 +232,7 @@ return [
                 'New-order notifications',
                 'See orders and send prints even when you are away from the shop',
             ]],
-            ['id' => 'billing', 'title' => 'Simple billing', 'body' => 'A free trial first, then monthly or yearly.', 'points' => [
+            ['id' => 'billing', 'title' => 'Simple billing', 'body' => 'A free trial first, then monthly, 6 months or yearly.', 'points' => [
                 'Send by bKash or Nagad and enter the TrxID, or pay online by card or mobile banking',
                 'A PDF invoice for every payment',
                 'When you change plans, unused value moves to the new plan',
@@ -274,7 +274,7 @@ return [
                 ['q' => 'Can they send files from home?', 'a' => 'Yes. If the shop is in the directory, customers can find it online and send from the shop\'s page, then come in and give their token.'],
             ]],
             ['title' => 'Pricing and payment', 'items' => [
-                ['q' => 'How much does it cost per month?', 'a' => 'There are several plans for different shop sizes. See the pricing page for current prices and what each plan includes. Yearly plans are discounted.'],
+                ['q' => 'How much does it cost per month?', 'a' => 'There are several plans for different shop sizes. See the pricing page for current prices and what each plan includes. Paying for 6 months or a year at once is discounted.'],
                 ['q' => 'How do I pay?', 'a' => 'Send by bKash or Nagad and enter the TrxID, or pay online by card or mobile banking. You get an invoice for every payment.'],
                 ['q' => 'Can I change plans part way through?', 'a' => 'Yes. The unused value of your old plan is added to the new plan as days, so nothing is wasted.'],
                 ['q' => 'What happens when my plan expires?', 'a' => 'You get a few days of grace when everything still works. After that new orders stop, but your data stays. Pay and it starts again.'],
@@ -441,7 +441,7 @@ return [
             ]],
             ['title' => 'Plans, trial and payment', 'points' => [
                 'New shops get a :days-day free trial',
-                'Paid plans are monthly or yearly, paid in advance. Prices and plan limits are on the pricing page',
+                'Paid plans are monthly, 6-monthly or yearly, paid in advance. Prices and plan limits are on the pricing page',
                 'Manual payments (bKash/Nagad) activate the plan once verified',
                 'After expiry there are a few days of grace, then new orders stop. Data is not deleted',
                 'When you change plans, unused value is added to the new plan as days',

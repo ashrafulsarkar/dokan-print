@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import StatusPill from '@/components/admin/StatusPill.vue';
 import { formatDate } from '@/lib/dates';
 import admin from '@/routes/admin';
+import type { BillingCycle } from '@/types/dokan';
 
 /** Payments (§11.5): manual bKash/Nagad waiting for approval first; approve, reject, refund. */
 type AdminPayment = {
@@ -11,7 +12,7 @@ type AdminPayment = {
     date: string;
     shop: { id: number; name: string } | null;
     plan: string | null;
-    cycle: 'monthly' | 'yearly' | null;
+    cycle: BillingCycle | null;
     amount: string;
     discount: string | null;
     coupon: string | null;

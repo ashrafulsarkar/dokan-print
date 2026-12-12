@@ -19,7 +19,7 @@ return [
     'online_unavailable' => 'অনলাইন পেমেন্ট এখন চালু নেই।',
     'online_failed' => 'পেমেন্ট পেজ খোলা গেল না। একটু পরে আবার চেষ্টা করুন।',
     'online_not_paid' => 'পেমেন্ট সম্পন্ন হয়নি। টাকা কাটা গেলে আমাদের জানান।',
-    'cycles' => ['monthly' => 'মাসিক', 'yearly' => 'বার্ষিক'],
+    'cycles' => ['monthly' => 'মাসিক', 'six_months' => '৬ মাস', 'yearly' => 'বার্ষিক'],
     'gateways' => [
         'manual_bkash' => 'বিকাশ (ম্যানুয়াল)',
         'manual_nagad' => 'নগদ (ম্যানুয়াল)',

@@ -176,7 +176,7 @@ class SubscriptionService
 
     public function addCycle(CarbonInterface $from, BillingCycle $cycle): CarbonInterface
     {
-        return $cycle === BillingCycle::Yearly ? $from->copy()->addYearNoOverflow() : $from->copy()->addMonthNoOverflow();
+        return $from->copy()->addMonthsNoOverflow($cycle->months());
     }
 
     /**
@@ -194,11 +194,11 @@ class SubscriptionService
         // Value per second of one paid cycle (a period can be longer when trial days or
         // free days were added; those extra days carry no money).
         $end = $current->endsAt();
-        $cycleStart = $current->billing_cycle === BillingCycle::Yearly ? $end->subYearNoOverflow() : $end->subMonthNoOverflow();
+        $cycleStart = $end->subMonthsNoOverflow($current->billing_cycle->months());
         $periodSeconds = max(1, $cycleStart->diffInSeconds($end));
         $unusedValue = $current->price_paid * min($left, $periodSeconds) / $periodSeconds;
         $pricing = app(PlanPricing::class);
-        $newPrice = $cycle === BillingCycle::Yearly ? $pricing->yearlyPrice($plan) : $plan->monthly_price;
+        $newPrice = $pricing->priceFor($plan, $cycle);
         $newPeriodSeconds = $now->diffInSeconds($this->addCycle($now, $cycle));
 
         return $newPrice > 0 ? (int) round($unusedValue / $newPrice * $newPeriodSeconds) : (int) $left;

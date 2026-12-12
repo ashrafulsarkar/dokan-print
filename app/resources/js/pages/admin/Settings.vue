@@ -15,6 +15,7 @@ const groups: { title: string; fields: { key: string; type: string }[] }[] = [
         title: 'pricing',
         fields: [
             { key: 'default_yearly_discount_percent', type: 'number' },
+            { key: 'default_six_month_discount_percent', type: 'number' },
             { key: 'price_rounding', type: 'rounding' },
             { key: 'currency', type: 'readonly' },
         ],

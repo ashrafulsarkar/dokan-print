@@ -9,10 +9,10 @@ import FaqList from '@/components/site/FaqList.vue';
 import SectionHeading from '@/components/site/SectionHeading.vue';
 import { localDigits } from '@/i18n';
 import pricingRoutes from '@/routes/pricing';
-import type { PlanCard } from '@/types/dokan';
+import type { BillingCycle, PlanCard } from '@/types/dokan';
 import type { FaqGroup, SiteShared } from '@/types/site';
 
-/** Public pricing page (§10.1): monthly/yearly toggle, saving badge from the database. */
+/** Public pricing page (§10.1): monthly / 6-month / yearly toggle, saving badges from the database. */
 const props = defineProps<{
     plans: PlanCard[];
     defaultDiscount: number;
@@ -22,12 +22,16 @@ const props = defineProps<{
     site: SiteShared;
 }>();
 const { t } = useI18n();
-const cycle = ref<'monthly' | 'yearly'>('monthly');
+const cycle = ref<BillingCycle>('monthly');
 
-// The badge shows the biggest saving any plan offers (usually the default discount).
-const savings = computed(() =>
-    Math.max(0, ...props.plans.map((p) => p.savings_percent)),
-);
+// Each badge shows the biggest saving any plan offers (usually the default discount).
+const savings = computed(() => ({
+    six_months: Math.max(
+        0,
+        ...props.plans.map((p) => p.six_months_savings_percent),
+    ),
+    yearly: Math.max(0, ...props.plans.map((p) => p.savings_percent)),
+}));
 </script>
 
 <template>
@@ -97,6 +101,25 @@ const savings = computed(() =>
                             <span class="text-slate-500">{{
                                 t('plans.per_month')
                             }}</span>
+                        </template>
+                        <template v-else-if="cycle === 'six_months'">
+                            <span
+                                class="text-4xl font-bold tracking-tight text-slate-900"
+                                >{{ plan.six_months_display }}</span
+                            >
+                            <span class="text-slate-500">{{
+                                t('plans.per_six_months')
+                            }}</span>
+                            <p
+                                v-if="plan.monthly > 0"
+                                class="text-sm text-teal-800"
+                            >
+                                {{
+                                    t('plans.six_months_per_month', {
+                                        amount: plan.six_months_per_month_display,
+                                    })
+                                }}
+                            </p>
                         </template>
                         <template v-else>
                             <span
