@@ -16,6 +16,7 @@ const open = ref(false);
 const scrolled = ref(false);
 
 const nav = computed(() => [
+    { href: home().url, label: shared.value.nav.home },
     { href: site.features().url, label: shared.value.nav.features },
     { href: pricing().url, label: shared.value.nav.pricing },
     { href: directory.index().url, label: shared.value.nav.shops },

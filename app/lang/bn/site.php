@@ -8,6 +8,7 @@
 return [
     'nav' => [
         'menu' => 'মেনু',
+        'home' => 'হোম',
         'features' => 'ফিচার',
         'pricing' => 'দাম',
         'shops' => 'দোকান খুঁজুন',

@@ -1,5 +1,6 @@
 @php
     $nav = [
+        ['route' => 'home', 'label' => __('site.nav.home')],
         ['route' => 'site.features', 'label' => __('site.nav.features')],
         ['route' => 'pricing', 'label' => __('site.nav.pricing')],
         ['route' => 'directory.index', 'label' => __('site.nav.shops')],

@@ -8,6 +8,7 @@
 return [
     'nav' => [
         'menu' => 'Menu',
+        'home' => 'Home',
         'features' => 'Features',
         'pricing' => 'Pricing',
         'shops' => 'Find a shop',

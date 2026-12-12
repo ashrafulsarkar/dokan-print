@@ -60,7 +60,10 @@ try {
         (await phone.locator('[data-test="home-plan"]').count()) === 3,
     );
     await phone.click('[data-test="mobile-menu"]');
-    await phone.locator('header').getByRole('link', { name: 'প্রশ্নোত্তর' }).click();
+    await phone
+        .locator('header')
+        .getByRole('link', { name: 'প্রশ্নোত্তর' })
+        .click();
     await phone.waitForURL('**/faq');
     step('phone menu opens the FAQ page', true);
     const first = phone.locator('[data-test="faq-item"]').first();
@@ -72,7 +75,10 @@ try {
     step('FAQ page has FAQPage data for search engines', ld >= 1);
 
     await phone.click('[data-test="mobile-menu"]');
-    await phone.locator('header').getByRole('link', { name: 'English' }).click();
+    await phone
+        .locator('header')
+        .getByRole('link', { name: 'English' })
+        .click();
     await phone.waitForLoadState('networkidle');
     step(
         'language switch turns the page English',
