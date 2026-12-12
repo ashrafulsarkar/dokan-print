@@ -102,3 +102,4 @@ jobs:
           AGENT_BIN=../agent/target/debug/dokanprint-agent node tests/e2e/agent-flow.mjs
           AGENT_BIN=../agent/target/debug/dokanprint-agent node tests/e2e/phase2-flow.mjs
           node tests/e2e/phase3-flow.mjs
+          node tests/e2e/phase4-flow.mjs

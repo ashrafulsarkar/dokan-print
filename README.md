@@ -51,6 +51,7 @@ AGENT_BIN=../agent/target/debug/dokanprint-agent node tests/e2e/phase2-flow.mjs
                                             # ফেজ ২: PDF জোড়া, কার্ড কপি, mask brush, সার্ভিস, বাকি, রাখা ছবি
                                             # (queue worker চালু থাকতে হবে: php artisan queue:work)
 node tests/e2e/phase3-flow.mjs              # ফেজ ৩: প্রাইসিং টগল, বিকাশ TrxID → অ্যাডমিন অনুমোদন, ইনভয়েস, মালিক হিসেবে লগইন
+node tests/e2e/phase4-flow.mjs              # ফেজ ৪: ডিরেক্টরি, এলাকার পেজ, sitemap, কাস্টমারের বিকাশ TrxID → দোকানের কনফার্ম
 ```
 
 ### বিলিং (ফেজ ৩)
@@ -59,6 +60,14 @@ node tests/e2e/phase3-flow.mjs              # ফেজ ৩: প্রাইস�
 - ম্যানুয়াল বিকাশ/নগদ নম্বর আর রেফারেলের দিন সেট করুন `/admin/settings`-এ।
 - অনলাইন পেমেন্ট (SSLCommerz): `.env`-এ `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_SANDBOX=true` (লাইভে `false`)। না দিলে বিলিং পেজে শুধু ম্যানুয়াল পেমেন্ট দেখায়। IPN URL: `/payments/sslcommerz/ipn`।
 - মেয়াদ, গ্রেস আর রিমাইন্ডার ঘণ্টায় একবার scheduler-এ চলে (`billing-tick`)।
+
+### ডিরেক্টরি, Telegram, WhatsApp, কাস্টমারের বিকাশ (ফেজ ৪)
+
+- ডিরেক্টরি: `/shops`, `/shops/{জেলা}`, `/shops/{জেলা}/{উপজেলা}`, দোকানের পেজ `/shop/{slug}`, আর `/sitemap.xml` ও `/robots.txt`। দোকান দেখাতে প্রোফাইলে "ডিরেক্টরিতে দেখান" চালু করুন।
+- **Telegram (পুরো প্ল্যাটফর্মের একটা বট):** @BotFather থেকে বট বানিয়ে `.env`-এ `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` (১৬+ অক্ষর) দিন, তারপর `php artisan telegram:webhook` চালান (APP_URL https হতে হবে)। প্রতিটা দোকানের লিংক `t.me/<bot>?start=<slug>`, দেখা যায় "Telegram ও WhatsApp" পেজে, কাস্টমার পেজে আর QR পোস্টার পেজে।
+- **WhatsApp Cloud API:** Meta Tech Provider অনুমোদনের পর `.env`-এ `META_APP_ID`, `META_APP_SECRET`, `WHATSAPP_CONFIG_ID` (Embedded Signup configuration), `WHATSAPP_VERIFY_TOKEN` দিন। Meta অ্যাপের webhook URL: `https://<domain>/channels/whatsapp/webhook`, field `messages` সাবস্ক্রাইব করুন। ২৪ ঘণ্টা পরে "রেডি" জানাতে অনুমোদিত template লাগে: `WHATSAPP_TEMPLATE_READY` (body-তে {{1}} = টোকেন, {{2}} = দোকান), একইভাবে `_NEEDS_CUSTOMER`, `_CANCELLED`। এগুলো না দিলে দোকানদার "শিগগির আসছে" দেখেন।
+- **কাস্টমারের বিকাশ:** দোকানদার `/dashboard/shop/payments`-এ নিজের বিকাশ নম্বর আর/অথবা বিকাশ মার্চেন্ট (Tokenized Checkout) তথ্য দেন। টাকা সরাসরি দোকানের অ্যাকাউন্টে যায়। প্ল্যানে `online_payment` লাগে।
+- Telegram আর WhatsApp-এর ফাইল আর "রেডি" বার্তা queue-তে চলে, তাই `php artisan queue:work` চালু রাখুন।
 
 ## প্রিন্ট এজেন্ট
 
