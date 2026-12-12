@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Directory;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Site\SiteController;
 use App\Services\Directory\ShopDirectory;
 use App\Support\Areas;
 use Illuminate\Http\Request;
@@ -99,6 +100,9 @@ class DirectoryController extends Controller
     public function sitemap(): Response
     {
         $urls = [route('home'), route('pricing'), route('directory.index')];
+        foreach (SiteController::PAGES as $page) {
+            $urls[] = route("site.{$page}");
+        }
 
         foreach ($this->directory->areas() as $district => $area) {
             $urls[] = route('directory.district', $district);

@@ -13,6 +13,7 @@ class SettingsRequest extends FormRequest
         'default_yearly_discount_percent', 'price_rounding', 'grace_days', 'trial_days', 'currency',
         'file_retention_hours', 'announcement', 'latest_agent_version', 'manual_bkash_number', 'manual_nagad_number',
         'referral_enabled', 'referral_reward_days_referrer', 'referral_reward_days_referred', 'referral_max_per_shop',
+        'contact_phone', 'contact_whatsapp', 'contact_email', 'contact_facebook', 'contact_address', 'contact_hours', 'legal_name',
     ];
 
     public function authorize(): bool
@@ -37,6 +38,13 @@ class SettingsRequest extends FormRequest
             'referral_reward_days_referrer' => ['required', 'integer', 'min:0', 'max:365'],
             'referral_reward_days_referred' => ['required', 'integer', 'min:0', 'max:365'],
             'referral_max_per_shop' => ['required', 'integer', 'min:0', 'max:1000'],
+            'contact_phone' => ['nullable', 'regex:/^01[3-9]\d{8}$/'],
+            'contact_whatsapp' => ['nullable', 'regex:/^01[3-9]\d{8}$/'],
+            'contact_email' => ['nullable', 'email', 'max:120'],
+            'contact_facebook' => ['nullable', 'url:https', 'max:200'],
+            'contact_address' => ['nullable', 'string', 'max:300'],
+            'contact_hours' => ['nullable', 'string', 'max:100'],
+            'legal_name' => ['nullable', 'string', 'max:120'],
         ];
     }
 }

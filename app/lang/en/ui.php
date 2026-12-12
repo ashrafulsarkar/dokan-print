@@ -33,16 +33,6 @@ return [
         'devices' => 'Print agent', 'poster' => 'QR poster', 'channels' => 'Telegram & WhatsApp', 'open_page' => 'Customer page',
         'shop_open' => 'Shop open', 'shop_closed' => 'Closed now', 'new_shop' => 'New shop',
     ],
-    'welcome' => [
-        'title' => 'DokanPrint',
-        'tagline' => 'Customers scan a QR code and send files — your computer prints them by itself.',
-        'points' => [
-            'No WhatsApp or pen drives — straight to your printer.',
-            'Passport photos cropped automatically, white background.',
-            'Customers see a token number and know when it is ready.',
-        ],
-        'find_shop' => 'Looking for a print shop? Find one near you', 'see_pricing' => 'Plans & prices', 'register' => 'Open your shop', 'login' => 'Log in', 'dashboard' => 'Dashboard',
-    ],
     'upload' => [
         'powered_by' => 'Runs on {app}',
         'sms' => 'Send me an SMS when it is ready',
@@ -590,6 +580,9 @@ return [
             'referral_reward_days_referred' => 'Free days for the new shop', 'referral_max_per_shop' => 'Max rewards per shop',
             'system' => 'System', 'file_retention_hours' => 'Delete files after (hours)', 'latest_agent_version' => 'Latest agent version',
             'announcement' => 'Announcement banner (blank = none)',
+            'contact' => 'Contact details (shown on public pages)', 'legal_name' => 'Business name (used in the terms)',
+            'contact_phone' => 'Phone number', 'contact_whatsapp' => 'WhatsApp number', 'contact_email' => 'Email',
+            'contact_facebook' => 'Facebook page link (https://)', 'contact_address' => 'Address', 'contact_hours' => 'Contact hours (e.g. Sat–Thu, 10am–8pm)',
         ],
         'system' => [
             'presets' => 'Photo sizes', 'size' => 'Size', 'pixels' => 'Pixels', 'dpi' => 'DPI', 'head' => 'Head height ratio', 'eye' => 'Eye line ratio',

@@ -31,5 +31,4 @@ return [
     'address' => 'Address',
     'how' => 'How it works: tap "Send files", choose your photos or documents, get a token number, and collect the print at the counter.',
     'home' => 'Home',
-    'for_shops' => 'Own a print shop? Get DokanPrint',
 ];

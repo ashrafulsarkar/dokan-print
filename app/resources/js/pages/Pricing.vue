@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CycleToggle from '@/components/billing/CycleToggle.vue';
 import PlanFeatureList from '@/components/billing/PlanFeatureList.vue';
+import CtaBand from '@/components/site/CtaBand.vue';
+import FaqList from '@/components/site/FaqList.vue';
+import SectionHeading from '@/components/site/SectionHeading.vue';
 import { localDigits } from '@/i18n';
-import { dashboard, home, login } from '@/routes';
 import pricingRoutes from '@/routes/pricing';
 import type { PlanCard } from '@/types/dokan';
+import type { FaqGroup, SiteShared } from '@/types/site';
 
 /** Public pricing page (§10.1): monthly/yearly toggle, saving badge from the database. */
 const props = defineProps<{
@@ -15,10 +18,10 @@ const props = defineProps<{
     defaultDiscount: number;
     trialDays: number;
     referralCode: string | null;
+    content: { faq: FaqGroup } | null;
+    site: SiteShared;
 }>();
 const { t } = useI18n();
-const page = usePage();
-const user = computed(() => (page.props.auth as { user?: unknown }).user);
 const cycle = ref<'monthly' | 'yearly'>('monthly');
 
 // The badge shows the biggest saving any plan offers (usually the default discount).
@@ -29,24 +32,21 @@ const savings = computed(() =>
 
 <template>
     <Head :title="t('plans.title')" />
-    <div class="min-h-screen bg-slate-50 dark:bg-slate-950">
-        <header class="flex items-center justify-between px-4 py-3">
-            <Link :href="home()" class="text-lg font-bold text-teal-800"
-                >DokanPrint</Link
-            >
-            <Link
-                :href="user ? dashboard() : login()"
-                class="rounded border px-3 py-1.5 text-sm"
-                >{{ user ? t('nav.orders') : t('plans.login') }}</Link
-            >
-        </header>
-
-        <main class="mx-auto max-w-6xl space-y-6 px-4 pb-12">
-            <div class="space-y-2 pt-4 text-center">
-                <h1 class="text-2xl font-bold sm:text-3xl">
+    <section
+        class="relative overflow-hidden bg-gradient-to-b from-teal-50/80 via-white to-white"
+    >
+        <div
+            class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgb(15_118_110/0.08)_1px,transparent_0)] [mask-image:linear-gradient(to_bottom,black,transparent)] [background-size:24px_24px]"
+            aria-hidden="true"
+        />
+        <div class="relative mx-auto max-w-6xl space-y-10 px-4 pt-14 pb-16">
+            <div class="mx-auto max-w-2xl space-y-4 text-center">
+                <h1
+                    class="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl"
+                >
                     {{ t('plans.title') }}
                 </h1>
-                <p class="text-slate-600">
+                <p class="text-lg text-slate-600">
                     {{ t('plans.subtitle', { days: localDigits(trialDays) }) }}
                 </p>
                 <CycleToggle v-model="cycle" :savings="savings" />
@@ -59,21 +59,27 @@ const savings = computed(() =>
                 </p>
             </div>
 
-            <div class="grid gap-4 md:grid-cols-3">
+            <div class="grid items-start gap-6 md:grid-cols-3">
                 <section
                     v-for="plan in plans"
                     :key="plan.id"
-                    class="relative flex flex-col gap-4 rounded-xl border bg-white p-5 dark:bg-slate-900"
-                    :class="plan.is_popular ? 'border-2 border-teal-600' : ''"
+                    class="relative flex flex-col gap-5 rounded-3xl border bg-white p-7"
+                    :class="
+                        plan.is_popular
+                            ? 'border-teal-500 shadow-2xl ring-1 shadow-teal-900/10 ring-teal-500 md:-mt-3'
+                            : 'border-slate-200 shadow-sm'
+                    "
                     :data-test="'plan-' + plan.slug"
                 >
                     <span
                         v-if="plan.is_popular"
-                        class="absolute -top-3 left-5 rounded-full bg-teal-700 px-3 py-0.5 text-xs text-white"
+                        class="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-teal-600 px-3 py-1 text-xs font-semibold text-white"
                         >{{ t('plans.popular') }}</span
                     >
                     <div>
-                        <h2 class="text-lg font-semibold">{{ plan.name }}</h2>
+                        <h2 class="text-xl font-bold text-slate-900">
+                            {{ plan.name }}
+                        </h2>
                         <p
                             v-if="plan.description"
                             class="text-sm text-slate-500"
@@ -84,17 +90,19 @@ const savings = computed(() =>
 
                     <div data-test="plan-price">
                         <template v-if="cycle === 'monthly'">
-                            <span class="text-3xl font-bold">{{
-                                plan.monthly_display
-                            }}</span>
+                            <span
+                                class="text-4xl font-bold tracking-tight text-slate-900"
+                                >{{ plan.monthly_display }}</span
+                            >
                             <span class="text-slate-500">{{
                                 t('plans.per_month')
                             }}</span>
                         </template>
                         <template v-else>
-                            <span class="text-3xl font-bold">{{
-                                plan.yearly_display
-                            }}</span>
+                            <span
+                                class="text-4xl font-bold tracking-tight text-slate-900"
+                                >{{ plan.yearly_display }}</span
+                            >
                             <span class="text-slate-500">{{
                                 t('plans.per_year')
                             }}</span>
@@ -113,11 +121,11 @@ const savings = computed(() =>
 
                     <Link
                         :href="pricingRoutes.start(plan.slug)"
-                        class="rounded-lg py-2.5 text-center font-medium"
+                        class="rounded-xl py-3 text-center font-semibold transition"
                         :class="
                             plan.is_popular
-                                ? 'bg-teal-700 text-white'
-                                : 'border border-teal-700 text-teal-800'
+                                ? 'bg-teal-600 text-white shadow-lg shadow-teal-600/25 hover:bg-teal-700'
+                                : 'bg-slate-900 text-white hover:bg-slate-800'
                         "
                         :data-test="'start-' + plan.slug"
                         >{{ t('plans.start') }}</Link
@@ -136,6 +144,18 @@ const savings = computed(() =>
                     <PlanFeatureList :plan="plan" />
                 </section>
             </div>
-        </main>
-    </div>
+        </div>
+    </section>
+
+    <section
+        v-if="content?.faq"
+        class="border-t border-slate-100 bg-slate-50/70 py-16 sm:py-20"
+    >
+        <div class="mx-auto max-w-3xl px-4">
+            <SectionHeading :title="content.faq.title" />
+            <FaqList :items="content.faq.items" class="mt-10" />
+        </div>
+    </section>
+
+    <CtaBand :cta="site.cta" />
 </template>

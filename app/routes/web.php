@@ -39,11 +39,15 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\PricingController;
 use App\Http\Controllers\PwaController;
+use App\Http\Controllers\Site\SiteController;
 use App\Http\Middleware\EnsureSubscriptionActive;
 use App\Http\Middleware\ResolveCurrentShop;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+Route::get('/', [SiteController::class, 'home'])->name('home');
+foreach (SiteController::PAGES as $sitePage) {
+    Route::get($sitePage, [SiteController::class, 'show'])->defaults('page', $sitePage)->name("site.{$sitePage}");
+}
 
 /*
 | Pricing, plan choice and shop referral links (§10.1, §10.5).

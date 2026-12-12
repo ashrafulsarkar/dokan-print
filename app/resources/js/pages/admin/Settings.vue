@@ -43,6 +43,18 @@ const groups: { title: string; fields: { key: string; type: string }[] }[] = [
         ],
     },
     {
+        title: 'contact',
+        fields: [
+            { key: 'legal_name', type: 'text' },
+            { key: 'contact_phone', type: 'tel' },
+            { key: 'contact_whatsapp', type: 'tel' },
+            { key: 'contact_email', type: 'text' },
+            { key: 'contact_facebook', type: 'text' },
+            { key: 'contact_address', type: 'textarea' },
+            { key: 'contact_hours', type: 'text' },
+        ],
+    },
+    {
         title: 'system',
         fields: [
             { key: 'file_retention_hours', type: 'number' },

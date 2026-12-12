@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Site\SiteController;
 use App\Models\Plan;
 use App\Models\Setting;
 use App\Models\Shop;
@@ -25,6 +26,7 @@ class PricingController extends Controller
         $locale = app()->getLocale();
 
         return Inertia::render('Pricing', [
+            ...SiteController::shared('pricing'),
             'plans' => Plan::query()->with('features')->where('is_active', true)->where('is_visible', true)
                 ->orderBy('sort_order')->get()
                 ->map(fn (Plan $p) => PlanPresenter::plan($p, $pricing, $locale)),

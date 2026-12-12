@@ -3,6 +3,7 @@ import { initializeTheme } from '@/composables/useAppearance';
 import { i18n, loadTranslations } from '@/i18n';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
+import SiteLayout from '@/layouts/SiteLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { initializePwa } from '@/lib/pwa';
@@ -13,8 +14,9 @@ void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
-            case name === 'Welcome':
             case name === 'Pricing':
+            case name.startsWith('site/'):
+                return SiteLayout;
             case name.startsWith('customer/'):
                 return null;
             case name.startsWith('auth/'):

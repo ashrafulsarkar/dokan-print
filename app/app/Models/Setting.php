@@ -32,6 +32,14 @@ class Setting extends Model
         'referral_reward_days_referred' => 30,
         'referral_max_per_shop' => 12,
         'last_cron_at' => null,
+        // Contact details on the public pages (about, contact, footer, legal pages).
+        'contact_phone' => null,
+        'contact_whatsapp' => null,
+        'contact_email' => null,
+        'contact_facebook' => null,
+        'contact_address' => null,
+        'contact_hours' => null,
+        'legal_name' => null,
     ];
 
     protected function casts(): array
