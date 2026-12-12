@@ -38,6 +38,7 @@ class OrderPresenter
                 'over_limit' => $order->creditCustomer->credit_limit !== null && $order->creditCustomer->balance > $order->creditCustomer->credit_limit,
             ] : null,
             'keep_photos' => $order->keep_photos,
+            'counter' => $order->counter_id && $order->counter ? ['id' => $order->counter->id, 'name' => $order->counter->name] : null,
             'payment_method' => $order->payment_method,
             'pending_payment' => ($p = $order->pendingPayment) ? [
                 'id' => $p->id,

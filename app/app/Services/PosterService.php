@@ -20,9 +20,14 @@ class PosterService
 {
     public function qrSvg(Shop $shop, int $size = 400): string
     {
+        return $this->qrSvgFor($shop->uploadUrl(), $size);
+    }
+
+    public function qrSvgFor(string $url, int $size = 400): string
+    {
         $renderer = new ImageRenderer(new RendererStyle($size, 1), new SvgImageBackEnd);
 
-        return (new Writer($renderer))->writeString($shop->uploadUrl());
+        return (new Writer($renderer))->writeString($url);
     }
 
     public function pdf(Shop $shop, string $size = 'A4'): string

@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\Shop;
 use App\Services\Billing\OrderUsage;
 use App\Services\Channels\Sms\SmsService;
+use App\Services\Counters;
 use App\Services\Payments\CustomerPayments;
 use App\Services\Photos\SavedPhotoService;
 use App\Services\Printing\PrintPricing;
@@ -27,7 +28,7 @@ use Inertia\Response;
 /** Customer order creation and the public status page (§5.3, §5.4). */
 class OrderController extends Controller
 {
-    public function store(StoreOrderRequest $request, Shop $shop, CreateOrder $create, Turnstile $turnstile, PrintPricing $pricing, SmsService $sms): JsonResponse
+    public function store(StoreOrderRequest $request, Shop $shop, CreateOrder $create, Turnstile $turnstile, PrintPricing $pricing, SmsService $sms, Counters $counters): JsonResponse
     {
         abort_if($shop->isSuspended(), 403);
         // Expired subscription or full monthly allowance: a clear message, not a crash (§10.3).
@@ -42,7 +43,8 @@ class OrderController extends Controller
             throw ValidationException::withMessages(['turnstile' => __('upload.robot')]);
         }
 
-        $order = $create->handle($shop, $request->validated());
+        // Counter (Phase 5): only one of the shop's active counters, else none.
+        $order = $create->handle($shop, ['counter_id' => $counters->resolve($shop, $request->validated('counter_id'))] + $request->validated());
 
         // "রেডি হলে SMS দিন" (Phase 5): only while the shop's monthly allowance lasts.
         if ($request->boolean('sms') && $order->customer_phone && $sms->available($shop)) {

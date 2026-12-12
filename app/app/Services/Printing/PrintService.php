@@ -12,6 +12,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PrintJob;
 use App\Models\User;
+use App\Services\Counters;
 use App\Services\Files\FileStore;
 use App\Services\Photos\SavedPhotoService;
 use App\Services\SignalService;
@@ -105,7 +106,7 @@ class PrintService
         }
 
         $candidates = PrintJob::withoutGlobalScopes()
-            ->with('item')
+            ->with('item.order')
             ->where('shop_id', $device->shop_id)
             ->where('status', PrintJobStatus::Queued)
             ->orderBy('id')
@@ -116,6 +117,11 @@ class PrintService
             $kind = $job->type === PrintJobType::Convert ? 'document' : ($job->item?->isPhoto() ? 'photo' : 'document');
 
             if (! $device->accepts($kind)) {
+                continue;
+            }
+
+            // Counters (Phase 5): only this counter's jobs, or jobs without a counter.
+            if (! app(Counters::class)->deviceTakes($device->counter_id, $job->item?->order?->counter_id)) {
                 continue;
             }
 

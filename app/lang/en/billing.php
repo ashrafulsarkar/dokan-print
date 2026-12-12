@@ -62,7 +62,7 @@ return [
         'saved_photos' => 'Saved photos',
         'directory' => 'Listed in the directory',
         'featured' => '"Featured" in the directory',
-        'branches' => 'Multiple branches',
+        'branches' => 'Multiple counters',
         'reports' => 'Reports and CSV',
     ],
     'limits' => [

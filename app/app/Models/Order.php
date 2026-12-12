@@ -36,7 +36,7 @@ use Illuminate\Support\Carbon;
     'shop_id', 'public_id', 'token_no', 'token_date', 'customer_name', 'customer_phone', 'customer_note',
     'status', 'problem_message', 'cancel_reason', 'subtotal', 'total', 'total_overridden', 'payment_method',
     'payment_status', 'paid_at', 'reviewed_by', 'delivered_at', 'source', 'credit_customer_id', 'keep_photos',
-    'files_deleted_at', 'notify_channel', 'notify_to',
+    'files_deleted_at', 'notify_channel', 'notify_to', 'counter_id',
 ])]
 class Order extends Model
 {
@@ -114,5 +114,10 @@ class Order extends Model
     {
         return $this->hasOne(OrderPayment::class)->withoutGlobalScopes()
             ->where('method', 'bkash_manual')->where('status', 'pending')->latestOfMany();
+    }
+
+    public function counter(): BelongsTo
+    {
+        return $this->belongsTo(Counter::class)->withoutGlobalScopes();
     }
 }

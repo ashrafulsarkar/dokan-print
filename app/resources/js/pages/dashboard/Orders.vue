@@ -31,6 +31,7 @@ const props = defineProps<{
     presets: PresetRules[];
     papers: { document: string[]; photo: string[] };
     services: ShopServiceOption[];
+    counters: { id: number; name: string }[];
 }>();
 
 const { t, tm, rt } = useI18n();
@@ -42,11 +43,30 @@ const problemPresets = computed(() =>
 const page = usePage();
 const shop = computed(() => page.props.shop as CurrentShopProp | null);
 
+// Counter filter (Phase 5): remembered per computer, so each counter's screen keeps its view.
+const counterFilter = ref<number | null>(
+    Number(localStorage.getItem('dp-counter-filter')) || null,
+);
+watch(counterFilter, (v) =>
+    localStorage.setItem('dp-counter-filter', v ? String(v) : ''),
+);
+const visibleOrders = computed(() =>
+    counterFilter.value &&
+    props.counters.some((c) => c.id === counterFilter.value)
+        ? props.orders.filter(
+              (o) => !o.counter || o.counter.id === counterFilter.value,
+          )
+        : props.orders,
+);
+
 const columns = ['new', 'printing', 'ready'] as const;
 const byColumn = computed(
     () =>
         Object.fromEntries(
-            columns.map((c) => [c, props.orders.filter((o) => o.column === c)]),
+            columns.map((c) => [
+                c,
+                visibleOrders.value.filter((o) => o.column === c),
+            ]),
         ) as Record<(typeof columns)[number], BoardOrder[]>,
 );
 const flat = computed(() => columns.flatMap((c) => byColumn.value[c]));
@@ -260,6 +280,30 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
             ⚠ {{ t('board.agent_offline') }}
         </div>
 
+        <div
+            v-if="counters.length"
+            class="flex flex-wrap gap-2 text-sm"
+            data-test="counter-filter"
+        >
+            <button
+                v-for="c in [
+                    { id: null, name: t('counters.all') },
+                    ...counters,
+                ]"
+                :key="c.id ?? 'all'"
+                type="button"
+                class="rounded-full border px-3 py-1"
+                :class="
+                    counterFilter === c.id
+                        ? 'border-teal-700 bg-teal-700 text-white'
+                        : 'bg-white dark:bg-slate-900'
+                "
+                @click="counterFilter = c.id"
+            >
+                {{ c.name }}
+            </button>
+        </div>
+
         <div class="grid flex-1 gap-3 lg:grid-cols-3">
             <section
                 v-for="col in columns"
@@ -293,6 +337,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                         :photo-papers="papers.photo"
                         :selected="selectedId === order.id"
                         :services="services"
+                        :counters="counters"
                         @select="selectedId = order.id"
                         @edit-photo="(item) => (photoItem = item)"
                         @edit-document="(item) => (documentItem = item)"

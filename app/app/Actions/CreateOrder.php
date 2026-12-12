@@ -45,7 +45,7 @@ class CreateOrder
     ) {}
 
     /**
-     * @param  array{items: list<array<string, mixed>>, note?: string|null, name?: string|null, phone?: string|null, keep_photos?: bool}  $data
+     * @param  array{items: list<array<string, mixed>>, note?: string|null, name?: string|null, phone?: string|null, keep_photos?: bool, counter_id?: int|null}  $data
      */
     public function handle(Shop $shop, array $data, OrderSource $source = OrderSource::Web): Order
     {
@@ -66,6 +66,7 @@ class CreateOrder
                 'payment_method' => 'cash',
                 'source' => $source,
                 'keep_photos' => (bool) ($data['keep_photos'] ?? false) && ! empty($data['phone']),
+                'counter_id' => $data['counter_id'] ?? null,
             ]);
         });
 

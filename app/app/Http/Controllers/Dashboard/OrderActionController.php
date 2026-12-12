@@ -10,6 +10,7 @@ use App\Http\Requests\Credit\OrderCreditRequest;
 use App\Models\CreditCustomer;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Services\Counters;
 use App\Services\Credit\CreditLedger;
 use App\Services\Photos\SavedPhotoService;
 use App\Services\Printing\PrintPricing;
@@ -46,6 +47,18 @@ class OrderActionController extends Controller
         $data = $request->validate(['message' => ['required', 'string', 'max:500']]);
 
         $order->forceFill(['status' => OrderStatus::NeedsCustomer, 'problem_message' => $data['message']])->save();
+        $this->signals->bumpOrder($order);
+
+        return back();
+    }
+
+    /** Move the order to another counter (Phase 5); queued prints follow it. */
+    public function counter(Request $request, Order $order, Counters $counters): RedirectResponse
+    {
+        $this->authorize('update', $order);
+        $data = $request->validate(['counter_id' => ['nullable', 'integer']]);
+
+        $order->forceFill(['counter_id' => $counters->resolve($order->shop, $data['counter_id'] ?? null)])->save();
         $this->signals->bumpOrder($order);
 
         return back();

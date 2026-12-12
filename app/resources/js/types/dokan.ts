@@ -142,6 +142,7 @@ export interface BoardOrder {
         over_limit: boolean;
     } | null;
     keep_photos: boolean;
+    counter: { id: number; name: string } | null;
     payment_method: string | null;
     pending_payment: {
         id: number;

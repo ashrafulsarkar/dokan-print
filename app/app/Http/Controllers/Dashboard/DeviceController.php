@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
+use App\Models\Counter;
 use App\Models\Device;
 use App\Models\Setting;
+use App\Services\Counters;
 use App\Services\Devices\DeviceService;
 use App\Support\CurrentShop;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,7 +40,9 @@ class DeviceController extends Controller
                 'photo_printer' => $d->photo_printer,
                 'color_printer' => $d->color_printer,
                 'accepts' => $d->accepts ?? ['document', 'photo'],
+                'counter_id' => $d->counter_id,
             ]),
+            'counters' => app(Counters::class)->active($this->current->get())->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
             'pairing' => session('pairing'),
             'agent' => [
                 'version' => Setting::get('latest_agent_version'),
@@ -76,6 +81,7 @@ class DeviceController extends Controller
             'color_printer' => ['nullable', 'string', 'max:200'],
             'accepts' => ['required', 'array', 'min:1'],
             'accepts.*' => ['in:document,photo'],
+            'counter_id' => ['nullable', 'integer', Rule::in(Counter::query()->pluck('id')->all())],
         ]);
 
         $device->fill($data)->save();

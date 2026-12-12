@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'shop_id', 'name', 'token_hash', 'pairing_code_hash', 'pairing_expires_at', 'agent_version', 'os',
     'printers', 'paused', 'last_seen_at', 'document_printer', 'photo_printer', 'color_printer', 'accepts',
-    'offline_notified_at', 'revoked_at',
+    'offline_notified_at', 'revoked_at', 'counter_id',
 ])]
 #[Hidden(['token_hash', 'pairing_code_hash'])]
 class Device extends Model

@@ -20,10 +20,12 @@ interface DeviceRow {
     photo_printer: string | null;
     color_printer: string | null;
     accepts: string[];
+    counter_id: number | null;
 }
 
 defineProps<{
     devices: DeviceRow[];
+    counters: { id: number; name: string }[];
     pairing: { device_id: number; code: string } | null;
     agent: { version: string | null; download_url: string; server_url: string };
 }>();
@@ -47,6 +49,7 @@ function update(d: DeviceRow) {
             photo_printer: d.photo_printer,
             color_printer: d.color_printer,
             accepts: d.accepts,
+            counter_id: d.counter_id,
         },
         { preserveScroll: true },
     );
@@ -206,6 +209,21 @@ function newCode(d: DeviceRow) {
                     ><input v-model="d.accepts" type="checkbox" value="photo" />
                     {{ t('upload.photo') }}</label
                 >
+                <label
+                    v-if="counters.length"
+                    class="flex items-center gap-1 text-xs"
+                    >{{ t('counters.move') }}:
+                    <select
+                        v-model="d.counter_id"
+                        class="rounded border p-1 text-sm"
+                        data-test="device-counter"
+                    >
+                        <option :value="null">{{ t('counters.any') }}</option>
+                        <option v-for="c in counters" :key="c.id" :value="c.id">
+                            {{ c.name }}
+                        </option>
+                    </select>
+                </label>
                 <span class="flex-1" />
                 <button
                     type="button"

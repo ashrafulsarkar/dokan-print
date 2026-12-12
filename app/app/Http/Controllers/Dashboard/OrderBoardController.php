@@ -8,6 +8,7 @@ use App\Models\Device;
 use App\Models\Order;
 use App\Models\PhotoPreset;
 use App\Models\ShopService;
+use App\Services\Counters;
 use App\Services\SignalService;
 use App\Support\CurrentShop;
 use App\Support\Presenters\OrderPresenter;
@@ -24,7 +25,7 @@ class OrderBoardController extends Controller
 
         $orders = Order::query()
             ->whereIn('status', OrderStatus::open())
-            ->with(['items.latestPrintJob', 'creditCustomer', 'pendingPayment'])
+            ->with(['items.latestPrintJob', 'creditCustomer', 'pendingPayment', 'counter'])
             ->orderBy('id')
             ->limit(200)
             ->get();
@@ -34,6 +35,7 @@ class OrderBoardController extends Controller
         return Inertia::render('dashboard/Orders', [
             'orders' => $orders->map(fn (Order $o) => $presenter->order($o))->values(),
             'signal' => ['url' => $signals->url($shop), 'version' => $signals->current($shop)],
+            'counters' => app(Counters::class)->active($shop)->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
             'agent' => [
                 'paired' => $devices->isNotEmpty(),
                 'online' => $devices->contains(fn (Device $d) => $d->isOnline()),
@@ -57,7 +59,7 @@ class OrderBoardController extends Controller
         $search = trim((string) $request->query('q'));
 
         $orders = Order::query()
-            ->with(['items.latestPrintJob', 'creditCustomer', 'pendingPayment'])
+            ->with(['items.latestPrintJob', 'creditCustomer', 'pendingPayment', 'counter'])
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->where('customer_phone', 'like', "%{$search}%")
                 ->orWhere('customer_name', 'like', "%{$search}%")

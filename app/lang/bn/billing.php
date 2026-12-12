@@ -62,7 +62,7 @@ return [
         'saved_photos' => 'সংরক্ষিত ছবি',
         'directory' => 'ডিরেক্টরিতে দেখানো',
         'featured' => 'ডিরেক্টরিতে "ফিচার্ড"',
-        'branches' => 'একাধিক ব্রাঞ্চ',
+        'branches' => 'একাধিক কাউন্টার',
         'reports' => 'রিপোর্ট ও CSV',
     ],
     'limits' => [

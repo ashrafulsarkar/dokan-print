@@ -36,6 +36,7 @@ class StoreOrderRequest extends FormRequest
             'phone' => [$phoneRequired ? 'required' : 'nullable', 'string', 'regex:/^01[3-9]\d{8}$/'],
             'keep_photos' => ['nullable', 'boolean'],
             'sms' => ['nullable', 'boolean'],
+            'counter_id' => ['nullable', 'integer'],
             'turnstile_token' => ['nullable', 'string', 'max:4096'],
         ];
     }

@@ -9,6 +9,7 @@ use App\Models\Shop;
 use App\Services\Billing\OrderUsage;
 use App\Services\Channels\Sms\SmsService;
 use App\Services\Channels\Telegram\TelegramClient;
+use App\Services\Counters;
 use App\Services\Uploads\ChunkedUploadService;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -16,7 +17,7 @@ use Inertia\Response;
 /** The customer upload page /s/{slug} (§5.2). */
 class ShopPageController extends Controller
 {
-    public function show(Shop $shop, ChunkedUploadService $uploads, OrderUsage $usage, TelegramClient $telegram, SmsService $sms): Response
+    public function show(Shop $shop, ChunkedUploadService $uploads, OrderUsage $usage, TelegramClient $telegram, SmsService $sms, Counters $counters): Response
     {
         $branding = $shop->plan()->allows('branding');
 
@@ -44,6 +45,9 @@ class ShopPageController extends Controller
                 'telegram_url' => $telegram->shopLink($shop->slug),
                 'sms_available' => $sms->available($shop),
             ],
+            // Counters (Phase 5): the QR link of a counter preselects it.
+            'counters' => $counters->active($shop)->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
+            'counterId' => $counters->resolve($shop, request()->query('counter')),
             'presets' => $presets->map(fn (PhotoPreset $p) => $p->engineRules())->values(),
             'defaultPresetId' => $default?->id,
             'limits' => [

@@ -16,6 +16,7 @@ use App\Http\Controllers\Customer\ShopPageController;
 use App\Http\Controllers\Customer\UploadController;
 use App\Http\Controllers\Dashboard\BillingController;
 use App\Http\Controllers\Dashboard\ChannelController;
+use App\Http\Controllers\Dashboard\CounterController;
 use App\Http\Controllers\Dashboard\CreditController;
 use App\Http\Controllers\Dashboard\DerivedItemController;
 use App\Http\Controllers\Dashboard\DeviceController;
@@ -138,6 +139,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('cancel', [OrderActionController::class, 'cancel'])->name('cancel');
             Route::put('price', [OrderActionController::class, 'price'])->name('price');
             Route::post('reprint', [OrderActionController::class, 'reprint'])->name('reprint');
+            Route::put('counter', [OrderActionController::class, 'counter'])->name('counter');
             Route::post('credit', [OrderActionController::class, 'credit'])->middleware('feature:credit_ledger')->name('credit');
             Route::delete('credit', [OrderActionController::class, 'uncredit'])->name('uncredit');
             Route::post('services', [ServiceController::class, 'addToOrder'])->middleware('feature:manual_services')->name('services');
@@ -191,6 +193,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('staff', [StaffController::class, 'invite'])->name('staff.invite');
             Route::delete('staff/invitations/{invitation}', [StaffController::class, 'cancel'])->name('staff.invitations.destroy');
             Route::delete('staff/{user}', [StaffController::class, 'remove'])->name('staff.destroy');
+
+            Route::get('counters', [CounterController::class, 'index'])->name('counters');
+            Route::post('counters', [CounterController::class, 'store'])->middleware('feature:branches')->name('counters.store');
+            Route::put('counters/{counter}', [CounterController::class, 'update'])->middleware('feature:branches')->name('counters.update');
+            Route::delete('counters/{counter}', [CounterController::class, 'destroy'])->name('counters.destroy');
 
             Route::get('payments', [PaymentSettingsController::class, 'edit'])->name('payments');
             Route::put('payments', [PaymentSettingsController::class, 'update'])->middleware('feature:online_payment')->name('payments.update');

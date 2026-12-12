@@ -18,6 +18,7 @@ const props = defineProps<{
     photoPapers: string[];
     selected: boolean;
     services?: ShopServiceOption[];
+    counters?: { id: number; name: string }[];
 }>();
 const emit = defineEmits<{
     editPhoto: [item: BoardItem];
@@ -164,8 +165,12 @@ function rejectPayment() {
     }
 }
 
-function post(url: string, data: Record<string, unknown> = {}) {
-    router.post(url, data as never, opts);
+function post(
+    url: string,
+    data: Record<string, unknown> = {},
+    method: 'post' | 'put' = 'post',
+) {
+    router[method](url, data as never, opts);
 }
 
 function printItem(item: BoardItem) {
@@ -295,6 +300,35 @@ defineExpose({ printAll, firstItem: () => props.order.items[0] });
                 }}</span
             >
         </header>
+
+        <label
+            v-if="counters?.length"
+            class="mt-1 flex items-center gap-1 text-xs text-slate-600"
+            @click.stop
+        >
+            {{ t('counters.move') }}:
+            <select
+                :value="order.counter?.id ?? ''"
+                class="rounded border px-1 py-0.5 text-xs"
+                data-test="order-counter"
+                @change="
+                    post(
+                        dashboard.orders.counter(order.id).url,
+                        {
+                            counter_id:
+                                ($event.target as HTMLSelectElement).value ||
+                                null,
+                        },
+                        'put',
+                    )
+                "
+            >
+                <option value="">{{ t('counters.any') }}</option>
+                <option v-for="c in counters" :key="c.id" :value="c.id">
+                    {{ c.name }}
+                </option>
+            </select>
+        </label>
 
         <div
             v-if="order.pending_payment"

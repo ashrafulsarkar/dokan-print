@@ -17,6 +17,8 @@ const props = defineProps<{
     defaultPresetId: number | null;
     limits: UploadLimits;
     turnstileSiteKey: string | null;
+    counters: { id: number; name: string }[];
+    counterId: number | null;
 }>();
 
 const { t } = useI18n();
@@ -45,6 +47,7 @@ const note = ref('');
 const name = ref('');
 const phone = ref('');
 const wantSms = ref(false);
+const counterId = ref<number | null>(props.counterId);
 const keepPhotos = ref(false);
 const showMore = ref(props.shop.phone_required);
 const submitting = ref(false);
@@ -175,6 +178,7 @@ async function submit() {
             phone: phone.value || null,
             keep_photos: keepPhotos.value,
             sms: wantSms.value,
+            counter_id: counterId.value,
             turnstile_token: turnstileToken.value,
         });
 
@@ -332,6 +336,29 @@ onMounted(() => {
                 class="inline-block text-sm text-sky-700 underline"
                 >{{ t('upload.telegram') }}</a
             >
+
+            <!-- Counter (Phase 5): preselected by the counter's QR link -->
+            <div v-if="counters.length" data-test="counter-pick">
+                <h2 class="mb-2 text-sm font-semibold">
+                    {{ t('counters.pick') }}
+                </h2>
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        v-for="c in counters"
+                        :key="c.id"
+                        type="button"
+                        class="rounded-full border px-4 py-2 text-sm"
+                        :class="
+                            counterId === c.id
+                                ? 'border-teal-700 bg-teal-700 text-white'
+                                : 'bg-white dark:bg-slate-900'
+                        "
+                        @click="counterId = counterId === c.id ? null : c.id"
+                    >
+                        {{ c.name }}
+                    </button>
+                </div>
+            </div>
 
             <!-- Step 1: what to print -->
             <div>
