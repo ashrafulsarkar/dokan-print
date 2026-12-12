@@ -135,3 +135,37 @@ test('documents are never kept, even with the tick', function () {
 
     expect(SavedPhoto::withoutGlobalScopes()->count())->toBe(0);
 });
+
+test('the shop can keep the photos when the customer asks at the counter', function () {
+    $this->shop->forceFill(['saved_photo_days' => 10])->save();
+    // No tick and no phone on the customer's side.
+    $order = savedPhotoOrder($this->shop);
+    $this->actingAs($this->owner);
+
+    $this->post(route('dashboard.orders.keep-photos', $order), ['phone' => '০১৭১১১১১১১১'])
+        ->assertRedirect()->assertSessionHasNoErrors();
+
+    $order->refresh();
+    $saved = SavedPhoto::withoutGlobalScopes()->sole();
+    expect($order->keep_photos)->toBeTrue()
+        ->and($order->customer_phone)->toBe('01711111111')
+        ->and($saved->phone)->toBe('01711111111')
+        ->and($saved->expires_at->diffInDays($order->created_at, true))->toEqualWithDelta(10, 0.01);
+
+    // The shop finds it under "রাখা ছবি".
+    $this->get(route('dashboard.saved-photos', ['phone' => '01711111111']))->assertOk()
+        ->assertInertia(fn ($p) => $p->has('photos', 1));
+});
+
+test('keeping photos needs a valid mobile and an order within the saved days', function () {
+    $order = savedPhotoOrder($this->shop);
+    $this->actingAs($this->owner);
+
+    $this->post(route('dashboard.orders.keep-photos', $order), ['phone' => '123'])->assertSessionHasErrors('phone');
+
+    $this->shop->forceFill(['saved_photo_days' => 7])->save();
+    $order->forceFill(['created_at' => now()->subDays(8)])->save();
+    $this->post(route('dashboard.orders.keep-photos', $order), ['phone' => '01711111111'])->assertRedirect();
+    expect($order->fresh()->keep_photos)->toBeFalse()
+        ->and(SavedPhoto::withoutGlobalScopes()->count())->toBe(0);
+});

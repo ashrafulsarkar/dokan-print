@@ -86,6 +86,8 @@ return [
         'bkash_reject_confirm' => 'Mark this TrxID as not received? The customer will be asked to check it.',
         'paid_bkash' => 'bKash paid',
         'keep_photos_hint' => 'The customer asked to keep the photos',
+        'keep_photos' => 'Keep photos', 'keep_photos_title' => 'Keep the photos for next time',
+        'keep_photos_consent' => 'Only with the customer\'s consent. Photos are kept for {n} days, then deleted automatically.',
         'saved_fixed_size' => 'Saved photo — a new photo is needed for another size',
         'from_saved' => 'From saved photos',
         'download' => 'Download',

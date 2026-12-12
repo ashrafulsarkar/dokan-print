@@ -152,6 +152,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('delivered', [OrderActionController::class, 'delivered'])->name('delivered');
             Route::post('cancel', [OrderActionController::class, 'cancel'])->name('cancel');
             Route::post('reopen', [OrderActionController::class, 'reopen'])->name('reopen');
+            Route::post('keep-photos', [OrderActionController::class, 'keepPhotos'])->middleware('feature:saved_photos')->name('keep-photos');
             Route::put('price', [OrderActionController::class, 'price'])->name('price');
             Route::post('reprint', [OrderActionController::class, 'reprint'])->name('reprint');
             Route::put('counter', [OrderActionController::class, 'counter'])->name('counter');

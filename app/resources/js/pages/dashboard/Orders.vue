@@ -8,6 +8,7 @@ import DocumentDialog from '@/components/dashboard/DocumentDialog.vue';
 import FileToolsDialog from '@/components/dashboard/FileToolsDialog.vue';
 import OrderCard from '@/components/dashboard/OrderCard.vue';
 import PhotoEditor from '@/components/dashboard/PhotoEditor.vue';
+import KeepPhotosDialog from '@/components/dashboard/KeepPhotosDialog.vue';
 import PromptDialog from '@/components/dashboard/PromptDialog.vue';
 import ServiceDialog from '@/components/dashboard/ServiceDialog.vue';
 import { useAutoProcess } from '@/composables/useAutoProcess';
@@ -31,6 +32,7 @@ const props = defineProps<{
     agent: { paired: boolean; online: boolean };
     presets: PresetRules[];
     papers: { document: string[]; photo: string[] };
+    savedPhotoDays: number;
     services: ShopServiceOption[];
     counters: { id: number; name: string }[];
 }>();
@@ -77,6 +79,7 @@ const photoItem = ref<BoardItem | null>(null);
 const documentItem = ref<BoardItem | null>(null);
 const problemOrder = ref<BoardOrder | null>(null);
 const cancelOrder = ref<BoardOrder | null>(null);
+const keepPhotosOrder = ref<BoardOrder | null>(null);
 const creditOrder = ref<BoardOrder | null>(null);
 const serviceAdd = ref<{
     order: BoardOrder;
@@ -92,6 +95,7 @@ const dialogOpen = computed(
             documentItem.value ||
             problemOrder.value ||
             cancelOrder.value ||
+            keepPhotosOrder.value ||
             creditOrder.value ||
             serviceAdd.value ||
             serviceItem.value ||
@@ -347,6 +351,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                         @problem="(o) => (problemOrder = o)"
                         @cancel="(o) => (cancelOrder = o)"
                         @credit="(o) => (creditOrder = o)"
+                        @keep-photos="(o) => (keepPhotosOrder = o)"
                         @add-service="
                             (o, service) => (serviceAdd = { order: o, service })
                         "
@@ -385,6 +390,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         :presets="problemPresets"
         @close="problemOrder = null"
         @submit="sendProblem"
+    />
+    <KeepPhotosDialog
+        v-if="keepPhotosOrder"
+        :order="keepPhotosOrder"
+        :days="savedPhotoDays"
+        @close="keepPhotosOrder = null"
     />
     <CreditDialog
         v-if="creditOrder"

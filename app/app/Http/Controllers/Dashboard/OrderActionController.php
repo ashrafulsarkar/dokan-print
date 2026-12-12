@@ -18,11 +18,12 @@ use App\Services\Printing\PrintPricing;
 use App\Services\Printing\PrintService;
 use App\Services\SignalService;
 use App\Support\Money;
+use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
-/** Whole-order actions (§8.1): print all, problem, paid, ready, delivered, cancel, reopen, price, reprint. */
+/** Whole-order actions (§8.1): print all, problem, paid, ready, delivered, cancel, reopen, keep photos, price, reprint. */
 class OrderActionController extends Controller
 {
     public function __construct(
@@ -140,6 +141,38 @@ class OrderActionController extends Controller
 
         $token = app()->getLocale() === 'bn' ? Money::bnDigits((string) $order->token_no) : (string) $order->token_no;
         Inertia::flash('toast', ['type' => 'success', 'message' => __('orders.reopened', ['token' => $token])]);
+
+        return back();
+    }
+
+    /**
+     * "ছবি রাখুন" from the shop: the customer asked at the counter instead of ticking the
+     * box on their phone. Same rules as their own consent (§8.11): kept for the shop's
+     * saved-photo days from the order, under this mobile number. Photos already processed
+     * are kept now; the rest when the order is ready.
+     */
+    public function keepPhotos(Request $request, Order $order): RedirectResponse
+    {
+        $this->authorize('update', $order);
+        $request->merge(['phone' => Phone::normalize((string) $request->input('phone'))]);
+        $data = $request->validate(['phone' => ['required', 'string', 'regex:/^01[3-9]\d{8}$/']]);
+
+        $days = max(1, min(30, (int) $order->shop->saved_photo_days));
+        $daysText = app()->getLocale() === 'bn' ? Money::bnDigits((string) $days) : (string) $days;
+
+        if ($order->created_at->copy()->addDays($days)->isPast()) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('orders.keep_photos.too_old', ['days' => $daysText])]);
+
+            return back();
+        }
+
+        $order->forceFill(['customer_phone' => $data['phone'], 'keep_photos' => true])->save();
+        $kept = $this->savedPhotos->capture($order);
+        $this->signals->bumpOrder($order);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $kept > 0
+            ? __('orders.keep_photos.kept', ['days' => $daysText])
+            : __('orders.keep_photos.later')]);
 
         return back();
     }

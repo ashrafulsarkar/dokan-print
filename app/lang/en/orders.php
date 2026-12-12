@@ -9,6 +9,11 @@ return [
     ],
     'shared_sheet' => 'Shared sheet (:count people)',
     'reopened' => 'Token :token is back on the board',
+    'keep_photos' => [
+        'kept' => 'Photos saved for :days days. Find them under "Saved photos" by mobile number.',
+        'later' => 'Photos will be saved once they are ready.',
+        'too_old' => 'This order is more than :days days old, so its photos can no longer be saved.',
+    ],
     'errors' => [
         'photo_unreadable' => 'The photo cannot be read — ask the customer to send another.',
         'cannot_open' => 'The file cannot be opened — download it and print manually.',

@@ -43,6 +43,7 @@ class OrderBoardController extends Controller
             'presets' => $shop->photoPresets()->where('is_active', true)->orderBy('sort_order')->get()
                 ->map(fn (PhotoPreset $p) => $p->engineRules())->values(),
             'papers' => ['document' => ['A4', 'Legal', 'Letter'], 'photo' => ['4R', 'A4']],
+            'savedPhotoDays' => max(1, min(30, (int) $shop->saved_photo_days)),
             'services' => ShopService::query()->where('is_active', true)->orderBy('sort_order')->get()
                 ->map(fn (ShopService $s) => [
                     'id' => $s->id,

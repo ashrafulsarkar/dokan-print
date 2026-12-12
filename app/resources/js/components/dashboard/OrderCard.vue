@@ -27,6 +27,7 @@ const emit = defineEmits<{
     cancel: [order: BoardOrder];
     select: [];
     credit: [order: BoardOrder];
+    keepPhotos: [order: BoardOrder];
     addService: [order: BoardOrder, service: ShopServiceOption];
     editService: [item: BoardItem];
     cardCopy: [order: BoardOrder, items: BoardItem[]];
@@ -932,6 +933,19 @@ defineExpose({ printAll, firstItem: () => props.order.items[0] });
                 @click.stop="post(dashboard.orders.delivered(order.id).url)"
             >
                 {{ t('board.delivered') }}
+            </button>
+            <button
+                v-if="
+                    !order.keep_photos &&
+                    can('saved_photos') &&
+                    order.items.some((i) => i.type === 'photo_sheet')
+                "
+                type="button"
+                class="rounded border border-violet-300 px-2 py-1 text-violet-800 hover:bg-violet-50"
+                data-test="keep-photos"
+                @click.stop="emit('keepPhotos', order)"
+            >
+                📁 {{ t('board.keep_photos') }}
             </button>
             <button
                 v-if="order.column !== 'ready'"
