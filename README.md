@@ -52,6 +52,7 @@ AGENT_BIN=../agent/target/debug/dokanprint-agent node tests/e2e/phase2-flow.mjs
                                             # (queue worker চালু থাকতে হবে: php artisan queue:work)
 node tests/e2e/phase3-flow.mjs              # ফেজ ৩: প্রাইসিং টগল, বিকাশ TrxID → অ্যাডমিন অনুমোদন, ইনভয়েস, মালিক হিসেবে লগইন
 node tests/e2e/phase4-flow.mjs              # ফেজ ৪: ডিরেক্টরি, এলাকার পেজ, sitemap, কাস্টমারের বিকাশ TrxID → দোকানের কনফার্ম
+node tests/e2e/phase5-flow.mjs              # ফেজ ৫: কাউন্টার, ব্র্যান্ডের রং, CV প্রিভিউ ও পাঠানো, PWA অফলাইন পেজ
 ```
 
 ### বিলিং (ফেজ ৩)
@@ -68,6 +69,14 @@ node tests/e2e/phase4-flow.mjs              # ফেজ ৪: ডিরেক্�
 - **WhatsApp Cloud API:** Meta Tech Provider অনুমোদনের পর `.env`-এ `META_APP_ID`, `META_APP_SECRET`, `WHATSAPP_CONFIG_ID` (Embedded Signup configuration), `WHATSAPP_VERIFY_TOKEN` দিন। Meta অ্যাপের webhook URL: `https://<domain>/channels/whatsapp/webhook`, field `messages` সাবস্ক্রাইব করুন। ২৪ ঘণ্টা পরে "রেডি" জানাতে অনুমোদিত template লাগে: `WHATSAPP_TEMPLATE_READY` (body-তে {{1}} = টোকেন, {{2}} = দোকান), একইভাবে `_NEEDS_CUSTOMER`, `_CANCELLED`। এগুলো না দিলে দোকানদার "শিগগির আসছে" দেখেন।
 - **কাস্টমারের বিকাশ:** দোকানদার `/dashboard/shop/payments`-এ নিজের বিকাশ নম্বর আর/অথবা বিকাশ মার্চেন্ট (Tokenized Checkout) তথ্য দেন। টাকা সরাসরি দোকানের অ্যাকাউন্টে যায়। প্ল্যানে `online_payment` লাগে।
 - Telegram আর WhatsApp-এর ফাইল আর "রেডি" বার্তা queue-তে চলে, তাই `php artisan queue:work` চালু রাখুন।
+
+### SMS, কাউন্টার, ব্র্যান্ডিং, CV, মোবাইল অ্যাপ (ফেজ ৫)
+
+- **SMS (BulkSMSBD, খরচ প্ল্যাটফর্মের):** `.env`-এ `BULKSMSBD_API_KEY` আর `BULKSMSBD_SENDER_ID` দিন। না দিলে SMS কোথাও দেখায় না। প্রতিটা প্ল্যানের মাসিক সীমা `/admin/plans`-এ (`sms_per_month`)। দোকানদার "Telegram ও WhatsApp" পেজে SMS বন্ধ/চালু করতে পারেন আর এই মাসের ব্যবহার দেখতে পারেন।
+- **কাউন্টার:** `/dashboard/shop/counters` (বিজনেস প্ল্যান)। দুটো কাউন্টার হলে চালু হয়। প্রতিটার QR প্রিন্ট করে কাউন্টারে লাগান, আর "প্রিন্ট এজেন্ট" পেজে প্রতিটা কম্পিউটারকে তার কাউন্টার দিন।
+- **ব্র্যান্ডিং:** প্রোফাইল পেজে লোগো আর রং (বিজনেস প্ল্যান)। কাস্টমার পেজ, স্ট্যাটাস পেজ আর QR পোস্টারে দেখায়।
+- **CV বিল্ডার:** কাস্টমার `/s/{slug}/cv`, দোকান `/dashboard/cv`। বন্ধ করতে "দাম ও ডিফল্ট" পেজ।
+- **মোবাইল অ্যাপ (PWA):** ফোনের Chrome-এ ড্যাশবোর্ড খুলে সাইডবারের "অ্যাপ ইনস্টল করুন" চাপুন (আইফোনে Safari → Share → Add to Home Screen)। ইনস্টলের জন্য সাইট https-এ থাকতে হবে।
 
 ## প্রিন্ট এজেন্ট
 

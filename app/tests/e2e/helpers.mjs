@@ -148,11 +148,23 @@ export async function shopLogin(browser) {
     const page = await (
         await browser.newContext({ viewport: { width: 1400, height: 900 } })
     ).newPage();
-    await page.goto(`${BASE}/login`);
-    await page.fill('input[type=email]', 'owner@dokanprint.test');
-    await page.fill('input[type=password]', 'password');
-    await page.click('button[type=submit]');
-    await page.waitForURL('**/dashboard');
+    // Login allows 5 tries a minute; when the suites run back to back, wait it out once.
+    for (let attempt = 0; attempt < 2; attempt++) {
+        await page.goto(`${BASE}/login`);
+        await page.fill('input[type=email]', 'owner@dokanprint.test');
+        await page.fill('input[type=password]', 'password');
+        await page.click('button[type=submit]');
+        try {
+            await page.waitForURL('**/dashboard', { timeout: 15_000 });
+
+            return page;
+        } catch (e) {
+            if (attempt === 1) {
+                throw e;
+            }
+            await page.waitForTimeout(61_000);
+        }
+    }
 
     return page;
 }
