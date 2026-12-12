@@ -29,6 +29,7 @@ use App\Http\Controllers\Dashboard\OrderBoardController;
 use App\Http\Controllers\Dashboard\OrderPaymentController as DashboardOrderPaymentController;
 use App\Http\Controllers\Dashboard\PaymentSettingsController;
 use App\Http\Controllers\Dashboard\PosterController;
+use App\Http\Controllers\Dashboard\ReportController;
 use App\Http\Controllers\Dashboard\SavedPhotoController;
 use App\Http\Controllers\Dashboard\ServiceController;
 use App\Http\Controllers\Dashboard\ShopSettingsController;
@@ -129,6 +130,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('dashboard/billing/online', [BillingController::class, 'online'])->name('billing.online');
         Route::get('dashboard/billing/invoices/{invoice}', [BillingController::class, 'invoice'])->name('billing.invoice');
         Route::get('dashboard/history', [OrderBoardController::class, 'history'])->name('dashboard.history');
+        Route::get('dashboard/reports', [ReportController::class, 'index'])->name('dashboard.reports');
+        Route::get('dashboard/reports/csv', [ReportController::class, 'csv'])->name('dashboard.reports.csv');
 
         Route::prefix('dashboard/items/{item}')->name('dashboard.items.')->group(function () {
             Route::post('print', [ItemController::class, 'print'])->name('print');

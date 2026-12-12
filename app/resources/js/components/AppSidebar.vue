@@ -4,6 +4,7 @@ import {
     FileText,
     MessageCircle,
     BadgePercent,
+    ChartColumn,
     BookOpen,
     CreditCard,
     Gift,
@@ -95,6 +96,11 @@ const shopNavItems = computed<NavItem[]>(() => [
     },
     ...(shop.value?.role === 'owner'
         ? [
+              {
+                  title: t('nav.reports'),
+                  href: dashboardRoutes.reports(),
+                  icon: ChartColumn,
+              },
               {
                   title: t('nav.pricing'),
                   href: shopRoutes.pricing(),

@@ -21,6 +21,7 @@ return [
         'retry' => 'Try again',
     ],
     'nav' => [
+        'reports' => 'Reports',
         'cv' => 'CV builder',
         'counters' => 'Counters',
         'payments' => 'bKash payments',
@@ -130,6 +131,20 @@ return [
         'keys' => 'Enter save & print · Esc close · R reset',
         'no_engine' => 'Auto editing does not work in this browser — use Chrome.',
         'loading_engine' => 'Loading the photo tool…',
+    ],
+    'reports' => [
+        'title' => 'Reports',
+        'periods' => ['today' => 'Today', 'week' => 'This week', 'month' => 'This month', 'custom' => 'Pick dates'],
+        'from' => 'From', 'to' => 'To', 'show' => 'Show', 'csv' => 'Download CSV',
+        'orders' => 'Orders', 'income' => 'Income', 'paid' => 'Paid', 'credit' => 'On credit', 'unpaid' => 'Not paid yet',
+        'bw_pages' => 'B&W pages', 'color_pages' => 'Colour pages', 'photo_sheets' => 'Passport sheets',
+        'credit_due' => 'Total owed in credit book', 'credit_collected' => 'Credit collected in period',
+        'by_service' => 'Income by service', 'by_hour' => 'Busiest hours', 'peak' => 'Busiest: {hour} ({count} orders)', 'hour_orders' => '{hour}: {count} orders', 'no_data' => 'No orders in this period',
+        'service' => ['bw' => 'B&W printing', 'color' => 'Colour printing', 'photo' => 'Passport/photo', 'nid' => 'NID copy', 'service' => 'Other service'],
+        'items' => '{count} items',
+        'excludes' => 'Cancelled orders are not counted.',
+        'upgrade' => 'Custom dates, income by service, the hourly chart and CSV come with the Pro plan.',
+        'upgrade_cta' => 'See plans',
     ],
     'history' => [
         'title' => 'Past orders', 'search' => 'Token, name or phone', 'empty' => 'Nothing found',

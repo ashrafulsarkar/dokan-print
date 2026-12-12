@@ -58,7 +58,7 @@ class Plan extends Model
         return $value === null ? null : (int) $value;
     }
 
-    private function featureValue(string $key): ?string
+    public function featureValue(string $key): ?string
     {
         return $this->features->firstWhere('key', $key)?->value;
     }
