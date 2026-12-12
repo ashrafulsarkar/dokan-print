@@ -15,6 +15,7 @@ import { useSignal } from '@/composables/useSignal';
 import { localDigits } from '@/i18n';
 import dashboard from '@/routes/dashboard';
 import shopRoutes from '@/routes/shop';
+import { notify } from '@/lib/pwa';
 import type {
     BoardItem,
     BoardOrder,
@@ -122,10 +123,12 @@ watch(
                 Notification.permission === 'granted' &&
                 document.hidden
             ) {
-                new Notification(t('board.new_order_title'), {
+                void notify(t('board.new_order_title'), {
                     body: t('board.new_order_body', {
                         token: localDigits(fresh[0].token_no),
                     }),
+                    tag: 'new-order',
+                    icon: '/icons/icon-192.png',
                 });
             }
         }

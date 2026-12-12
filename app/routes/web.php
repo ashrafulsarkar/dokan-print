@@ -38,6 +38,7 @@ use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\PricingController;
+use App\Http\Controllers\PwaController;
 use App\Http\Middleware\EnsureSubscriptionActive;
 use App\Http\Middleware\ResolveCurrentShop;
 use Illuminate\Support\Facades\Route;
@@ -72,6 +73,8 @@ Route::get('shops/{district}', [DirectoryController::class, 'district'])->where(
 Route::get('shops/{district}/{upazila}', [DirectoryController::class, 'upazila'])->where(['district' => '[a-z-]+', 'upazila' => '[a-z0-9-]+'])->name('directory.upazila');
 Route::get('shop/{slug}', [DirectoryController::class, 'shop'])->name('directory.shop');
 Route::get('sitemap.xml', [DirectoryController::class, 'sitemap'])->name('sitemap');
+Route::get('manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('offline', [PwaController::class, 'offline'])->name('pwa.offline');
 Route::get('robots.txt', [DirectoryController::class, 'robots'])->name('robots');
 
 Route::get('s/{shop:slug}', [ShopPageController::class, 'show'])->name('customer.shop');

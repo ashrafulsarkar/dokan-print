@@ -21,6 +21,7 @@ import {
     Tags,
     Users,
     Wrench,
+    Download,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -30,6 +31,7 @@ import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
 import { useFeature } from '@/composables/useFeature';
+import { usePwa } from '@/lib/pwa';
 import {
     Sidebar,
     SidebarContent,
@@ -50,6 +52,7 @@ const { t } = useI18n();
 const page = usePage();
 const can = useFeature();
 const shop = computed(() => page.props.shop as CurrentShopProp | null);
+const { canInstall, showIosHint, install } = usePwa();
 
 const isAdmin = computed(
     () =>
@@ -191,6 +194,24 @@ const footerNavItems = computed<NavItem[]>(() =>
         </SidebarContent>
 
         <SidebarFooter>
+            <SidebarMenu v-if="shop && !onAdmin && canInstall">
+                <SidebarMenuItem>
+                    <SidebarMenuButton
+                        data-test="install-app"
+                        class="text-teal-700 dark:text-teal-300"
+                        @click="install()"
+                    >
+                        <Download />
+                        <span>{{ t('pwa.install') }}</span>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            </SidebarMenu>
+            <p
+                v-else-if="shop && !onAdmin && showIosHint"
+                class="px-2 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden"
+            >
+                {{ t('pwa.install_ios') }}
+            </p>
             <NavFooter :items="footerNavItems" />
             <NavUser />
         </SidebarFooter>

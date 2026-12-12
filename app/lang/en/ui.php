@@ -11,6 +11,15 @@ return [
         'offline' => 'No internet — will retry when the connection is back.',
         'language' => 'বাংলা',
     ],
+    'pwa' => [
+        'subtitle' => 'Shop',
+        'description' => 'Your shop orders, printing and accounts in one place.',
+        'install' => 'Install app',
+        'install_ios' => 'On iPhone: tap Share, then “Add to Home Screen”.',
+        'offline_title' => 'No internet',
+        'offline_body' => 'Try again when you are back online. The printer agent keeps working on its own.',
+        'retry' => 'Try again',
+    ],
     'nav' => [
         'cv' => 'CV builder',
         'counters' => 'Counters',
