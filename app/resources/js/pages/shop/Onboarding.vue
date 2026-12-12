@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import onboarding from '@/routes/onboarding';
 
+defineProps<{ districts: { slug: string; name: string }[] }>();
 const { t } = useI18n();
 const form = useForm({
     name: '',
@@ -59,7 +60,20 @@ function submit() {
         <div class="grid grid-cols-2 gap-3">
             <div class="grid gap-1.5">
                 <Label for="district">{{ t('onboarding.district') }}</Label>
-                <Input id="district" v-model="form.district" />
+                <select
+                    id="district"
+                    v-model="form.district"
+                    class="h-9 rounded-md border px-2 text-sm"
+                >
+                    <option value=""></option>
+                    <option
+                        v-for="d in districts"
+                        :key="d.slug"
+                        :value="d.slug"
+                    >
+                        {{ d.name }}
+                    </option>
+                </select>
             </div>
             <div class="grid gap-1.5">
                 <Label for="upazila">{{ t('onboarding.upazila') }}</Label>

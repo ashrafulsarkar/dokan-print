@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use App\Support\Areas;
 use Illuminate\Support\Str;
 
 /**
@@ -49,6 +50,17 @@ class Shop extends Model
     {
         static::creating(function (Shop $shop) {
             $shop->referral_code ??= strtoupper(Str::random(8));
+        });
+
+        // Directory URLs (§5.6): district by slug, upazila slug from the typed name.
+        static::saving(function (Shop $shop) {
+            if ($shop->isDirty('district')) {
+                $shop->district = Areas::normalizeDistrict($shop->district);
+            }
+
+            if ($shop->isDirty('upazila') || $shop->upazila_slug === null) {
+                $shop->upazila_slug = Areas::upazilaSlug($shop->upazila);
+            }
         });
     }
 

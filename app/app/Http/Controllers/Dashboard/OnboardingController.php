@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Actions\Shops\CreateShop;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\PricingController;
+use App\Support\Areas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -20,7 +21,9 @@ class OnboardingController extends Controller
             return redirect()->route('dashboard');
         }
 
-        return Inertia::render('shop/Onboarding');
+        return Inertia::render('shop/Onboarding', [
+            'districts' => collect(Areas::districts())->map(fn ($d, $slug) => ['slug' => $slug, 'name' => $d[app()->getLocale()] ?? $d['en']])->sortBy('name')->values(),
+        ]);
     }
 
     public function store(Request $request, CreateShop $create): RedirectResponse
@@ -30,7 +33,7 @@ class OnboardingController extends Controller
             'slug' => ['nullable', 'string', 'min:3', 'max:40', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('shops', 'slug'), Rule::notIn(CreateShop::RESERVED)],
             'phone' => ['nullable', 'string', 'max:20'],
             'address' => ['nullable', 'string', 'max:255'],
-            'district' => ['nullable', 'string', 'max:60'],
+            'district' => ['nullable', Rule::in(array_keys(Areas::districts()))],
             'upazila' => ['nullable', 'string', 'max:60'],
         ]);
 

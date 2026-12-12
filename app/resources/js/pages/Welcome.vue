@@ -2,7 +2,8 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { dashboard, login, register } from '@/routes';
+import { dashboard, login, pricing, register } from '@/routes';
+import directory from '@/routes/directory';
 
 const { t, tm, rt } = useI18n();
 const points = computed(() =>
@@ -63,6 +64,16 @@ const points = computed(() =>
                     }}
                 </Link>
             </div>
+            <p class="flex flex-wrap gap-4 text-sm">
+                <a
+                    :href="directory.index().url"
+                    class="text-teal-800 underline"
+                    >{{ t('welcome.find_shop') }}</a
+                >
+                <Link :href="pricing()" class="text-teal-800 underline">{{
+                    t('welcome.see_pricing')
+                }}</Link>
+            </p>
         </main>
     </div>
 </template>

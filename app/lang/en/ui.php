@@ -29,7 +29,7 @@ return [
             'Passport photos cropped automatically, white background.',
             'Customers see a token number and know when it is ready.',
         ],
-        'register' => 'Open your shop', 'login' => 'Log in', 'dashboard' => 'Dashboard',
+        'find_shop' => 'Looking for a print shop? Find one near you', 'see_pricing' => 'Plans & prices', 'register' => 'Open your shop', 'login' => 'Log in', 'dashboard' => 'Dashboard',
     ],
     'upload' => [
         'closed' => 'The shop is closed right now. You can still send files; they print when it opens.',
@@ -134,6 +134,7 @@ return [
         'phone' => 'Shop phone', 'address' => 'Address', 'district' => 'District', 'upazila' => 'Upazila', 'submit' => 'Open shop',
     ],
     'profile' => [
+        'map' => 'Shop location (tap the map to place the pin)', 'listed' => 'Show my shop in the public directory', 'listed_hint' => 'Customers nearby can find you on DokanPrint\'s "Find a print shop" page and send files from home.',
         'title' => 'Shop profile', 'logo' => 'Logo', 'welcome' => 'Welcome message on the customer page',
         'hours' => 'Opening hours', 'lat' => 'Latitude', 'lng' => 'Longitude', 'is_open' => 'Shop open', 'link' => 'Customer link',
     ],

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
+import MapPicker from '@/components/dashboard/MapPicker.vue';
 import InputError from '@/components/InputError.vue';
 import { useFeature } from '@/composables/useFeature';
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,10 @@ const props = defineProps<{
         opening_hours: { text?: string } | null;
         logo_url: string | null;
         upload_url: string;
+        is_listed: boolean;
+        directory_url: string | null;
     };
+    districts: { slug: string; name: string }[];
 }>();
 
 const { t } = useI18n();
@@ -41,6 +45,7 @@ const form = useForm({
     longitude: props.shop.longitude ?? '',
     opening_hours: props.shop.opening_hours?.text ?? '',
     logo: null as File | null,
+    is_listed: props.shop.is_listed,
 });
 
 function submit() {
@@ -55,14 +60,7 @@ function submit() {
     });
 }
 
-const fields = [
-    'name',
-    'slug',
-    'phone',
-    'address',
-    'district',
-    'upazila',
-] as const;
+const fields = ['name', 'slug', 'phone', 'address', 'upazila'] as const;
 </script>
 
 <template>
@@ -110,6 +108,31 @@ const fields = [
                 <InputError :message="form.errors[f]" />
             </div>
             <div class="grid gap-1.5">
+                <Label for="district">{{ t('onboarding.district') }}</Label>
+                <select
+                    id="district"
+                    v-model="form.district"
+                    class="h-9 rounded-md border px-2 text-sm"
+                >
+                    <option value=""></option>
+                    <option
+                        v-for="d in districts"
+                        :key="d.slug"
+                        :value="d.slug"
+                    >
+                        {{ d.name }}
+                    </option>
+                </select>
+                <InputError :message="form.errors.district" />
+            </div>
+            <div class="grid gap-1.5 sm:col-span-2">
+                <Label>{{ t('profile.map') }}</Label>
+                <MapPicker
+                    v-model:lat="form.latitude"
+                    v-model:lng="form.longitude"
+                />
+            </div>
+            <div class="grid gap-1.5">
                 <Label for="lat">{{ t('profile.lat') }}</Label>
                 <Input
                     id="lat"
@@ -130,6 +153,30 @@ const fields = [
                 <InputError :message="form.errors.longitude" />
             </div>
         </div>
+        <label
+            v-if="can('directory')"
+            class="flex items-start gap-2 rounded-lg border p-3 text-sm"
+        >
+            <input
+                v-model="form.is_listed"
+                type="checkbox"
+                class="mt-0.5 size-4"
+                data-test="is-listed"
+            />
+            <span>
+                <span class="font-medium">{{ t('profile.listed') }}</span>
+                <span class="block text-slate-500">{{
+                    t('profile.listed_hint')
+                }}</span>
+                <a
+                    v-if="shop.directory_url"
+                    :href="shop.directory_url"
+                    target="_blank"
+                    class="text-teal-800 underline"
+                    >{{ shop.directory_url }}</a
+                >
+            </span>
+        </label>
         <div class="grid gap-1.5">
             <Label for="hours">{{ t('profile.hours') }}</Label>
             <Input id="hours" v-model="form.opening_hours" />

@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Admin\SystemController as AdminSystemController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\ShopPageController;
+use App\Http\Controllers\Directory\DirectoryController;
 use App\Http\Controllers\Customer\UploadController;
 use App\Http\Controllers\Dashboard\BillingController;
 use App\Http\Controllers\Dashboard\CreditController;
@@ -51,6 +52,14 @@ Route::post('payments/sslcommerz/ipn', [PaymentCallbackController::class, 'sslIp
 /*
 | Customer side — no login (§5). Shops are looked up by slug.
 */
+// Public shop directory (§5.6) — plain HTML for search engines.
+Route::get('shops', [DirectoryController::class, 'index'])->name('directory.index');
+Route::get('shops/{district}', [DirectoryController::class, 'district'])->where('district', '[a-z-]+')->name('directory.district');
+Route::get('shops/{district}/{upazila}', [DirectoryController::class, 'upazila'])->where(['district' => '[a-z-]+', 'upazila' => '[a-z0-9-]+'])->name('directory.upazila');
+Route::get('shop/{slug}', [DirectoryController::class, 'shop'])->name('directory.shop');
+Route::get('sitemap.xml', [DirectoryController::class, 'sitemap'])->name('sitemap');
+Route::get('robots.txt', [DirectoryController::class, 'robots'])->name('robots');
+
 Route::get('s/{shop:slug}', [ShopPageController::class, 'show'])->name('customer.shop');
 Route::post('s/{shop:slug}/uploads', [UploadController::class, 'store'])
     ->middleware('throttle:customer-chunks')->name('customer.uploads.store');

@@ -10,6 +10,7 @@ use App\Models\PriceRule;
 use App\Models\Shop;
 use App\Services\Files\FileStore;
 use App\Support\CurrentShop;
+use App\Support\Areas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,7 +29,9 @@ class ShopSettingsController extends Controller
         $shop = $this->shop();
 
         return Inertia::render('shop/Profile', [
-            'shop' => $shop->only(['name', 'slug', 'address', 'phone', 'is_open', 'welcome_message', 'district', 'upazila', 'latitude', 'longitude', 'opening_hours']) + [
+            'districts' => collect(Areas::districts())->map(fn ($d, $slug) => ['slug' => $slug, 'name' => $d[app()->getLocale()] ?? $d['en']])->sortBy('name')->values(),
+            'shop' => $shop->only(['name', 'slug', 'address', 'phone', 'is_open', 'welcome_message', 'district', 'upazila', 'latitude', 'longitude', 'opening_hours', 'is_listed']) + [
+                'directory_url' => $shop->is_listed ? route('directory.shop', $shop->slug) : null,
                 'logo_url' => $shop->logo_path ? route('shop.logo', $shop) : null,
                 'upload_url' => $shop->uploadUrl(),
             ],
@@ -45,7 +48,8 @@ class ShopSettingsController extends Controller
             'phone' => ['nullable', 'string', 'max:20'],
             'is_open' => ['required', 'boolean'],
             'welcome_message' => ['nullable', 'string', 'max:500'],
-            'district' => ['nullable', 'string', 'max:60'],
+            'district' => ['nullable', Rule::in(array_keys(Areas::districts()))],
+            'is_listed' => ['boolean'],
             'upazila' => ['nullable', 'string', 'max:60'],
             'latitude' => ['nullable', 'numeric', 'between:20,27'],
             'longitude' => ['nullable', 'numeric', 'between:88,93'],
@@ -61,6 +65,11 @@ class ShopSettingsController extends Controller
         if ($request->hasFile('logo')) {
             app(FileStore::class)->delete($shop->logo_path);
             $data['logo_path'] = $request->file('logo')->store("shops/{$shop->id}/logo", 'local');
+        }
+
+        // Being listed in the directory is a plan feature (§10.2, all plans today).
+        if (($data['is_listed'] ?? false) && ! $shop->plan()->allows('directory')) {
+            $data['is_listed'] = false;
         }
 
         unset($data['logo']);
