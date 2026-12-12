@@ -215,6 +215,9 @@ export type BillingSummaryProp = {
         | null;
 };
 
+/** How long one payment buys (BillingCycle enum). */
+export type BillingCycle = 'monthly' | 'six_months' | 'yearly';
+
 /** A plan as PlanPresenter shows it. Prices in paisa; *_display strings already carry ৳. */
 export type PlanCard = {
     id: number;
@@ -230,6 +233,10 @@ export type PlanCard = {
     yearly_display: string;
     yearly_per_month_display: string;
     savings_percent: number;
+    six_months: number;
+    six_months_display: string;
+    six_months_per_month_display: string;
+    six_months_savings_percent: number;
     limits: Record<string, number | null>;
     features: Record<string, boolean | string | null>;
 };

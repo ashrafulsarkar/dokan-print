@@ -6,7 +6,7 @@ import StatusPill from '@/components/admin/StatusPill.vue';
 import { localDigits } from '@/i18n';
 import { formatDate } from '@/lib/dates';
 import admin from '@/routes/admin';
-import type { AdminShopRow, AuditEntry } from '@/types/dokan';
+import type { AdminShopRow, AuditEntry, BillingCycle } from '@/types/dokan';
 
 /** One shop (§11.4): plan change, extend, suspend, log in as the owner. */
 const props = defineProps<{
@@ -15,7 +15,7 @@ const props = defineProps<{
         district: string | null;
         referral_code: string;
         upload_url: string;
-        cycle: 'monthly' | 'yearly' | null;
+        cycle: BillingCycle | null;
         members: { name: string; email: string; role: string }[];
         devices: {
             name: string;
@@ -137,6 +137,9 @@ function suspend(on: boolean) {
                     >
                         <option value="monthly">
                             {{ t('plans.monthly') }}
+                        </option>
+                        <option value="six_months">
+                            {{ t('plans.six_months') }}
                         </option>
                         <option value="yearly">{{ t('plans.yearly') }}</option>
                     </select>

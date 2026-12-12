@@ -2,6 +2,7 @@
 
 namespace App\Support\Presenters;
 
+use App\Enums\BillingCycle;
 use App\Models\Plan;
 use App\Services\Billing\Entitlements;
 use App\Services\Billing\PlanPricing;
@@ -29,6 +30,10 @@ final class PlanPresenter
             'yearly_display' => Money::format($yearly, $locale, false),
             'yearly_per_month_display' => Money::format($pricing->effectiveMonthlyOnYearly($plan), $locale, false),
             'savings_percent' => $pricing->savingsPercent($plan),
+            'six_months' => $pricing->sixMonthPrice($plan),
+            'six_months_display' => Money::format($pricing->sixMonthPrice($plan), $locale, false),
+            'six_months_per_month_display' => Money::format($pricing->effectiveMonthly($plan, BillingCycle::SixMonths), $locale, false),
+            'six_months_savings_percent' => $pricing->savingsPercent($plan, BillingCycle::SixMonths),
             'limits' => collect(Entitlements::LIMITS)->mapWithKeys(fn ($k) => [$k => $plan->limit($k)])->all(),
             'features' => collect(Entitlements::FEATURES)->mapWithKeys(fn ($k) => [$k => $plan->allows($k)])->all()
                 + ['reports' => $plan->features->firstWhere('key', 'reports')?->value],

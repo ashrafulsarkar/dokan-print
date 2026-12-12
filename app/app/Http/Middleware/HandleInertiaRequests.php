@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Setting;
 use App\Services\Billing\BillingSummary;
+use App\Support\Channels;
 use App\Support\CurrentShop;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -69,6 +70,8 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'pairing' => fn () => $request->session()->get('pairing'),
             ],
+            // Telegram, WhatsApp and SMS: shown only while their key or token is set.
+            'channels' => fn () => Channels::enabled(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

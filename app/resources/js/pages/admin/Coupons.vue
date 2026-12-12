@@ -172,7 +172,7 @@ function planName(id: number) {
             <fieldset>
                 <legend>{{ t('admin.coupons.cycles') }}</legend>
                 <label
-                    v-for="c in ['monthly', 'yearly']"
+                    v-for="c in ['monthly', 'six_months', 'yearly']"
                     :key="c"
                     class="mr-3 inline-flex items-center gap-1"
                 >

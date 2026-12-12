@@ -7,7 +7,7 @@ import PlanFeatureList from '@/components/billing/PlanFeatureList.vue';
 import { localDigits } from '@/i18n';
 import { formatDate } from '@/lib/dates';
 import billingRoutes from '@/routes/billing';
-import type { BillingSummaryProp, PlanCard } from '@/types/dokan';
+import type { BillingCycle, BillingSummaryProp, PlanCard } from '@/types/dokan';
 
 /**
  * Owner billing page (§8.9): plan and end date, orders this month against the limit, change
@@ -18,7 +18,7 @@ type PaymentRow = {
     id: number;
     date: string;
     plan: string | null;
-    cycle: 'monthly' | 'yearly' | null;
+    cycle: BillingCycle | null;
     amount_display: string;
     gateway: string;
     status: string;
@@ -31,7 +31,7 @@ const props = defineProps<{
     canManage: boolean;
     summary: BillingSummaryProp;
     currentPlanId: number | null;
-    currentCycle: 'monthly' | 'yearly';
+    currentCycle: BillingCycle;
     plans: PlanCard[];
     payments: PaymentRow[];
     manual: { bkash: string | null; nagad: string | null };
@@ -50,7 +50,7 @@ const props = defineProps<{
 }>();
 const { t } = useI18n();
 
-const cycle = ref<'monthly' | 'yearly'>(props.currentCycle);
+const cycle = ref<BillingCycle>(props.currentCycle);
 const planId = ref<number | null>(props.currentPlanId);
 const coupon = ref('');
 const quote = ref<{
@@ -63,9 +63,18 @@ const quoteError = ref<string | null>(null);
 const copied = ref(false);
 
 const selected = computed(() => props.plans.find((p) => p.id === planId.value));
-const savings = computed(() =>
-    Math.max(0, ...props.plans.map((p) => p.savings_percent)),
-);
+const savings = computed(() => ({
+    six_months: Math.max(
+        0,
+        ...props.plans.map((p) => p.six_months_savings_percent),
+    ),
+    yearly: Math.max(0, ...props.plans.map((p) => p.savings_percent)),
+}));
+const priceKey = {
+    monthly: ['monthly_display', 'plans.per_month'],
+    six_months: ['six_months_display', 'plans.per_six_months'],
+    yearly: ['yearly_display', 'plans.per_year'],
+} as const;
 const usage = computed(() => props.summary.usage);
 const manualGateways = computed(() =>
     (['bkash', 'nagad'] as const).filter((g) => props.manual[g]),
@@ -309,16 +318,10 @@ const statusClass: Record<string, string> = {
                     </div>
                     <div>
                         <span class="text-2xl font-bold">{{
-                            cycle === 'monthly'
-                                ? plan.monthly_display
-                                : plan.yearly_display
+                            plan[priceKey[cycle][0]]
                         }}</span>
                         <span class="text-sm text-slate-500">{{
-                            t(
-                                cycle === 'monthly'
-                                    ? 'plans.per_month'
-                                    : 'plans.per_year',
-                            )
+                            t(priceKey[cycle][1])
                         }}</span>
                     </div>
                     <PlanFeatureList :plan="plan" />

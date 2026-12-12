@@ -39,7 +39,7 @@ class CheckoutService
             abort_unless($plan->is_active && $current?->plan_id === $plan->id, 422, __('billing.plan_unavailable'));
         }
 
-        $subtotal = $cycle === BillingCycle::Yearly ? $this->pricing->yearlyPrice($plan) : (int) $plan->monthly_price;
+        $subtotal = $this->pricing->priceFor($plan, $cycle);
         $coupon = $couponCode !== null && trim($couponCode) !== '' ? $this->coupon($shop, $plan, $cycle, $couponCode) : null;
 
         return new Quote($plan, $cycle, $subtotal, $coupon?->discountOn($subtotal) ?? 0, $coupon);

@@ -2,6 +2,7 @@
 
 namespace App\Services\Billing;
 
+use App\Enums\BillingCycle;
 use App\Enums\PriceRounding;
 use App\Models\Plan;
 use App\Models\Setting;
@@ -23,22 +24,43 @@ class PlanPricing
         return $this->round($raw);
     }
 
-    /** "মাসে ৳৪৭৯" on the pricing page — yearly price spread over 12 months, whole taka. */
-    public function effectiveMonthlyOnYearly(Plan $plan): int
+    /** Six months paid at once, with the six-month discount (admin setting, default 10%). */
+    public function sixMonthPrice(Plan $plan): int
     {
-        return (int) (floor($this->yearlyPrice($plan) / 12 / 100) * 100);
+        return $this->round($plan->monthly_price * 6 * (1 - (float) Setting::get('default_six_month_discount_percent') / 100));
     }
 
-    /** Real saving versus 12 monthly payments, even when the yearly price is overridden. */
-    public function savingsPercent(Plan $plan): int
+    /** What one payment for the cycle costs. */
+    public function priceFor(Plan $plan, BillingCycle $cycle): int
     {
-        $fullYear = $plan->monthly_price * 12;
+        return match ($cycle) {
+            BillingCycle::Monthly => (int) $plan->monthly_price,
+            BillingCycle::SixMonths => $this->sixMonthPrice($plan),
+            BillingCycle::Yearly => $this->yearlyPrice($plan),
+        };
+    }
 
-        if ($fullYear <= 0) {
+    /** "মাসে ৳৪৭৯" on the pricing page: the cycle's price spread over its months, whole taka. */
+    public function effectiveMonthly(Plan $plan, BillingCycle $cycle): int
+    {
+        return (int) (floor($this->priceFor($plan, $cycle) / $cycle->months() / 100) * 100);
+    }
+
+    public function effectiveMonthlyOnYearly(Plan $plan): int
+    {
+        return $this->effectiveMonthly($plan, BillingCycle::Yearly);
+    }
+
+    /** Real saving versus paying monthly, even when the yearly price is overridden. */
+    public function savingsPercent(Plan $plan, BillingCycle $cycle = BillingCycle::Yearly): int
+    {
+        $full = $plan->monthly_price * $cycle->months();
+
+        if ($full <= 0) {
             return 0;
         }
 
-        return (int) round((1 - $this->yearlyPrice($plan) / $fullYear) * 100);
+        return (int) round((1 - $this->priceFor($plan, $cycle) / $full) * 100);
     }
 
     public function discountPercent(Plan $plan): float

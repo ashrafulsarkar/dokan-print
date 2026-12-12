@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Check, X } from '@lucide/vue';
+import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { localDigits } from '@/i18n';
@@ -8,6 +9,11 @@ import type { PlanCard } from '@/types/dokan';
 /** Limits then features of a plan, as on the pricing page (§10.1). */
 const props = defineProps<{ plan: PlanCard }>();
 const { t } = useI18n();
+const page = usePage();
+// SMS appears only once the platform's SMS gateway is switched on.
+const smsOn = computed(
+    () => (page.props.channels as { sms?: boolean } | undefined)?.sms === true,
+);
 
 const limitKeys = [
     'orders_per_month',
@@ -34,6 +40,7 @@ const featureKeys = [
 const limits = computed(() =>
     limitKeys
         .filter((k) => props.plan.limits[k] !== null)
+        .filter((k) => k !== 'sms_per_month' || smsOn.value)
         .map((k) => {
             const n = props.plan.limits[k] as number;
 

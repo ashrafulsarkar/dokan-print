@@ -44,7 +44,9 @@ class ShopSettingsController extends Controller
         $shop = $this->shop();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'slug' => ['required', 'string', 'min:3', 'max:40', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('shops', 'slug')->ignore($shop->id), Rule::notIn(CreateShop::RESERVED)],
+            'slug' => ['required', 'string', 'min:3', 'max:40', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::notIn(CreateShop::RESERVED),
+                // Also another shop's old link: its printed QR codes must keep reaching that shop.
+                fn ($attr, $value, $fail) => Shop::slugTaken((string) $value, $shop->id) ? $fail(__('validation.unique', ['attribute' => __('validation.attributes.slug')])) : null],
             'address' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:20'],
             'is_open' => ['required', 'boolean'],

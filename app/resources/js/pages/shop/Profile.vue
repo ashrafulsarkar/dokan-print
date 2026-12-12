@@ -137,6 +137,9 @@ const fields = ['name', 'slug', 'phone', 'address', 'upazila'] as const;
             <div v-for="f in fields" :key="f" class="grid gap-1.5">
                 <Label :for="f">{{ t('onboarding.' + f) }}</Label>
                 <Input :id="f" v-model="form[f]" />
+                <p v-if="f === 'slug'" class="text-xs text-slate-500">
+                    {{ t('profile.slug_hint') }}
+                </p>
                 <InputError :message="form.errors[f]" />
             </div>
             <div class="grid gap-1.5">

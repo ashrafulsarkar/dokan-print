@@ -72,7 +72,7 @@ class CreateShop
         $base = Str::limit($base, 40, '');
         $slug = $base;
 
-        while (Shop::query()->where('slug', $slug)->exists() || in_array($slug, self::RESERVED, true)) {
+        while (Shop::slugTaken($slug) || in_array($slug, self::RESERVED, true)) {
             $slug = $base.'-'.Str::lower(Str::random(4));
         }
 

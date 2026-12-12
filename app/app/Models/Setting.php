@@ -16,6 +16,7 @@ class Setting extends Model
 {
     public const DEFAULTS = [
         'default_yearly_discount_percent' => 20,
+        'default_six_month_discount_percent' => 10,
         'price_rounding' => 'nearest_10',
         'grace_days' => 3,
         'trial_days' => 14,

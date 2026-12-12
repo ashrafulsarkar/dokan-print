@@ -188,6 +188,7 @@ test('used coupons are deactivated, not deleted', function () {
 test('system settings save and are audited', function () {
     $this->actingAs($this->admin)->put(route('admin.settings.update'), [
         'default_yearly_discount_percent' => 20,
+        'default_six_month_discount_percent' => 10,
         'price_rounding' => 'nearest_10',
         'trial_days' => 14,
         'currency' => 'BDT',

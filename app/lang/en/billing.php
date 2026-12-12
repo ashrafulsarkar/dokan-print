@@ -19,7 +19,7 @@ return [
     'online_unavailable' => 'Online payment is not available right now.',
     'online_failed' => 'Could not open the payment page. Please try again shortly.',
     'online_not_paid' => 'The payment was not completed. If money was taken, please tell us.',
-    'cycles' => ['monthly' => 'Monthly', 'yearly' => 'Yearly'],
+    'cycles' => ['monthly' => 'Monthly', 'six_months' => '6 months', 'yearly' => 'Yearly'],
     'gateways' => [
         'manual_bkash' => 'bKash (manual)',
         'manual_nagad' => 'Nagad (manual)',

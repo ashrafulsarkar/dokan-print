@@ -53,6 +53,11 @@ const page = usePage();
 const can = useFeature();
 const shop = computed(() => page.props.shop as CurrentShopProp | null);
 const { canInstall, showIosHint, install } = usePwa();
+const channelsOn = computed(() =>
+    Object.values(
+        (page.props.channels as Record<string, boolean> | undefined) ?? {},
+    ).some(Boolean),
+);
 
 const isAdmin = computed(
     () =>
@@ -130,11 +135,16 @@ const shopNavItems = computed<NavItem[]>(() => [
                   href: shopRoutes.payments(),
                   icon: Wallet,
               },
-              {
-                  title: t('nav.channels'),
-                  href: shopRoutes.channels(),
-                  icon: MessageCircle,
-              },
+              // Only once Telegram, WhatsApp or SMS is switched on.
+              ...(channelsOn.value
+                  ? [
+                        {
+                            title: t('nav.channels'),
+                            href: shopRoutes.channels(),
+                            icon: MessageCircle,
+                        },
+                    ]
+                  : []),
           ]
         : []),
     { title: t('nav.cv'), href: dashboardRoutes.cv(), icon: FileText },

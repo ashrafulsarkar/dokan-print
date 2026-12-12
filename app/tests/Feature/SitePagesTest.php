@@ -127,3 +127,60 @@ test('the privacy page names the business only when the admin set one', function
     $this->withSession(['locale' => 'en'])->get(route('site.privacy'))
         ->assertInertia(fn ($p) => $p->where('content.lead', fn ($l) => str_contains($l, 'operated by Example Ltd')));
 });
+
+/*
+| Telegram, WhatsApp and SMS stay out of sight until their key or token is set,
+| so the owner can switch them on one at a time later.
+*/
+
+function sitePageProps($test, string $url, string $locale = 'en'): array
+{
+    return $test->withSession(['locale' => $locale])->get($url)->assertOk()->viewData('page')['props'];
+}
+
+test('with every channel off, the pages never mention Telegram, WhatsApp or SMS', function (string $locale) {
+    config(['services.telegram.bot_token' => null, 'services.whatsapp.app_id' => null, 'services.bulksmsbd.api_key' => null]);
+
+    foreach (['home', 'features', 'faq'] as $page) {
+        $props = sitePageProps($this, $page === 'home' ? route('home') : route("site.{$page}"), $locale);
+        expect(json_encode($props['content'], JSON_UNESCAPED_UNICODE))->not->toMatch('/Telegram|SMS|WhatsApp Business/');
+    }
+
+    $home = sitePageProps($this, route('home'), $locale);
+    expect(collect($home['content']['features'])->pluck('icon')->all())->toContain('cv')->not->toContain('chat')
+        ->and($home['content']['features'])->toHaveCount(9)
+        ->and($home['channels'])->toBe(['telegram' => false, 'whatsapp' => false, 'sms' => false]);
+
+    $features = sitePageProps($this, route('site.features'), $locale);
+    expect(collect($features['content']['sections'])->pluck('id')->all())->not->toContain('channels');
+})->with(['bn', 'en']);
+
+test('switching on only SMS names only SMS', function () {
+    config(['services.telegram.bot_token' => null, 'services.whatsapp.app_id' => null,
+        'services.bulksmsbd.api_key' => 'key', 'services.bulksmsbd.sender_id' => '8809617000000']);
+
+    $home = sitePageProps($this, route('home'));
+    $card = collect($home['content']['features'])->firstWhere('icon', 'chat');
+    expect($card['title'])->toBe('SMS')
+        ->and($card['body'])->toBe('They are notified by SMS when the print is ready.');
+
+    $section = collect(sitePageProps($this, route('site.features'))['content']['sections'])->firstWhere('id', 'channels');
+    expect($section['title'])->toBe('SMS')
+        ->and($section['body'])->toBe('Customers are told automatically when the print is ready.')
+        ->and($section['points'])->toBe(['Ready messages by SMS', 'SMS cost is included in the plan, with a monthly number per plan']);
+
+    $faq = json_encode(sitePageProps($this, route('site.faq'))['content'], JSON_UNESCAPED_UNICODE);
+    expect($faq)->toContain('beeps and vibrates. SMS can notify them too.');
+});
+
+test('switching on Telegram and SMS lists both, and Telegram as a way to send files', function () {
+    config(['services.telegram.bot_token' => 'x', 'services.telegram.bot_username' => 'dokanbot', 'services.whatsapp.app_id' => null,
+        'services.bulksmsbd.api_key' => 'key', 'services.bulksmsbd.sender_id' => '8809617000000']);
+
+    $card = collect(sitePageProps($this, route('home'))['content']['features'])->firstWhere('icon', 'chat');
+    expect($card['title'])->toBe('Telegram, SMS')
+        ->and($card['body'])->toBe('Customers can also send files on Telegram. They are notified by Telegram or SMS when the print is ready.');
+
+    $section = collect(sitePageProps($this, route('site.features'), 'bn')['content']['sections'])->firstWhere('id', 'channels');
+    expect($section['title'])->toBe('Telegram ও SMS')->and($section['points'])->toHaveCount(3);
+});

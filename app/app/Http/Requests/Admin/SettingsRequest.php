@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 class SettingsRequest extends FormRequest
 {
     public const KEYS = [
-        'default_yearly_discount_percent', 'price_rounding', 'grace_days', 'trial_days', 'currency',
+        'default_yearly_discount_percent', 'default_six_month_discount_percent', 'price_rounding', 'grace_days', 'trial_days', 'currency',
         'file_retention_hours', 'announcement', 'latest_agent_version', 'manual_bkash_number', 'manual_nagad_number',
         'referral_enabled', 'referral_reward_days_referrer', 'referral_reward_days_referred', 'referral_max_per_shop',
         'contact_phone', 'contact_whatsapp', 'contact_email', 'contact_facebook', 'contact_address', 'contact_hours', 'legal_name',
@@ -25,6 +25,7 @@ class SettingsRequest extends FormRequest
     {
         return [
             'default_yearly_discount_percent' => ['required', 'numeric', 'min:0', 'max:90'],
+            'default_six_month_discount_percent' => ['required', 'numeric', 'min:0', 'max:90'],
             'price_rounding' => ['required', Rule::enum(PriceRounding::class)],
             'grace_days' => ['required', 'integer', 'min:0', 'max:30'],
             'trial_days' => ['required', 'integer', 'min:0', 'max:90'],

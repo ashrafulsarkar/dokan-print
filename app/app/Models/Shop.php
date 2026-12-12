@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Str;
 
 /**
@@ -52,6 +53,14 @@ class Shop extends Model
     {
         static::creating(function (Shop $shop) {
             $shop->referral_code ??= strtoupper(Str::random(8));
+        });
+
+        // Printed QR codes carry the shop link: keep the old one working when it changes.
+        static::updated(function (Shop $shop) {
+            if ($shop->wasChanged('slug') && $old = $shop->getOriginal('slug')) {
+                ShopSlugRedirect::query()->updateOrCreate(['old_slug' => $old], ['shop_id' => $shop->id]);
+                ShopSlugRedirect::query()->where('old_slug', $shop->slug)->delete();
+            }
         });
 
         // Directory URLs (§5.6): district by slug, upazila slug from the typed name.
@@ -157,6 +166,45 @@ class Shop extends Model
     public function isSuspended(): bool
     {
         return $this->suspended_at !== null;
+    }
+
+    /** The shop for a link, current or old (old links are kept for printed QR codes). */
+    public static function findBySlug(string $slug): ?self
+    {
+        return static::query()->where('slug', $slug)->first()
+            ?? ShopSlugRedirect::query()->where('old_slug', $slug)->first()?->shop;
+    }
+
+    /** A link is free only if no shop uses it now or used it before. */
+    public static function slugTaken(string $slug, ?int $exceptShopId = null): bool
+    {
+        return static::query()->where('slug', $slug)->when($exceptShopId, fn ($q) => $q->whereKeyNot($exceptShopId))->exists()
+            || ShopSlugRedirect::query()->where('old_slug', $slug)->when($exceptShopId, fn ($q) => $q->where('shop_id', '!=', $exceptShopId))->exists();
+    }
+
+    /**
+     * `s/{shop:slug}` and friends: an old link answers a GET with a permanent redirect
+     * to the same page under the current link, so a QR printed before still works.
+     */
+    public function resolveRouteBinding($value, $field = null): ?Model
+    {
+        $shop = parent::resolveRouteBinding($value, $field);
+
+        if ($shop || ($field ?? $this->getRouteKeyName()) !== 'slug') {
+            return $shop;
+        }
+
+        $current = ShopSlugRedirect::query()->where('old_slug', $value)->first()?->shop;
+        $request = request();
+
+        if ($current && $request->isMethod('GET')) {
+            $path = preg_replace('#/'.preg_quote((string) $value, '#').'(?=/|$)#', '/'.$current->slug, '/'.ltrim($request->path(), '/'), 1);
+            $query = $request->getQueryString();
+
+            throw new HttpResponseException(redirect()->to(url($path).($query ? '?'.$query : ''), 301));
+        }
+
+        return null;
     }
 
     public function uploadUrl(): string
