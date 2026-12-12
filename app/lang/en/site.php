@@ -31,6 +31,17 @@ return [
         'rights' => 'All rights reserved.',
     ],
 
+    // Telegram, WhatsApp and SMS are mentioned only when switched on (key/token in .env).
+    'channels' => [
+        'and' => ' and ',
+        'or' => ' or ',
+        'notify' => ' :list can notify them too.',
+        'inbound' => 'Customers can also send files on :list.',
+        'ready' => 'They are notified by :list when the print is ready.',
+        // Shown on the home page in place of the channels card while none is on.
+        'fallback' => ['icon' => 'cv', 'title' => 'CV builder', 'body' => 'Customers fill in a form on their phone and send a ready CV; you just print it. In Bangla or English.'],
+    ],
+
     'cta' => [
         'title' => 'Start in your shop today',
         'body' => ':days-day free trial. No card or advance payment. Set up in 10 minutes.',
@@ -76,7 +87,7 @@ return [
             ['icon' => 'printer', 'title' => 'Print agent', 'body' => 'A small app on the shop\'s Windows computer. Press print on the dashboard and it prints on the right printer.'],
             ['icon' => 'card', 'title' => 'NID and card copies', 'body' => 'Both sides of an NID straightened onto one page. Tools to merge PDFs and pick pages too.'],
             ['icon' => 'ledger', 'title' => 'Credit book', 'body' => 'Keep regular customers\' dues, take payments, and give a monthly PDF statement.'],
-            ['icon' => 'chat', 'title' => 'Telegram, WhatsApp, SMS', 'body' => 'Customers can also send files on Telegram or WhatsApp, and get a message when the print is ready.'],
+            ['icon' => 'chat', 'title' => ':channels_title', 'body' => ':channels_body'],
             ['icon' => 'money', 'title' => 'bKash payments', 'body' => 'Customers can pay by bKash if they like; the money goes straight to your account.'],
             ['icon' => 'map', 'title' => 'Shop directory', 'body' => 'People nearby find your shop online, send files from home and pick up the prints.'],
             ['icon' => 'phone', 'title' => 'Mobile app', 'body' => 'Install the dashboard on your phone like an app and get notified of new orders.'],
@@ -108,7 +119,7 @@ return [
 
     'features' => [
         'title' => 'Features and how it works',
-        'description' => 'All DokanPrint features: automatic passport photos, document printing, print agent, NID copies, credit book, Telegram/WhatsApp/SMS, bKash, multiple counters, CV builder and mobile app.',
+        'description' => 'All DokanPrint features: automatic passport photos, document printing, print agent, NID copies, credit book, :channels_inlinebKash, multiple counters, CV builder and mobile app.',
         'lead' => 'How the whole job works, from a customer sending a file to printing and getting paid, and what your shop gets.',
         'toc' => 'On this page',
         'how_title' => 'How it works',
@@ -119,7 +130,7 @@ return [
             'Picks "Photo" or "Document" and adds files. Several at once is fine.',
             'Optionally adds the size, number of copies, colour and a note.',
             'Presses "Send" and sees a big token number, plus an estimated price when it is known.',
-            'Follows the job live on the status page. When it is ready the phone beeps and vibrates, and Telegram/WhatsApp/SMS can notify them.',
+            'Follows the job live on the status page. When it is ready the phone beeps and vibrates.:notify',
             'Says the token at the counter, picks up the prints, and pays in cash or by bKash.',
         ],
         'shop_steps' => [
@@ -184,11 +195,12 @@ return [
                 'Invite staff by email; billing and settings stay with the owner',
                 'Print agents on several computers (depending on the plan)',
             ]],
-            ['id' => 'channels', 'title' => 'Telegram, WhatsApp and SMS', 'body' => 'Customers who don\'t scan the QR code can still send files, and they are told when the print is ready.', 'points' => [
-                'Send files to the Telegram bot through your shop\'s link',
-                'Files sent to the shop\'s own WhatsApp Business number become orders (subject to Meta approval)',
-                'Ready messages by Telegram, WhatsApp or SMS',
-                'SMS cost is included in the plan, with a monthly number per plan',
+            // Built from the channels that are switched on (see Support\Channels).
+            ['id' => 'channels', 'title' => ':channels_and', 'body' => 'Customers who don\'t scan the QR code can still send files, and they are told when the print is ready.', 'body_ready' => 'Customers are told automatically when the print is ready.', 'points' => [
+                'telegram' => 'Send files to the Telegram bot through your shop\'s link',
+                'whatsapp' => 'Files sent to the shop\'s own WhatsApp Business number become orders (subject to Meta approval)',
+                'ready' => 'Ready messages by :channels_or',
+                'sms' => 'SMS cost is included in the plan, with a monthly number per plan',
             ]],
             ['id' => 'payments', 'title' => 'Customer bKash payments', 'body' => 'Customers can pay by bKash from the status page if they like. Cash always works.', 'points' => [
                 'Money goes straight to your bKash; :app never holds it',
@@ -258,7 +270,7 @@ return [
             ]],
             ['title' => 'Customers', 'items' => [
                 ['q' => 'Do customers need an app or an account?', 'a' => 'No. Scanning the QR code opens the shop\'s page. Name and mobile number are optional too (a shop can make the mobile number required).'],
-                ['q' => 'How do customers know the print is ready?', 'a' => 'After sending, a status page opens and updates live. When it is ready the phone beeps and vibrates. Telegram, WhatsApp or SMS can notify them too.'],
+                ['q' => 'How do customers know the print is ready?', 'a' => 'After sending, a status page opens and updates live. When it is ready the phone beeps and vibrates.:notify'],
                 ['q' => 'Can they send files from home?', 'a' => 'Yes. If the shop is in the directory, customers can find it online and send from the shop\'s page, then come in and give their token.'],
             ]],
             ['title' => 'Pricing and payment', 'items' => [

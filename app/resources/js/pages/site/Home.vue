@@ -13,6 +13,7 @@ import {
     MessageCircle,
     Printer,
     QrCode,
+    ScrollText,
     Smartphone,
     Sparkles,
     Upload,
@@ -56,6 +57,7 @@ const featureIcons = {
     money: Wallet,
     map: MapPin,
     phone: Smartphone,
+    cv: ScrollText,
 };
 const problemIcons = [Users, Usb, Crop];
 const stepIcons = [QrCode, Upload, WandSparkles, Printer];

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Site;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Models\Setting;
+use App\Support\Channels;
 use App\Support\Money;
 use App\Support\SiteInfo;
 use Inertia\Inertia;
@@ -63,6 +64,10 @@ class SiteController extends Controller
         $r = self::replacements();
         $content = $page === 'pricing' ? ['faq' => __('site.faq.groups', $r)[self::PRICING_FAQ]] : __("site.{$page}", $r);
 
+        if (in_array($page, ['home', 'features'], true)) {
+            $content = self::withChannels($page, $content);
+        }
+
         // Without a business name in the settings, "DokanPrint (operated by DokanPrint)" reads oddly.
         if (is_array($content) && array_key_exists('lead_plain', $content)) {
             if (! Setting::get('legal_name')) {
@@ -92,12 +97,60 @@ class SiteController extends Controller
 
     private static function replacements(): array
     {
+        $all = Channels::names();
+        $inbound = Channels::names(['telegram', 'whatsapp']);
+
         return [
             'app' => config('app.name'),
             'legal' => SiteInfo::legalName(),
             'retention' => SiteInfo::digits(SiteInfo::retentionHours()),
             'days' => SiteInfo::digits(SiteInfo::trialDays()),
+            // Only the channels that are switched on are named anywhere.
+            'channels_title' => implode(', ', $all),
+            'channels_body' => trim(($inbound ? __('site.channels.inbound', ['list' => Channels::list($inbound, 'or')]).' ' : '')
+                .($all ? __('site.channels.ready', ['list' => Channels::list($all, 'or')]) : '')),
+            'channels_inline' => $all ? implode('/', $all).', ' : '',
+            'channels_and' => Channels::list($all, 'and'),
+            'channels_or' => Channels::list($all, 'or'),
+            'notify' => $all ? __('site.channels.notify', ['list' => Channels::list($all, 'or')]) : '',
         ];
+    }
+
+    /** Drop or trim the Telegram/WhatsApp/SMS parts of a page while those channels are off. */
+    private static function withChannels(string $page, array $content): array
+    {
+        $on = Channels::enabled();
+
+        if ($page === 'home' && ! in_array(true, $on, true)) {
+            $content['features'] = array_map(
+                fn ($f) => $f['icon'] === 'chat' ? __('site.channels.fallback') : $f,
+                $content['features'],
+            );
+        }
+
+        if ($page === 'features') {
+            $content['sections'] = array_values(array_filter(array_map(function ($section) use ($on) {
+                if ($section['id'] !== 'channels') {
+                    return $section;
+                }
+                if (! in_array(true, $on, true)) {
+                    return null;
+                }
+                if (! $on['telegram'] && ! $on['whatsapp']) {
+                    $section['body'] = $section['body_ready'];
+                }
+                unset($section['body_ready']);
+                $section['points'] = array_values(array_filter(
+                    $section['points'],
+                    fn ($key) => $key === 'ready' || $on[$key],
+                    ARRAY_FILTER_USE_KEY,
+                ));
+
+                return $section;
+            }, $content['sections'])));
+        }
+
+        return $content;
     }
 
     private static function count(?int $value, string $key, string $unlimited): ?string
