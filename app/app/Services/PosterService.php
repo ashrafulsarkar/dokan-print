@@ -66,7 +66,7 @@ class PosterService
             .($brand['powered_by'] ? '<div style="font-size:'.$px(9).'pt;color:#aaa;margin-top:'.$px(2).'mm">'.e(__('poster.powered_by', ['app' => config('app.name')])).'</div>' : '').'
         </div>';
 
-        $mpdf->WriteHTML($html);
+        $mpdf->WriteHTML(self::clearDigits($html));
 
         return $mpdf->Output('', 'S');
     }
@@ -92,10 +92,30 @@ class PosterService
                     'B' => 'HindSiliguri-SemiBold.ttf',
                     'useOTL' => 0xFF,
                 ],
+                // Digits only (see clearDigits): Hind Siliguri's ১ and ২ are hard to read.
+                // Anek Bangla's lookups are beyond mPDF, but digits need no shaping.
+                'anekdigits' => [
+                    'R' => 'AnekBangla-Regular.ttf',
+                    'B' => 'AnekBangla-SemiBold.ttf',
+                    'useOTL' => 0,
+                ],
             ],
             'default_font' => 'hindsiliguri',
             'margin_top' => 15,
             'margin_bottom' => 15,
         ]);
+    }
+
+    /**
+     * Wraps every run of Bangla digits (with , or . between them) in the Anek Bangla digit
+     * font, the same digits the web app shows. Tags and <style> blocks are left alone.
+     */
+    public static function clearDigits(string $html): string
+    {
+        return preg_replace_callback(
+            '/(<style\b.*?<\/style>|<[^>]*>)|([০-৯](?:[০-৯,.]*[০-৯])?)/us',
+            fn (array $m) => $m[1] !== '' ? $m[1] : '<span style="font-family:anekdigits">'.$m[2].'</span>',
+            $html,
+        ) ?? $html;
     }
 }

@@ -77,6 +77,9 @@ const enginePreset = computed<PresetRules | null>(
 const hasPhotos = computed(() =>
     queue.items.value.some((i) => i.kind === 'photo'),
 );
+// The tiles light up for the kinds the customer has actually added.
+const tileClass = (kind: QueueKind) =>
+    queue.items.value.some((i) => i.kind === kind) ? 'border-teal-700' : '';
 const hasDocuments = computed(() =>
     queue.items.value.some((i) => i.kind !== 'photo'),
 );
@@ -274,6 +277,7 @@ onMounted(() => {
     <CustomerShell
         :title="shop.name"
         :shop-name="shop.name"
+        :shop-slug="shop.slug"
         :logo-url="shop.logo_url"
         :brand="shop.brand"
     >
@@ -385,7 +389,8 @@ onMounted(() => {
                         v-if="shop.accept_photos"
                         type="button"
                         data-test="pick-photo"
-                        class="flex flex-col items-center gap-1 rounded-xl border-2 border-teal-700 bg-white p-3 text-center active:scale-95 dark:bg-slate-900"
+                        class="flex flex-col items-center gap-1 rounded-xl border-2 bg-white p-3 text-center active:scale-95 dark:bg-slate-900"
+                        :class="tileClass('photo')"
                         @click="pick('photo')"
                     >
                         <span class="text-3xl">🧑</span>
@@ -401,6 +406,7 @@ onMounted(() => {
                         type="button"
                         data-test="pick-document"
                         class="flex flex-col items-center gap-1 rounded-xl border-2 bg-white p-3 text-center active:scale-95 dark:bg-slate-900"
+                        :class="tileClass('document')"
                         @click="pick('document')"
                     >
                         <span class="text-3xl">📄</span>
@@ -416,6 +422,7 @@ onMounted(() => {
                         type="button"
                         data-test="pick-paper"
                         class="flex flex-col items-center gap-1 rounded-xl border-2 bg-white p-3 text-center active:scale-95 dark:bg-slate-900"
+                        :class="tileClass('paper')"
                         @click="pick('paper')"
                     >
                         <span class="text-3xl">📷</span>

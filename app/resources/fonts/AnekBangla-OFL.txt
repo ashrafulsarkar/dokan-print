@@ -1,0 +1,5 @@
+Anek Bangla (AnekBangla-Regular.ttf, AnekBangla-SemiBold.ttf)
+Copyright 2022 The Anek Project Authors (https://github.com/EkType/Anek)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1,
+the same licence whose full text is in OFL.txt in this folder.

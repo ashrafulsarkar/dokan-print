@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import customer from '@/routes/customer';
 import type { ShopBrand } from '@/types/dokan';
 
 const props = defineProps<{
     title: string;
     shopName: string;
+    /** The shop's customer page (/s/{slug}): its logo and name link there. */
+    shopSlug: string;
     logoUrl?: string | null;
     brand?: ShopBrand | null;
 }>();
@@ -48,21 +51,27 @@ function switchLanguage() {
             class="sticky top-0 z-10 border-b bg-white/95 backdrop-blur dark:bg-slate-900/95"
         >
             <div class="mx-auto flex max-w-lg items-center gap-3 px-4 py-3">
-                <img
-                    v-if="brand?.logo_url ?? logoUrl"
-                    :src="(brand?.logo_url ?? logoUrl) as string"
-                    alt=""
-                    class="size-9 rounded-md object-cover"
-                />
-                <div
-                    v-else
-                    class="flex size-9 items-center justify-center rounded-md bg-teal-700 text-lg font-semibold text-white"
+                <Link
+                    :href="customer.shop(shopSlug)"
+                    class="flex min-w-0 flex-1 items-center gap-3"
+                    data-test="shop-link"
                 >
-                    {{ shopName.slice(0, 1) }}
-                </div>
-                <h1 class="min-w-0 flex-1 truncate text-lg font-semibold">
-                    {{ shopName }}
-                </h1>
+                    <img
+                        v-if="brand?.logo_url ?? logoUrl"
+                        :src="(brand?.logo_url ?? logoUrl) as string"
+                        alt=""
+                        class="size-9 rounded-md object-cover"
+                    />
+                    <div
+                        v-else
+                        class="flex size-9 items-center justify-center rounded-md bg-teal-700 text-lg font-semibold text-white"
+                    >
+                        {{ shopName.slice(0, 1) }}
+                    </div>
+                    <h1 class="min-w-0 flex-1 truncate text-lg font-semibold">
+                        {{ shopName }}
+                    </h1>
+                </Link>
                 <button
                     type="button"
                     class="rounded px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"

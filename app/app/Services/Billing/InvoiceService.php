@@ -99,7 +99,7 @@ class InvoiceService
 
         $mpdf = $this->poster->mpdf();
         $mpdf->SetTitle($invoice->number);
-        $mpdf->WriteHTML($html);
+        $mpdf->WriteHTML(PosterService::clearDigits($html));
 
         return $mpdf->Output('', 'S');
     }

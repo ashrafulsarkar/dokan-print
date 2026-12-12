@@ -183,6 +183,7 @@ async function onFiles(e: Event) {
     <CustomerShell
         :title="t('status.title', { token: order.token_no })"
         :shop-name="shop.name"
+        :shop-slug="shop.slug"
         :brand="shop.brand"
     >
         <div class="space-y-6 text-center">
