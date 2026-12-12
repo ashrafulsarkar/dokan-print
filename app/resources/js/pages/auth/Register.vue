@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import { useI18n } from 'vue-i18n';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -12,7 +13,9 @@ import { store } from '@/routes/register';
 
 defineProps<{
     passwordRules: string;
+    referralCode?: string | null;
 }>();
+const { t } = useI18n();
 
 defineOptions({
     layout: {
@@ -89,10 +92,29 @@ defineOptions({
                 <InputError :message="errors.password_confirmation" />
             </div>
 
+            <div class="grid gap-2">
+                <Label for="referral_code"
+                    >{{ t('register.referral') }}
+                    <span class="text-xs text-muted-foreground"
+                        >({{ t('common.optional') }})</span
+                    ></Label
+                >
+                <Input
+                    id="referral_code"
+                    name="referral_code"
+                    :default-value="referralCode ?? ''"
+                    :tabindex="5"
+                    class="uppercase"
+                    :placeholder="t('register.referral_placeholder')"
+                    data-test="referral-code"
+                />
+                <InputError :message="errors.referral_code" />
+            </div>
+
             <Button
                 type="submit"
                 class="mt-2 w-full"
-                tabindex="5"
+                tabindex="6"
                 :disabled="processing"
                 data-test="register-user-button"
             >
@@ -106,7 +128,7 @@ defineOptions({
             <TextLink
                 :href="login()"
                 class="underline underline-offset-4"
-                :tabindex="6"
+                :tabindex="7"
                 >Log in</TextLink
             >
         </div>

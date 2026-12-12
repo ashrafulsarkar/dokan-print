@@ -2,6 +2,7 @@
 import { Head, router } from '@inertiajs/vue3';
 import { reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useFeature } from '@/composables/useFeature';
 import { localDigits } from '@/i18n';
 import dashboard from '@/routes/dashboard';
 
@@ -15,6 +16,7 @@ interface SavedPhoto {
 }
 
 /** সংরক্ষিত ছবি (§8.11): mobile number → kept photos → "আবার প্রিন্ট". */
+const can = useFeature();
 const props = defineProps<{
     phone: string | null;
     searched: boolean;
@@ -149,7 +151,7 @@ function remove(p: SavedPhoto) {
         </div>
 
         <button
-            v-if="Object.keys(chosen).length"
+            v-if="Object.keys(chosen).length && can('saved_photos')"
             type="button"
             :disabled="busy"
             class="rounded bg-teal-700 px-5 py-2 text-white disabled:opacity-50"

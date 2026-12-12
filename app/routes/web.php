@@ -1,5 +1,13 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\CouponController as AdminCouponController;
+use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Admin\PlanController as AdminPlanController;
+use App\Http\Controllers\Admin\ReferralController as AdminReferralController;
+use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
+use App\Http\Controllers\Admin\ShopController as AdminShopController;
+use App\Http\Controllers\Admin\SystemController as AdminSystemController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\ShopPageController;
 use App\Http\Controllers\Customer\UploadController;
@@ -16,6 +24,7 @@ use App\Http\Controllers\Dashboard\SavedPhotoController;
 use App\Http\Controllers\Dashboard\ServiceController;
 use App\Http\Controllers\Dashboard\ShopSettingsController;
 use App\Http\Controllers\Dashboard\StaffController;
+use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\PricingController;
@@ -160,5 +169,51 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
     });
 });
+
+/*
+| Super admin panel (§11). Not tied to a shop: no current shop, so every shop is visible.
+*/
+Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('plans', [AdminPlanController::class, 'index'])->name('plans');
+    Route::post('plans', [AdminPlanController::class, 'store'])->name('plans.store');
+    Route::post('plans/preview', [AdminPlanController::class, 'preview'])->name('plans.preview');
+    Route::post('plans/reorder', [AdminPlanController::class, 'reorder'])->name('plans.reorder');
+    Route::put('plans/{plan}', [AdminPlanController::class, 'update'])->name('plans.update');
+    Route::post('plans/{plan}/archive', [AdminPlanController::class, 'archive'])->name('plans.archive');
+
+    Route::get('settings', [AdminSettingsController::class, 'edit'])->name('settings');
+    Route::put('settings', [AdminSettingsController::class, 'update'])->name('settings.update');
+
+    Route::get('coupons', [AdminCouponController::class, 'index'])->name('coupons');
+    Route::post('coupons', [AdminCouponController::class, 'store'])->name('coupons.store');
+    Route::put('coupons/{coupon}', [AdminCouponController::class, 'update'])->name('coupons.update');
+    Route::delete('coupons/{coupon}', [AdminCouponController::class, 'destroy'])->name('coupons.destroy');
+
+    Route::get('shops', [AdminShopController::class, 'index'])->name('shops');
+    Route::get('shops/{shop}', [AdminShopController::class, 'show'])->name('shops.show');
+    Route::post('shops/{shop}/plan', [AdminShopController::class, 'changePlan'])->name('shops.plan');
+    Route::post('shops/{shop}/extend', [AdminShopController::class, 'extend'])->name('shops.extend');
+    Route::post('shops/{shop}/suspend', [AdminShopController::class, 'suspend'])->name('shops.suspend');
+    Route::post('shops/{shop}/impersonate', [AdminShopController::class, 'impersonate'])->name('shops.impersonate');
+
+    Route::get('payments', [AdminPaymentController::class, 'index'])->name('payments');
+    Route::post('payments/{payment}/approve', [AdminPaymentController::class, 'approve'])->name('payments.approve');
+    Route::post('payments/{payment}/reject', [AdminPaymentController::class, 'reject'])->name('payments.reject');
+    Route::post('payments/{payment}/refund', [AdminPaymentController::class, 'refund'])->name('payments.refund');
+    Route::get('payments/invoices/{invoice}', [AdminPaymentController::class, 'invoice'])->name('payments.invoice');
+
+    Route::get('referrals', [AdminReferralController::class, 'index'])->name('referrals');
+    Route::post('referrals/{referral}/reject', [AdminReferralController::class, 'reject'])->name('referrals.reject');
+
+    Route::get('system', [AdminSystemController::class, 'index'])->name('system');
+    Route::put('system/presets/{preset}', [AdminSystemController::class, 'updatePreset'])->name('system.presets.update');
+    Route::post('system/jobs/{uuid}/retry', [AdminSystemController::class, 'retry'])->name('system.jobs.retry');
+    Route::delete('system/jobs/{uuid}', [AdminSystemController::class, 'forget'])->name('system.jobs.forget');
+});
+
+// Back from "login as shop owner" (the session is the owner's now, so outside `admin`).
+Route::post('impersonate/stop', [ImpersonationController::class, 'stop'])->middleware('auth')->name('impersonate.stop');
 
 require __DIR__.'/settings.php';

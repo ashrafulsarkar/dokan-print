@@ -624,7 +624,7 @@ onMounted(() => {
                         >
                     </label>
                     <label
-                        v-if="hasPhotos"
+                        v-if="hasPhotos && shop.keep_photos_allowed !== false"
                         class="flex items-center gap-2 text-sm"
                     >
                         <input

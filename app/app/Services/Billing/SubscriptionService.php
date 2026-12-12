@@ -117,17 +117,20 @@ class SubscriptionService
         });
     }
 
-    /** Free days (referral reward, admin): added after the current end, or from today. */
+    /**
+     * Free days (referral reward, admin): added after the current end, or from today.
+     * Negative days take them back again (a cancelled referral), from the current end.
+     */
     public function extend(Shop $shop, int $days): ?Subscription
     {
         $subscription = $shop->subscriptions()->latest('id')->first();
 
-        if (! $subscription || $days <= 0) {
+        if (! $subscription || $days === 0) {
             return $subscription;
         }
 
         $end = $subscription->endsAt();
-        $base = $end && $end->isFuture() ? $end : now();
+        $base = $days < 0 ? ($end ?? now()) : ($end && $end->isFuture() ? $end : now());
         $newEnd = $base->copy()->addDays($days);
         $wasExpired = $subscription->effectiveStatus() === SubscriptionStatus::Expired;
 

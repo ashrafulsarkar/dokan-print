@@ -50,7 +50,15 @@ AGENT_BIN=../agent/target/debug/dokanprint-agent node tests/e2e/agent-flow.mjs
 AGENT_BIN=../agent/target/debug/dokanprint-agent node tests/e2e/phase2-flow.mjs
                                             # ফেজ ২: PDF জোড়া, কার্ড কপি, mask brush, সার্ভিস, বাকি, রাখা ছবি
                                             # (queue worker চালু থাকতে হবে: php artisan queue:work)
+node tests/e2e/phase3-flow.mjs              # ফেজ ৩: প্রাইসিং টগল, বিকাশ TrxID → অ্যাডমিন অনুমোদন, ইনভয়েস, মালিক হিসেবে লগইন
 ```
+
+### বিলিং (ফেজ ৩)
+
+- প্রাইসিং পেজ: http://127.0.0.1:8000/pricing · দোকানের বিলিং: `/dashboard/billing` · সুপার অ্যাডমিন প্যানেল: `/admin`
+- ম্যানুয়াল বিকাশ/নগদ নম্বর আর রেফারেলের দিন সেট করুন `/admin/settings`-এ।
+- অনলাইন পেমেন্ট (SSLCommerz): `.env`-এ `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_SANDBOX=true` (লাইভে `false`)। না দিলে বিলিং পেজে শুধু ম্যানুয়াল পেমেন্ট দেখায়। IPN URL: `/payments/sslcommerz/ipn`।
+- মেয়াদ, গ্রেস আর রিমাইন্ডার ঘণ্টায় একবার scheduler-এ চলে (`billing-tick`)।
 
 ## প্রিন্ট এজেন্ট
 

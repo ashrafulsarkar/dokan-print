@@ -2,11 +2,13 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import InputError from '@/components/InputError.vue';
+import { useFeature } from '@/composables/useFeature';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import shopRoutes from '@/routes/shop';
 
+const can = useFeature();
 const props = defineProps<{
     shop: {
         name: string;
@@ -83,7 +85,10 @@ const fields = [
                 alt=""
                 class="size-16 rounded object-cover"
             />
-            <div class="grid gap-1.5">
+            <p v-if="!can('branding')" class="text-sm text-slate-500">
+                {{ t('profile.logo') }}: 🔒 {{ t('banner.locked') }}
+            </p>
+            <div v-else class="grid gap-1.5">
                 <Label for="logo">{{ t('profile.logo') }}</Label>
                 <input
                     id="logo"

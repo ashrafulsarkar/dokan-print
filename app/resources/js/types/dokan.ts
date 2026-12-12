@@ -8,6 +8,8 @@ export interface CustomerShop {
     logo_url: string | null;
     is_open: boolean;
     accepting: boolean;
+    closed_reason?: string | null;
+    keep_photos_allowed?: boolean;
     welcome_message: string | null;
     accept_photos: boolean;
     accept_documents: boolean;
@@ -161,3 +163,70 @@ export interface CreditCustomerRow {
     over_limit: boolean;
     owing_since?: string | null;
 }
+
+/** Shared `billing` prop (BillingSummary::forShop). */
+export type BillingSummaryProp = {
+    status: 'trialing' | 'active' | 'grace' | 'expired';
+    plan: { slug: string; name: string };
+    is_trial: boolean;
+    ends_at: string | null;
+    grace_ends_at: string | null;
+    days_left: number;
+    usage: { orders: number; limit: number; percent: number | null };
+    features: Record<string, boolean>;
+    over: Partial<Record<'devices' | 'staff', { used: number; limit: number }>>;
+    banner:
+        | 'expired'
+        | 'grace'
+        | 'usage_full'
+        | 'trial_ending'
+        | 'renew_soon'
+        | 'usage_near'
+        | 'over_limit'
+        | null;
+};
+
+/** A plan as PlanPresenter shows it. Prices in paisa; *_display strings already carry ৳. */
+export type PlanCard = {
+    id: number;
+    slug: string;
+    name: string;
+    description: string | null;
+    is_popular: boolean;
+    is_visible: boolean;
+    trial_days: number;
+    monthly: number;
+    monthly_display: string;
+    yearly: number;
+    yearly_display: string;
+    yearly_per_month_display: string;
+    savings_percent: number;
+    limits: Record<string, number | null>;
+    features: Record<string, boolean | string | null>;
+};
+
+export type AuditEntry = {
+    id: number;
+    action: string;
+    before: Record<string, unknown> | null;
+    after: Record<string, unknown> | null;
+    created_at: string;
+    user: { id: number; name: string } | null;
+};
+
+/** A shop row in the super admin list (§11.4). */
+export type AdminShopRow = {
+    id: number;
+    name: string;
+    slug: string;
+    phone: string | null;
+    owner: { name: string; email: string } | null;
+    plan: string | null;
+    plan_id: number | null;
+    status: string;
+    ends_at: string | null;
+    orders_month: number;
+    agent_online: boolean;
+    suspended: boolean;
+    created_at: string;
+};

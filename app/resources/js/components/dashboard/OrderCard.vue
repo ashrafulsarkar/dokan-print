@@ -2,6 +2,7 @@
 import { router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useFeature } from '@/composables/useFeature';
 import { localDigits } from '@/i18n';
 import dashboard from '@/routes/dashboard';
 import type {
@@ -67,14 +68,17 @@ const isImageDoc = (i: BoardItem) =>
     i.type === 'document' && (i.mime ?? '').startsWith('image/');
 const isPdfDoc = (i: BoardItem) =>
     i.type === 'document' && !!i.urls.print && i.processing_status === 'ready';
+const can = useFeature();
 const canCardCopy = computed(
     () =>
+        can('nid_tool') &&
         pickedItems.value.length >= 1 &&
         pickedItems.value.length <= 2 &&
         pickedItems.value.every(isImageDoc),
 );
 const canTools = computed(
     () =>
+        can('nid_tool') &&
         pickedItems.value.length >= 1 &&
         pickedItems.value.every((i) => isPdfDoc(i) || isImageDoc(i)),
 );
@@ -336,7 +340,7 @@ defineExpose({ printAll, firstItem: () => props.order.items[0] });
             </button>
         </div>
         <button
-            v-else-if="paperPhotos.length >= 2"
+            v-else-if="paperPhotos.length >= 2 && can('nid_tool')"
             type="button"
             class="mt-2 w-full rounded-lg border border-dashed p-2 text-left text-xs text-slate-600"
             data-test="suggest-pdf"
@@ -779,7 +783,7 @@ defineExpose({ printAll, firstItem: () => props.order.items[0] });
             </span>
             <span class="flex-1" />
             <select
-                v-if="services?.length"
+                v-if="services?.length && can('manual_services')"
                 class="max-w-28 rounded border px-1 py-1 text-xs"
                 :aria-label="t('services.add')"
                 data-test="add-service"
@@ -801,7 +805,7 @@ defineExpose({ printAll, firstItem: () => props.order.items[0] });
                 {{ t('board.print_all') }}
             </button>
             <button
-                v-if="order.payment_status !== 'credit'"
+                v-if="order.payment_status !== 'credit' && can('credit_ledger')"
                 type="button"
                 class="rounded border px-2 py-1"
                 data-test="credit"

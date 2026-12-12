@@ -102,9 +102,20 @@ class ReferralService
         });
     }
 
+    /** Cancelled by the super admin; free days already given are taken back. */
     public function reject(Referral $referral, User $admin, string $reason): Referral
     {
         $before = ['status' => $referral->status->value];
+
+        if ($referral->status === ReferralStatus::Qualified) {
+            if ($referral->referrer) {
+                $this->subscriptions->extend($referral->referrer, -(int) $referral->reward_days_referrer);
+            }
+            if ($referral->referred) {
+                $this->subscriptions->extend($referral->referred, -(int) $referral->reward_days_referred);
+            }
+        }
+
         $referral->forceFill(['status' => ReferralStatus::Rejected, 'rejected_reason' => $reason])->save();
         $this->audit->log('referral.rejected', $referral, $before, ['status' => 'rejected', 'reason' => $reason], $admin);
 
@@ -123,6 +134,24 @@ class ReferralService
             'qualified' => $qualified->count(),
             'free_days' => (int) $qualified->sum('reward_days_referrer'),
         ];
+    }
+
+    /**
+     * Shops that refer most (§11): rewarded first, then all non-cancelled referrals.
+     *
+     * @return list<array{shop: ?string, total: int, qualified: int}>
+     */
+    public function top(int $limit = 10): array
+    {
+        return Referral::query()
+            ->select('referrer_shop_id')
+            ->selectRaw('count(*) as total')
+            ->selectRaw("sum(case when status = 'qualified' then 1 else 0 end) as qualified")
+            ->where('status', '!=', ReferralStatus::Rejected)
+            ->groupBy('referrer_shop_id')->orderByDesc('qualified')->orderByDesc('total')->limit($limit)
+            ->with('referrer:id,name')->get()
+            ->map(fn ($r) => ['shop' => $r->referrer?->name, 'total' => (int) $r->total, 'qualified' => (int) $r->qualified])
+            ->values()->all();
     }
 
     private function count(Shop $referrer): int
