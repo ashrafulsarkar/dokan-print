@@ -19,6 +19,7 @@ import {
     levellingRotation,
     significantFaces,
 } from './geometry';
+import { refineMask } from './mask';
 import type { Models } from './models';
 import { render } from './render';
 import { inkBounds, signatureCrop } from './signature';
@@ -60,7 +61,7 @@ export async function prepare(
 
     const faces = models.detectFaces(image, size.w, size.h);
     const confidence = models.segment(image);
-    const mask = confidence ? maskCanvas(confidence, size.w, size.h) : null;
+    const mask = confidence ? maskCanvas(confidence, image) : null;
 
     const main = significantFaces(faces)[0] ?? null;
     let blurScore: number | null = null;
@@ -234,19 +235,29 @@ export async function outputs(
     };
 }
 
-/** Confidence (0..1 floats) → white-on-black mask canvas, same size as the image. */
+/**
+ * Confidence (0..1 floats) → white-on-black mask canvas, same size as the image, its
+ * edges snapped to the photo's own hair and shoulder lines (mask.ts).
+ */
 export function maskCanvas(
     confidence: Float32Array,
-    w: number,
-    h: number,
+    image: AnyCanvas,
 ): AnyCanvas {
+    const w = image.width;
+    const h = image.height;
+    const pixels = ctx2d(image, { willReadFrequently: true }).getImageData(
+        0,
+        0,
+        w,
+        h,
+    ).data;
+    const alpha = refineMask(confidence, pixels, w, h);
     const canvas = createCanvas(w, h);
     const ctx = ctx2d(canvas);
     const img = ctx.createImageData(w, h);
 
     for (let i = 0; i < w * h; i++) {
-        // Slight contrast curve so hair edges are softer but the body is solid.
-        const v = Math.round(clamp((confidence[i] - 0.15) / 0.7, 0, 1) * 255);
+        const v = Math.round(alpha[i] * 255);
         img.data[i * 4] = v;
         img.data[i * 4 + 1] = v;
         img.data[i * 4 + 2] = v;

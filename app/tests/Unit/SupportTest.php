@@ -2,6 +2,7 @@
 
 use App\Enums\Paper;
 use App\Services\Photos\SheetLayout;
+use App\Services\PosterService;
 use App\Support\Money;
 use App\Support\PageRange;
 
@@ -34,4 +35,13 @@ test('passport photos fit 8 to a 4R sheet; extra copies make more sheets', funct
 
 test('stamp photos fit more per sheet than passport photos', function () {
     expect(app(SheetLayout::class)->compute(20, 25, Paper::R4, 1)['per_sheet'])->toBeGreaterThan(8);
+});
+
+test('pdf html gets the clear digit font on Bangla digit runs only', function () {
+    $html = '<style>td { width: ১০%; }</style><p title="১">৳১,২৫০.০০ · ২৪ ঘণ্টা 24</p>';
+
+    expect(PosterService::clearDigits($html))->toBe(
+        '<style>td { width: ১০%; }</style><p title="১">৳<span style="font-family:anekdigits">১,২৫০.০০</span>'
+        .' · <span style="font-family:anekdigits">২৪</span> ঘণ্টা 24</p>'
+    );
 });

@@ -74,3 +74,39 @@ test('a paid six-month cycle adds six months and carries the right price', funct
         ->and($sub->price_paid)->toBe(323000)
         ->and($sub->current_period_end->diffInMinutes($trialEnd->addMonthsNoOverflow(6), true))->toBeLessThan(5);
 });
+
+test('a plan can have its own six-month discount or a fixed six-month price', function () {
+    $this->pro->update(['six_month_discount_percent' => 20]);
+    expect($this->pricing->sixMonthPrice($this->pro->refresh()))->toBe(288000); // 599 × 6 × 0.8 = 2875.2 → 2880 (nearest 10 taka)
+
+    $this->pro->update(['six_month_price_override' => 300000]);
+    expect($this->pricing->sixMonthPrice($this->pro->refresh()))->toBe(300000);
+});
+
+test('the plan form saves and previews the six-month price', function () {
+    $admin = User::factory()->create(['is_super_admin' => true]);
+
+    $this->actingAs($admin)->postJson(route('admin.plans.preview'), ['monthly_price' => 599, 'six_month_discount_percent' => 20])
+        ->assertOk()->assertJson(['six_month_paisa' => 288000, 'six_month_savings_percent' => 20]);
+    $this->actingAs($admin)->postJson(route('admin.plans.preview'), ['monthly_price' => 599, 'six_month_price_override' => 3000])
+        ->assertOk()->assertJson(['six_month_paisa' => 300000]);
+});
+
+test('super admins land on the admin panel after signing in, others on the dashboard', function () {
+    $admin = User::factory()->create(['is_super_admin' => true]);
+
+    $this->post(route('login.store'), ['email' => $admin->email, 'password' => 'password'])
+        ->assertRedirect(route('admin.dashboard', absolute: false));
+
+    auth()->logout();
+
+    $this->post(route('login.store'), ['email' => $this->owner->email, 'password' => 'password'])
+        ->assertRedirect(route('dashboard', absolute: false));
+});
+
+test('super admins have no shop dashboard: shop pages and onboarding send them to /admin', function () {
+    $admin = User::factory()->create(['is_super_admin' => true]);
+
+    $this->actingAs($admin)->get(route('dashboard'))->assertRedirect(route('admin.dashboard'));
+    $this->actingAs($admin)->get(route('onboarding.shop'))->assertRedirect(route('admin.dashboard'));
+});

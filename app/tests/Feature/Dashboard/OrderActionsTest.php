@@ -70,3 +70,27 @@ test('files stream only through the authorised route', function () {
     auth()->logout();
     $this->get(route('dashboard.items.file', [$this->item, 'print']))->assertRedirect(route('login'));
 });
+
+test('a cancelled or delivered order can be reopened from past orders and is back on the board', function () {
+    $this->post(route('dashboard.orders.cancel', $this->order), ['reason' => 'ভুল ফাইল'])->assertRedirect();
+
+    $this->post(route('dashboard.orders.reopen', $this->order))->assertRedirect();
+    $order = $this->order->fresh();
+    expect($order->status)->toBe(OrderStatus::Review)
+        ->and($order->cancel_reason)->toBeNull()
+        ->and($order->status->boardColumn())->toBe('new');
+
+    $this->post(route('dashboard.orders.delivered', $this->order))->assertRedirect();
+    $this->post(route('dashboard.orders.reopen', $this->order))->assertRedirect();
+    expect($this->order->fresh()->status)->toBe(OrderStatus::Review)
+        ->and($this->order->fresh()->delivered_at)->toBeNull();
+});
+
+test('an order still on the board cannot be reopened, and other shops cannot reopen it', function () {
+    $this->post(route('dashboard.orders.reopen', $this->order))->assertStatus(422);
+
+    $this->order->update(['status' => OrderStatus::Cancelled]);
+    [, $stranger] = makeShop();
+    $this->actingAs($stranger)->post(route('dashboard.orders.reopen', $this->order))->assertNotFound();
+    expect($this->order->fresh()->status)->toBe(OrderStatus::Cancelled);
+});

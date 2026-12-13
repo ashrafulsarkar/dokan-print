@@ -99,7 +99,7 @@ class StatementPdf
 
         $mpdf = $this->poster->mpdf('A4');
         $mpdf->SetTitle(__('credit.statement.title').' — '.$customer->name);
-        $mpdf->WriteHTML($html);
+        $mpdf->WriteHTML(PosterService::clearDigits($html));
 
         return $mpdf->Output('', 'S');
     }

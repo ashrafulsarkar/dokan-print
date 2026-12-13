@@ -78,6 +78,36 @@ class CreditController extends Controller
         return response()->json($customers->map(fn (CreditCustomer $c) => $this->customer($c))->values());
     }
 
+    /**
+     * People who ordered before but are not in the credit book yet ("বাকিতে" dialog):
+     * name and mobile from their latest order, so one tap adds them.
+     */
+    public function orderCustomers(Request $request): JsonResponse
+    {
+        $this->authorize('work', $this->current->get());
+        $q = trim((string) $request->query('q'));
+        $phone = Phone::normalize($q);
+
+        $rows = Order::query()
+            ->whereNotNull('customer_phone')->where('customer_phone', '!=', '')
+            ->whereNotIn('customer_phone', CreditCustomer::query()->select('phone'))
+            ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
+                ->where('customer_name', 'like', "%{$q}%")
+                ->when($phone, fn ($w) => $w->orWhere('customer_phone', 'like', "%{$phone}%"))))
+            ->selectRaw('customer_phone, max(id) as last_id')
+            ->groupBy('customer_phone')
+            ->orderByDesc('last_id')
+            ->limit(5)
+            ->get();
+
+        $names = Order::query()->whereIn('id', $rows->pluck('last_id'))->pluck('customer_name', 'id');
+
+        return response()->json($rows->map(fn ($r) => [
+            'name' => $names[$r->last_id] ?? null,
+            'phone' => $r->customer_phone,
+        ])->values());
+    }
+
     public function store(CreditCustomerRequest $request): RedirectResponse
     {
         $customer = CreditCustomer::create($this->fields($request->validated()));

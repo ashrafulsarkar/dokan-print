@@ -26,6 +26,9 @@ type AdminPlan = {
     monthly_price: number;
     yearly_price_override: number | null;
     yearly_display: string;
+    six_month_discount_percent: number | null;
+    six_month_price_override: number | null;
+    six_month_display: string;
     features: Record<string, string>;
     shops: number;
 };
@@ -66,6 +69,8 @@ function blank() {
         monthly_price: 0 as number | string,
         yearly_discount_percent: '' as number | string | null,
         yearly_price_override: '' as number | string | null,
+        six_month_discount_percent: '' as number | string | null,
+        six_month_price_override: '' as number | string | null,
         trial_days: 14,
         is_popular: false,
         is_visible: true,
@@ -95,6 +100,8 @@ function edit(plan: AdminPlan | null) {
             monthly_price: plan.monthly_price,
             yearly_discount_percent: plan.yearly_discount_percent ?? '',
             yearly_price_override: plan.yearly_price_override ?? '',
+            six_month_discount_percent: plan.six_month_discount_percent ?? '',
+            six_month_price_override: plan.six_month_price_override ?? '',
             trial_days: plan.trial_days,
             is_popular: plan.is_popular,
             is_visible: plan.is_visible,
@@ -126,6 +133,14 @@ function submit() {
             d.yearly_discount_percent === '' ? null : d.yearly_discount_percent,
         yearly_price_override:
             d.yearly_price_override === '' ? null : d.yearly_price_override,
+        six_month_discount_percent:
+            d.six_month_discount_percent === ''
+                ? null
+                : d.six_month_discount_percent,
+        six_month_price_override:
+            d.six_month_price_override === ''
+                ? null
+                : d.six_month_price_override,
         features: { ...d.features, reports: d.features.reports || null },
     }));
 
@@ -136,18 +151,24 @@ function submit() {
     }
 }
 
-// Live preview of the yearly price, computed by PlanPricing on the server.
+// Live preview of the 6-month and yearly prices, computed by PlanPricing on the server.
 const preview = ref<{
     yearly: string;
     per_month: string;
     savings_percent: number;
+    six_month: string;
+    six_month_per_month: string;
+    six_month_savings_percent: number;
 } | null>(null);
+const blankToNull = (v: number | string | null) => (v === '' ? null : v);
 let timer: ReturnType<typeof setTimeout> | undefined;
 watch(
     () => [
         form.monthly_price,
         form.yearly_discount_percent,
         form.yearly_price_override,
+        form.six_month_discount_percent,
+        form.six_month_price_override,
     ],
     () => {
         clearTimeout(timer);
@@ -163,6 +184,12 @@ watch(
                         form.yearly_price_override === ''
                             ? null
                             : form.yearly_price_override,
+                    six_month_discount_percent: blankToNull(
+                        form.six_month_discount_percent,
+                    ),
+                    six_month_price_override: blankToNull(
+                        form.six_month_price_override,
+                    ),
                 });
             } catch {
                 preview.value = null;
@@ -229,6 +256,10 @@ function archive(plan: AdminPlan) {
                         <td class="p-2 whitespace-nowrap">
                             ৳{{ localDigits(plan.monthly_price)
                             }}{{ t('plans.per_month') }}
+                            <span class="block text-xs text-slate-500"
+                                >{{ plan.six_month_display
+                                }}{{ t('plans.per_six_months') }}</span
+                            >
                             <span class="block text-xs text-slate-500"
                                 >{{ plan.yearly_display
                                 }}{{ t('plans.per_year') }}</span
@@ -297,13 +328,13 @@ function archive(plan: AdminPlan) {
             data-test="plan-form"
             @submit.prevent="submit"
         >
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <label class="text-sm"
                     >{{ t('admin.plans.slug') }}
                     <input
                         v-model="form.slug"
                         required
-                        class="w-full rounded border px-2 py-1.5 font-mono"
+                        class="h-9 w-full rounded-md border px-3 font-mono text-sm"
                     />
                     <span class="text-xs text-red-700">{{
                         form.errors.slug
@@ -314,7 +345,7 @@ function archive(plan: AdminPlan) {
                     <input
                         v-model="form.name.bn"
                         required
-                        class="w-full rounded border px-2 py-1.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
                     />
                 </label>
                 <label class="text-sm"
@@ -322,21 +353,21 @@ function archive(plan: AdminPlan) {
                     <input
                         v-model="form.name.en"
                         required
-                        class="w-full rounded border px-2 py-1.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
                     />
                 </label>
                 <label class="text-sm sm:col-span-2 lg:col-span-3"
                     >{{ t('admin.plans.desc_bn') }}
                     <input
                         v-model="form.description.bn"
-                        class="w-full rounded border px-2 py-1.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
                     />
                 </label>
                 <label class="text-sm sm:col-span-2 lg:col-span-3"
                     >{{ t('admin.plans.desc_en') }}
                     <input
                         v-model="form.description.en"
-                        class="w-full rounded border px-2 py-1.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
                     />
                 </label>
                 <label class="text-sm"
@@ -347,7 +378,7 @@ function archive(plan: AdminPlan) {
                         min="0"
                         step="1"
                         required
-                        class="w-full rounded border px-2 py-1.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
                         data-test="plan-monthly"
                     />
                     <span class="text-xs text-red-700">{{
@@ -362,7 +393,7 @@ function archive(plan: AdminPlan) {
                         min="0"
                         max="90"
                         step="0.5"
-                        class="w-full rounded border px-2 py-1.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
                     />
                 </label>
                 <label class="text-sm"
@@ -371,7 +402,33 @@ function archive(plan: AdminPlan) {
                         v-model="form.yearly_price_override"
                         type="number"
                         min="0"
-                        class="w-full rounded border px-2 py-1.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
+                    />
+                </label>
+                <div class="hidden lg:block" />
+                <label class="text-sm"
+                    >{{ t('admin.plans.six_discount') }}
+                    <input
+                        v-model="form.six_month_discount_percent"
+                        type="number"
+                        min="0"
+                        max="90"
+                        step="0.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
+                        data-test="plan-six-discount"
+                    />
+                    <span class="text-xs text-red-700">{{
+                        form.errors.six_month_discount_percent
+                    }}</span>
+                </label>
+                <label class="text-sm"
+                    >{{ t('admin.plans.six_override') }}
+                    <input
+                        v-model="form.six_month_price_override"
+                        type="number"
+                        min="0"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
+                        data-test="plan-six-override"
                     />
                 </label>
             </div>
@@ -381,6 +438,14 @@ function archive(plan: AdminPlan) {
                 class="rounded bg-teal-50 p-2 text-sm text-teal-900"
                 data-test="plan-preview"
             >
+                {{
+                    t('admin.plans.six_preview', {
+                        price: preview.six_month,
+                        per_month: preview.six_month_per_month,
+                        n: localDigits(preview.six_month_savings_percent),
+                    })
+                }}
+                <br />
                 {{
                     t('admin.plans.preview', {
                         yearly: preview.yearly,
@@ -398,7 +463,7 @@ function archive(plan: AdminPlan) {
                         type="number"
                         min="0"
                         max="90"
-                        class="w-20 rounded border px-2 py-1"
+                        class="h-8 w-20 rounded-md border px-2 text-sm"
                     />
                 </label>
                 <label class="flex items-center gap-2"
@@ -419,7 +484,7 @@ function archive(plan: AdminPlan) {
                 <legend class="text-sm font-semibold">
                     {{ t('admin.plans.limits') }}
                 </legend>
-                <div class="grid gap-3 sm:grid-cols-4">
+                <div class="grid items-start gap-3 sm:grid-cols-4">
                     <label v-for="l in LIMITS" :key="l" class="text-sm">
                         {{ t(`admin.plans.limit_names.${l}`) }}
                         <input
@@ -427,7 +492,7 @@ function archive(plan: AdminPlan) {
                             type="number"
                             min="-1"
                             required
-                            class="w-full rounded border px-2 py-1.5"
+                            class="h-9 w-full rounded-md border px-3 text-sm"
                         />
                     </label>
                 </div>
@@ -450,7 +515,7 @@ function archive(plan: AdminPlan) {
                         {{ t('admin.plans.reports') }}
                         <select
                             v-model="form.features.reports"
-                            class="rounded border px-2 py-1"
+                            class="h-8 rounded-md border px-2 text-sm"
                         >
                             <option value="">
                                 {{ t('admin.plans.reports_none') }}

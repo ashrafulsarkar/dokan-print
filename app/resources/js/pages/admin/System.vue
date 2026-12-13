@@ -152,20 +152,20 @@ const numberFields = [
                     }}<input
                         v-model="editing.name.bn"
                         required
-                        class="w-full rounded border px-2 py-1"
+                        class="h-8 w-full rounded-md border px-2 text-sm"
                 /></label>
                 <label
                     >{{ t('admin.plans.name_en')
                     }}<input
                         v-model="editing.name.en"
                         required
-                        class="w-full rounded border px-2 py-1"
+                        class="h-8 w-full rounded-md border px-2 text-sm"
                 /></label>
                 <label
                     >{{ t('admin.system.output') }}
                     <select
                         v-model="editing.output"
-                        class="w-full rounded border px-2 py-1"
+                        class="h-8 w-full rounded-md border px-2 text-sm"
                     >
                         <option
                             v-for="o in ['print', 'digital', 'both']"
@@ -182,7 +182,7 @@ const numberFields = [
                         v-model.number="editing[key]"
                         type="number"
                         step="any"
-                        class="w-full rounded border px-2 py-1"
+                        class="h-8 w-full rounded-md border px-2 text-sm"
                     />
                     <span class="text-xs text-red-700">{{ errors[key] }}</span>
                 </label>

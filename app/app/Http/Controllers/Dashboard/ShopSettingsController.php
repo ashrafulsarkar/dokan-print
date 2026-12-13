@@ -31,7 +31,7 @@ class ShopSettingsController extends Controller
 
         return Inertia::render('shop/Profile', [
             'districts' => collect(Areas::districts())->map(fn ($d, $slug) => ['slug' => $slug, 'name' => $d[app()->getLocale()] ?? $d['en']])->sortBy('name')->values(),
-            'shop' => $shop->only(['name', 'slug', 'address', 'phone', 'is_open', 'welcome_message', 'district', 'upazila', 'latitude', 'longitude', 'opening_hours', 'is_listed', 'brand_color']) + [
+            'profile' => $shop->only(['name', 'slug', 'address', 'phone', 'is_open', 'welcome_message', 'district', 'upazila', 'latitude', 'longitude', 'opening_hours', 'is_listed', 'brand_color']) + [
                 'directory_url' => $shop->is_listed ? route('directory.shop', $shop->slug) : null,
                 'logo_url' => $shop->logo_path ? route('shop.logo', $shop) : null,
                 'upload_url' => $shop->uploadUrl(),

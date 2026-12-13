@@ -135,7 +135,7 @@ function statementUrl(download = false) {
 
         <form
             v-if="editing"
-            class="grid max-w-2xl gap-2 rounded-lg border p-3 text-sm sm:grid-cols-2"
+            class="grid gap-2 rounded-lg border p-3 text-sm sm:grid-cols-2"
             @submit.prevent="
                 edit.put(dashboard.credit.update(customer.id).url, {
                     preserveScroll: true,
@@ -146,28 +146,28 @@ function statementUrl(download = false) {
             <input
                 v-model="edit.name"
                 required
-                class="rounded border px-2 py-1.5"
+                class="h-9 rounded-md border px-3 text-sm"
             />
             <input
                 v-model="edit.phone"
                 required
-                class="rounded border px-2 py-1.5"
+                class="h-9 rounded-md border px-3 text-sm"
             />
             <input
                 v-model="edit.organization"
-                class="rounded border px-2 py-1.5"
+                class="h-9 rounded-md border px-3 text-sm"
                 :placeholder="t('credit.organization')"
             />
             <input
                 v-model="edit.credit_limit"
                 type="number"
                 min="0"
-                class="rounded border px-2 py-1.5"
+                class="h-9 rounded-md border px-3 text-sm"
                 :placeholder="t('credit.limit_placeholder')"
             />
             <input
                 v-model="edit.note"
-                class="rounded border px-2 py-1.5 sm:col-span-2"
+                class="h-9 rounded-md border px-3 text-sm sm:col-span-2"
                 :placeholder="t('credit.note')"
             />
             <p
@@ -211,13 +211,13 @@ function statementUrl(download = false) {
                         min="0.5"
                         step="0.5"
                         required
-                        class="w-28 rounded border px-2 py-1.5"
+                        class="h-9 w-28 rounded-md border px-3 text-sm"
                         :placeholder="t('credit.amount')"
                         data-test="payment-amount"
                     />
                     <select
                         v-model="payment.method"
-                        class="rounded border px-2"
+                        class="h-9 rounded-md border px-3 text-sm"
                     >
                         <option
                             v-for="m in ['cash', 'bkash', 'nagad']"
@@ -231,12 +231,12 @@ function statementUrl(download = false) {
                         v-model="payment.date"
                         type="date"
                         :max="today"
-                        class="rounded border px-2 py-1.5"
+                        class="h-9 rounded-md border px-3 text-sm"
                     />
                 </div>
                 <input
                     v-model="payment.note"
-                    class="w-full rounded border px-2 py-1.5"
+                    class="h-9 w-full rounded-md border px-3 text-sm"
                     :placeholder="t('credit.note')"
                 />
                 <p v-if="payment.errors.amount" class="text-xs text-red-700">
@@ -267,12 +267,12 @@ function statementUrl(download = false) {
                         v-model="adjustment.amount"
                         type="number"
                         step="0.5"
-                        class="w-28 rounded border px-2 py-1.5"
+                        class="h-9 w-28 rounded-md border px-3 text-sm"
                         :placeholder="t('credit.adjust_amount')"
                     />
                     <input
                         v-model="adjustment.note"
-                        class="min-w-0 flex-1 rounded border px-2 py-1.5"
+                        class="h-9 min-w-0 flex-1 rounded-md border px-3 text-sm"
                         :placeholder="t('credit.adjust_reason')"
                     />
                     <button
@@ -290,7 +290,7 @@ function statementUrl(download = false) {
                 <h2 class="font-semibold">{{ t('credit.statement') }}</h2>
                 <select
                     v-model="month"
-                    class="w-full rounded border px-2 py-1.5"
+                    class="h-9 w-full rounded-md border px-3 text-sm"
                 >
                     <option v-for="m in months" :key="m.value" :value="m.value">
                         {{ m.label }}

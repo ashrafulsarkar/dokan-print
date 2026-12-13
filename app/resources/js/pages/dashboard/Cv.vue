@@ -43,7 +43,7 @@ function send() {
 
 <template>
     <Head :title="t('cv.page_title')" />
-    <div class="max-w-2xl space-y-4 p-4">
+    <div class="space-y-4 p-4">
         <h1 class="text-xl font-semibold">{{ t('cv.page_title') }}</h1>
         <CvForm
             ref="form"

@@ -4,11 +4,11 @@ import {
     FileText,
     MessageCircle,
     BadgePercent,
+    ChartColumn,
     BookOpen,
     CreditCard,
     Gift,
     Settings,
-    Shield,
     ServerCog,
     Wallet,
     ExternalLink,
@@ -97,6 +97,11 @@ const shopNavItems = computed<NavItem[]>(() => [
     ...(shop.value?.role === 'owner'
         ? [
               {
+                  title: t('nav.reports'),
+                  href: dashboardRoutes.reports(),
+                  icon: ChartColumn,
+              },
+              {
                   title: t('nav.pricing'),
                   href: shopRoutes.pricing(),
                   icon: Tags,
@@ -152,28 +157,16 @@ const shopNavItems = computed<NavItem[]>(() => [
     { title: t('nav.billing'), href: billing(), icon: CreditCard },
 ]);
 
+// Super admins have no shop of their own: they only ever see the admin menu.
 const mainNavItems = computed<NavItem[]>(() =>
-    onAdmin.value
-        ? [
-              ...adminNavItems.value,
-              { title: t('admin.nav.back'), href: dashboard(), icon: Store },
-          ]
-        : [
-              ...shopNavItems.value,
-              ...(isAdmin.value
-                  ? [
-                        {
-                            title: t('nav.admin'),
-                            href: admin.dashboard(),
-                            icon: Shield,
-                        },
-                    ]
-                  : []),
-          ],
+    isAdmin.value || onAdmin.value ? adminNavItems.value : shopNavItems.value,
+);
+const homeHref = computed(() =>
+    isAdmin.value ? admin.dashboard() : dashboard(),
 );
 
 const footerNavItems = computed<NavItem[]>(() =>
-    shop.value && !onAdmin.value
+    shop.value && !onAdmin.value && !isAdmin.value
         ? [
               {
                   title: t('nav.open_page'),
@@ -191,7 +184,7 @@ const footerNavItems = computed<NavItem[]>(() =>
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
-                        <Link :href="dashboard()">
+                        <Link :href="homeHref">
                             <AppLogo />
                         </Link>
                     </SidebarMenuButton>

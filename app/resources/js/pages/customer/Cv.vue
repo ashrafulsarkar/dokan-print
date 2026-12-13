@@ -123,6 +123,7 @@ async function send() {
     <CustomerShell
         :title="t('cv.page_title')"
         :shop-name="shop.name"
+        :shop-slug="shop.slug"
         :brand="shop.brand"
     >
         <div class="space-y-5">

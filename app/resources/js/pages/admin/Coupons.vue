@@ -112,7 +112,7 @@ function planName(id: number) {
 
         <form
             v-if="open"
-            class="grid max-w-2xl gap-3 rounded-xl border p-4 text-sm sm:grid-cols-2"
+            class="grid items-start gap-3 rounded-xl border p-4 text-sm sm:grid-cols-2"
             @submit.prevent="submit"
         >
             <label
@@ -120,7 +120,7 @@ function planName(id: number) {
                 <input
                     v-model="form.code"
                     required
-                    class="w-full rounded border px-2 py-1.5 font-mono uppercase"
+                    class="h-9 w-full rounded-md border px-3 font-mono text-sm uppercase"
                     data-test="coupon-code"
                 />
                 <span class="text-xs text-red-700">{{ form.errors.code }}</span>
@@ -130,7 +130,7 @@ function planName(id: number) {
                     >{{ t('admin.coupons.type') }}
                     <select
                         v-model="form.type"
-                        class="w-full rounded border px-2 py-1.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
                     >
                         <option value="percent">
                             {{ t('admin.coupons.percent') }}
@@ -147,7 +147,7 @@ function planName(id: number) {
                         type="number"
                         min="1"
                         required
-                        class="w-full rounded border px-2 py-1.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
                     />
                     <span class="text-xs text-red-700">{{
                         form.errors.value
@@ -190,7 +190,7 @@ function planName(id: number) {
                     v-model="form.max_uses"
                     type="number"
                     min="1"
-                    class="w-full rounded border px-2 py-1.5"
+                    class="h-9 w-full rounded-md border px-3 text-sm"
                 />
             </label>
             <label
@@ -198,7 +198,7 @@ function planName(id: number) {
                 <input
                     v-model="form.expires_at"
                     type="date"
-                    class="w-full rounded border px-2 py-1.5"
+                    class="h-9 w-full rounded-md border px-3 text-sm"
                 />
             </label>
             <label class="flex items-center gap-2"

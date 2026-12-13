@@ -38,6 +38,45 @@ export function isSupported(): boolean {
     );
 }
 
+/**
+ * In development the page (APP_URL) and the Vite dev server are different origins, and a
+ * browser will not start a worker from another origin. There a same-origin blob worker
+ * imports the real one, so the dashboard and customer page process photos in dev too.
+ * The production build serves the worker from the app's own origin.
+ */
+function createWorker(): Worker {
+    try {
+        return new Worker(new URL('./worker.ts', import.meta.url), {
+            type: 'module',
+        });
+    } catch (e) {
+        if (!import.meta.env.DEV) {
+            throw e;
+        }
+
+        // A variable, so the build does not copy worker.ts as a plain asset for this branch.
+        const file = './worker.ts';
+        const src = new URL(file, import.meta.url).href;
+        const blob = new Blob([`import ${JSON.stringify(src)};`], {
+            type: 'text/javascript',
+        });
+
+        return new Worker(URL.createObjectURL(blob), { type: 'module' });
+    }
+}
+
+/** Model URLs resolved against the page, so a worker served from elsewhere (dev) loads them from the app. */
+function absolutePaths(paths: ModelPaths): ModelPaths {
+    const abs = (p: string) => new URL(p, location.href).href;
+
+    return {
+        ...paths,
+        wasmBase: abs(paths.wasmBase),
+        faceModel: abs(paths.faceModel),
+        segmenterModel: abs(paths.segmenterModel),
+    };
+}
+
 export class PhotoEngine {
     private worker: Worker | null = null;
     private seq = 0;
@@ -60,19 +99,22 @@ export class PhotoEngine {
         }
 
         try {
-            this.worker = new Worker(new URL('./worker.ts', import.meta.url), {
-                type: 'module',
-            });
+            this.worker = createWorker();
             this.worker.onmessage = (e) => this.onMessage(e.data);
             this.worker.onerror = () =>
                 this.failAll(new Error('worker crashed'));
-        } catch {
+        } catch (e) {
+            console.warn(
+                '[photo-engine] worker did not start:',
+                (e as Error).message,
+            );
+
             return (this.ready = Promise.resolve(false));
         }
 
         this.ready = this.call(
             'init',
-            { paths: this.paths },
+            { paths: absolutePaths(this.paths) },
             INIT_TIMEOUT_MS,
         ).then(
             () => true,

@@ -40,7 +40,7 @@ function removeMember(id: number, name: string) {
 
 <template>
     <Head :title="t('staff.title')" />
-    <div class="max-w-2xl space-y-4 p-4">
+    <div class="space-y-4 p-4">
         <h1 class="text-xl font-semibold">{{ t('staff.title') }}</h1>
         <p class="text-sm text-slate-600">{{ t('staff.intro') }}</p>
 

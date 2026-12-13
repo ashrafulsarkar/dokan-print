@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Controllers\PricingController;
+use App\Http\Responses\LoginResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -12,8 +13,11 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
+use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -31,6 +35,7 @@ class FortifyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureActions();
+        $this->configureLoginRedirects();
         $this->configureViews();
         $this->configureRateLimiting();
     }
@@ -42,6 +47,17 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+    }
+
+    /**
+     * Super admins go to /admin after signing in. Bound in boot() so it replaces the
+     * package defaults whatever order the providers registered in.
+     */
+    private function configureLoginRedirects(): void
+    {
+        $this->app->singleton(LoginResponseContract::class, fn () => new LoginResponse('password'));
+        $this->app->singleton(TwoFactorLoginResponse::class, fn () => new LoginResponse('two_factor'));
+        $this->app->singleton(PasskeyLoginResponse::class, fn () => new LoginResponse('passkey'));
     }
 
     /**

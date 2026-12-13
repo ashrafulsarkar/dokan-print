@@ -64,13 +64,13 @@ function days(since: string | null | undefined): number | null {
 
         <form
             v-if="adding"
-            class="grid max-w-2xl gap-2 rounded-lg border p-3 text-sm sm:grid-cols-2"
+            class="grid gap-2 rounded-lg border p-3 text-sm sm:grid-cols-2"
             @submit.prevent="form.post(dashboard.credit.store().url)"
         >
             <input
                 v-model="form.name"
                 required
-                class="rounded border px-2 py-1.5"
+                class="h-9 rounded-md border px-3 text-sm"
                 :placeholder="t('credit.name')"
             />
             <div>
@@ -78,7 +78,7 @@ function days(since: string | null | undefined): number | null {
                     v-model="form.phone"
                     required
                     inputmode="tel"
-                    class="w-full rounded border px-2 py-1.5"
+                    class="h-9 w-full rounded-md border px-3 text-sm"
                     :placeholder="t('credit.phone')"
                 />
                 <p v-if="form.errors.phone" class="text-xs text-red-700">
@@ -87,19 +87,19 @@ function days(since: string | null | undefined): number | null {
             </div>
             <input
                 v-model="form.organization"
-                class="rounded border px-2 py-1.5"
+                class="h-9 rounded-md border px-3 text-sm"
                 :placeholder="t('credit.organization')"
             />
             <input
                 v-model="form.credit_limit"
                 type="number"
                 min="0"
-                class="rounded border px-2 py-1.5"
+                class="h-9 rounded-md border px-3 text-sm"
                 :placeholder="t('credit.limit_placeholder')"
             />
             <input
                 v-model="form.note"
-                class="rounded border px-2 py-1.5 sm:col-span-2"
+                class="h-9 rounded-md border px-3 text-sm sm:col-span-2"
                 :placeholder="t('credit.note')"
             />
             <button

@@ -11,6 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Dashboard requests act for the shop chosen in the session (§4: a user can belong to
  * several shops and switch from the top menu). Users without a shop are sent to set one up.
+ * Super admins have no shop dashboard: they are sent to /admin.
  */
 class ResolveCurrentShop
 {
@@ -19,6 +20,11 @@ class ResolveCurrentShop
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
+
+        if ($user->is_super_admin) {
+            return redirect()->route('admin.dashboard');
+        }
+
         $shops = $user->shops()->orderBy('shops.id')->get();
 
         if ($shops->isEmpty()) {

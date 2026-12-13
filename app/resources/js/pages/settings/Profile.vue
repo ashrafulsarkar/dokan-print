@@ -4,7 +4,7 @@ import { Form, Head, usePage } from '@inertiajs/vue3';
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import DeleteUser from '@/components/DeleteUser.vue';
+// import DeleteUser from '@/components/DeleteUser.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -65,14 +65,15 @@ const { t } = useI18n();
                 <Input
                     id="email"
                     type="email"
-                    class="mt-1 block w-full"
-                    name="email"
+                    class="mt-1 block w-full cursor-not-allowed bg-muted text-muted-foreground"
                     :default-value="user.email"
-                    required
+                    readonly
+                    disabled
                     autocomplete="username"
-                    :placeholder="t('auth.email')"
                 />
-                <InputError class="mt-2" :message="errors.email" />
+                <p class="text-xs text-muted-foreground">
+                    {{ t('account.profile.email_locked') }}
+                </p>
             </div>
 
             <div v-if="page.props.mustVerifyEmail && !user.email_verified_at">
@@ -104,6 +105,4 @@ const { t } = useI18n();
             </div>
         </Form>
     </div>
-
-    <DeleteUser />
 </template>

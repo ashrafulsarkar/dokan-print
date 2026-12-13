@@ -12,12 +12,12 @@
     $user = auth()->user();
 @endphp
 <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-    <div class="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 h-16">
+    <div class="relative mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 h-16">
         <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900">
             <img src="/icons/icon-192.png" alt="" class="size-9 rounded-xl shadow-sm">
             {{ config('app.name') }}
         </a>
-        <nav class="hidden flex-1 items-center gap-1 text-sm lg:flex" aria-label="{{ __('site.nav.menu') }}">
+        <nav class="hidden flex-1 items-center justify-center gap-1 text-sm lg:flex xl:absolute xl:left-1/2 xl:flex-none xl:-translate-x-1/2" aria-label="{{ __('site.nav.menu') }}">
             @foreach ($nav as $item)
                 <a href="{{ route($item['route']) }}"
                    @class(['rounded-md px-3 py-2 hover:bg-slate-100', 'font-semibold text-teal-800' => request()->routeIs($item['route'])])>{{ $item['label'] }}</a>

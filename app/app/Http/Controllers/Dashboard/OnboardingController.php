@@ -17,6 +17,11 @@ class OnboardingController extends Controller
 {
     public function create(Request $request): Response|RedirectResponse
     {
+        // Super admins run the platform; they do not open a shop.
+        if ($request->user()->is_super_admin) {
+            return redirect()->route('admin.dashboard');
+        }
+
         if ($request->user()->shops()->exists() && ! $request->boolean('new')) {
             return redirect()->route('dashboard');
         }

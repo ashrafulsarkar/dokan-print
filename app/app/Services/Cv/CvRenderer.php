@@ -30,7 +30,7 @@ class CvRenderer
             'l' => fn (string $key) => __('cv.'.$key, [], $cv['language']),
         ])->render();
 
-        $mpdf->WriteHTML($html, HTMLParserMode::DEFAULT_MODE);
+        $mpdf->WriteHTML(PosterService::clearDigits($html), HTMLParserMode::DEFAULT_MODE);
 
         return $mpdf->Output('', 'S');
     }

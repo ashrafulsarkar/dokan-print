@@ -260,7 +260,7 @@ function addToOrder() {
                     </div>
                     <input
                         v-model="pageText"
-                        class="w-full rounded border px-2 py-1.5"
+                        class="h-9 w-full rounded-md border px-3 text-sm"
                         :placeholder="t('tools.pages_placeholder')"
                         data-test="tool-pages-input"
                     />
@@ -278,7 +278,7 @@ function addToOrder() {
                             type="number"
                             min="30"
                             max="10000"
-                            class="w-24 rounded border px-2 py-1"
+                            class="h-8 w-24 rounded-md border px-2 text-sm"
                             data-test="tool-kb"
                         />
                         KB

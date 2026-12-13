@@ -74,7 +74,7 @@ function newCode(d: DeviceRow) {
 
 <template>
     <Head :title="t('devices.title')" />
-    <div class="max-w-3xl space-y-6 p-4">
+    <div class="space-y-6 p-4">
         <h1 class="text-xl font-semibold">{{ t('devices.title') }}</h1>
         <p class="text-sm text-slate-600">{{ t('devices.intro') }}</p>
         <div class="flex flex-wrap items-center gap-3 text-sm">
@@ -130,7 +130,7 @@ function newCode(d: DeviceRow) {
             <div class="flex items-center gap-2">
                 <input
                     v-model="d.name"
-                    class="flex-1 rounded border px-2 py-1 font-medium"
+                    class="h-8 flex-1 rounded-md border px-2 text-sm font-medium"
                 />
                 <span
                     class="rounded-full px-2 py-0.5 text-xs"
@@ -174,7 +174,7 @@ function newCode(d: DeviceRow) {
                 {{ t('devices.new_code') }}
             </button>
 
-            <div v-if="d.paired" class="grid gap-2 sm:grid-cols-3">
+            <div v-if="d.paired" class="grid items-start gap-2 sm:grid-cols-3">
                 <label
                     v-for="key in [
                         'document_printer',

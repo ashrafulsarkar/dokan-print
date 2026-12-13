@@ -29,6 +29,7 @@ use App\Http\Controllers\Dashboard\OrderBoardController;
 use App\Http\Controllers\Dashboard\OrderPaymentController as DashboardOrderPaymentController;
 use App\Http\Controllers\Dashboard\PaymentSettingsController;
 use App\Http\Controllers\Dashboard\PosterController;
+use App\Http\Controllers\Dashboard\ReportController;
 use App\Http\Controllers\Dashboard\SavedPhotoController;
 use App\Http\Controllers\Dashboard\ServiceController;
 use App\Http\Controllers\Dashboard\ShopSettingsController;
@@ -129,6 +130,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('dashboard/billing/online', [BillingController::class, 'online'])->name('billing.online');
         Route::get('dashboard/billing/invoices/{invoice}', [BillingController::class, 'invoice'])->name('billing.invoice');
         Route::get('dashboard/history', [OrderBoardController::class, 'history'])->name('dashboard.history');
+        Route::get('dashboard/reports', [ReportController::class, 'index'])->name('dashboard.reports');
+        Route::get('dashboard/reports/csv', [ReportController::class, 'csv'])->name('dashboard.reports.csv');
 
         Route::prefix('dashboard/items/{item}')->name('dashboard.items.')->group(function () {
             Route::post('print', [ItemController::class, 'print'])->name('print');
@@ -148,8 +151,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('print-all', [OrderActionController::class, 'printAll'])->name('print-all');
             Route::post('problem', [OrderActionController::class, 'problem'])->name('problem');
             Route::post('paid', [OrderActionController::class, 'paid'])->name('paid');
+            Route::post('ready', [OrderActionController::class, 'ready'])->name('ready');
             Route::post('delivered', [OrderActionController::class, 'delivered'])->name('delivered');
             Route::post('cancel', [OrderActionController::class, 'cancel'])->name('cancel');
+            Route::post('reopen', [OrderActionController::class, 'reopen'])->name('reopen');
+            Route::post('keep-photos', [OrderActionController::class, 'keepPhotos'])->middleware('feature:saved_photos')->name('keep-photos');
             Route::put('price', [OrderActionController::class, 'price'])->name('price');
             Route::post('reprint', [OrderActionController::class, 'reprint'])->name('reprint');
             Route::put('counter', [OrderActionController::class, 'counter'])->name('counter');
@@ -169,6 +175,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/', [CreditController::class, 'index']);
             Route::post('/', [CreditController::class, 'store'])->middleware('feature:credit_ledger')->name('.store');
             Route::get('search', [CreditController::class, 'search'])->name('.search');
+            Route::get('order-customers', [CreditController::class, 'orderCustomers'])->name('.order-customers');
             Route::delete('entries/{entry}', [CreditController::class, 'destroyEntry'])->name('.entries.destroy');
             Route::get('{customer}', [CreditController::class, 'show'])->name('.show');
             Route::put('{customer}', [CreditController::class, 'update'])->name('.update');

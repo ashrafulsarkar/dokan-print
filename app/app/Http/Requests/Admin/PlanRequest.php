@@ -27,6 +27,8 @@ class PlanRequest extends FormRequest
             'monthly_price' => ['required', 'numeric', 'min:0', 'max:1000000'],
             'yearly_discount_percent' => ['nullable', 'numeric', 'min:0', 'max:90'],
             'yearly_price_override' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
+            'six_month_discount_percent' => ['nullable', 'numeric', 'min:0', 'max:90'],
+            'six_month_price_override' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
             'trial_days' => ['required', 'integer', 'min:0', 'max:90'],
             'is_popular' => ['boolean'],
             'is_visible' => ['boolean'],
@@ -56,6 +58,8 @@ class PlanRequest extends FormRequest
             'monthly_price' => Money::toPaisa($data['monthly_price']),
             'yearly_price_override' => isset($data['yearly_price_override']) ? Money::toPaisa($data['yearly_price_override']) : null,
             'yearly_discount_percent' => $data['yearly_discount_percent'] ?? null,
+            'six_month_price_override' => isset($data['six_month_price_override']) ? Money::toPaisa($data['six_month_price_override']) : null,
+            'six_month_discount_percent' => $data['six_month_discount_percent'] ?? null,
             'description' => array_filter($data['description'] ?? []) ?: null,
         ];
     }

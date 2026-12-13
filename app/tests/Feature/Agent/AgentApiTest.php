@@ -247,3 +247,28 @@ test('defaults endpoint returns presets for the counter window', function () {
         ->assertJsonPath('defaults.photo_preset_id', passport()->id)
         ->assertJsonPath('chunk_bytes', 2 * 1024 * 1024);
 });
+
+test('without an agent the shop marks the order ready by hand, then hands it over', function () {
+    $order = docOrder($this->shop, 2);
+    $item = $order->items->first();
+
+    // No agent paired: the print waits in the queue and the order sits in "printing".
+    $this->actingAs($this->owner)->post(route('dashboard.items.print', $item))->assertRedirect();
+    expect($order->fresh()->status)->toBe(OrderStatus::Printing)
+        ->and(PrintJob::query()->where('status', PrintJobStatus::Queued)->count())->toBe(1);
+
+    $this->post(route('dashboard.orders.ready', $order))->assertRedirect();
+    expect($order->fresh()->status)->toBe(OrderStatus::Ready)
+        ->and(PrintJob::query()->where('status', PrintJobStatus::Queued)->count())->toBe(0);
+    $this->getJson(route('customer.order.status', $order->public_id))->assertJsonPath('stage', 'ready');
+
+    // A later refresh (e.g. an agent report) keeps it ready.
+    app(PrintService::class)->refreshOrderStatus($order->fresh());
+    expect($order->fresh()->status)->toBe(OrderStatus::Ready);
+
+    $this->post(route('dashboard.orders.delivered', $order))->assertRedirect();
+    expect($order->fresh()->status)->toBe(OrderStatus::Delivered);
+
+    // Already handed over: cannot be marked ready again.
+    $this->post(route('dashboard.orders.ready', $order))->assertStatus(422);
+});

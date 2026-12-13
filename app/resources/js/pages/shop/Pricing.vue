@@ -109,7 +109,7 @@ const toggleLabel: Record<string, string> = {
 
 <template>
     <Head :title="t('pricing.title')" />
-    <form class="max-w-3xl space-y-8 p-4" @submit.prevent="submit">
+    <form class="space-y-8 p-4" @submit.prevent="submit">
         <h1 class="text-xl font-semibold">{{ t('pricing.title') }}</h1>
 
         <section class="space-y-2">
@@ -225,7 +225,7 @@ const toggleLabel: Record<string, string> = {
             </div>
         </section>
 
-        <section class="grid gap-3 text-sm sm:grid-cols-2">
+        <section class="grid items-start gap-3 text-sm sm:grid-cols-2">
             <h2 class="font-semibold sm:col-span-2">
                 {{ t('pricing.defaults') }}
             </h2>
@@ -301,7 +301,7 @@ const toggleLabel: Record<string, string> = {
             >
         </section>
 
-        <section class="grid gap-3 text-sm sm:grid-cols-2">
+        <section class="grid items-start gap-3 text-sm sm:grid-cols-2">
             <h2 class="font-semibold sm:col-span-2">
                 {{ t('pricing.settings') }}
             </h2>
