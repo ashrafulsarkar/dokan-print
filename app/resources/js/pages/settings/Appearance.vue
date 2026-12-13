@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { Head } from '@inertiajs/vue3';
 import AppearanceTabs from '@/components/AppearanceTabs.vue';
 import Heading from '@/components/Heading.vue';
@@ -8,24 +9,25 @@ defineOptions({
     layout: {
         breadcrumbs: [
             {
-                title: 'Appearance settings',
+                title: 'account.appearance.head',
                 href: edit(),
             },
         ],
     },
 });
+const { t } = useI18n();
 </script>
 
 <template>
-    <Head title="Appearance settings" />
+    <Head :title="t('account.appearance.head')" />
 
-    <h1 class="sr-only">Appearance settings</h1>
+    <h1 class="sr-only">{{ t('account.appearance.head') }}</h1>
 
     <div class="space-y-6">
         <Heading
             variant="small"
-            title="Appearance settings"
-            description="Update the appearance settings for your account"
+            :title="t('account.appearance.head')"
+            :description="t('account.appearance.description')"
         />
         <AppearanceTabs />
     </div>
