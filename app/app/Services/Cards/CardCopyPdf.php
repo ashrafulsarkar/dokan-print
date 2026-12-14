@@ -17,15 +17,25 @@ class CardCopyPdf
     /** ID-1 card size (NID, driving licence, student ID), ISO/IEC 7810. */
     public const CARD_MM = [85.6, 54.0];
 
-    public const KINDS = ['nid', 'birth', 'student', 'license'];
+    /** A passport's data page (ID-3), ISO/IEC 7810. */
+    public const PASSPORT_MM = [125.0, 88.0];
 
-    /** A straightened card side: a real JPEG, landscape, roughly 85.6:54, sensible size. */
-    public function check(UploadedFile $file, string $field): void
+    public const KINDS = ['nid', 'birth', 'student', 'license', 'passport'];
+
+    /** @return array{0: float, 1: float} width and height in mm */
+    public static function size(string $kind): array
+    {
+        return $kind === 'passport' ? self::PASSPORT_MM : self::CARD_MM;
+    }
+
+    /** A straightened side: a real JPEG, landscape, the kind's proportions, sensible size. */
+    public function check(UploadedFile $file, string $field, string $kind = 'nid'): void
     {
         $info = @getimagesize($file->getRealPath());
+        [$w, $h] = self::size($kind);
 
         if (! $info || $info[2] !== IMAGETYPE_JPEG || $info[0] < 400 || $info[0] > 3000
-            || abs($info[0] / max(1, $info[1]) - self::CARD_MM[0] / self::CARD_MM[1]) > 0.08) {
+            || abs($info[0] / max(1, $info[1]) - $w / $h) > 0.08) {
             throw ValidationException::withMessages([$field => __('orders.errors.nid_invalid')]);
         }
     }
@@ -34,7 +44,7 @@ class CardCopyPdf
      * @param  list<string>  $jpegPaths  absolute paths, front first
      * @return string the PDF bytes
      */
-    public function pdf(array $jpegPaths): string
+    public function pdf(array $jpegPaths, string $kind = 'nid'): string
     {
         $pdf = new FPDF('P', 'mm', 'A4');
         $pdf->SetAutoPageBreak(false);
@@ -42,7 +52,7 @@ class CardCopyPdf
         $pdf->AddPage();
         $pdf->SetDrawColor(200, 200, 200);
         $pdf->SetLineWidth(0.1);
-        [$w, $h] = self::CARD_MM;
+        [$w, $h] = self::size($kind);
         $x = (210 - $w) / 2;
         $y = 20.0;
 

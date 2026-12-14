@@ -157,12 +157,44 @@ try {
         (await sp.locator('[data-test="card-preview-0"]').count()) === 0,
     );
 
+    // Passport: the data page comes out at 125 × 88 mm proportions.
+    await sp
+        .locator('[data-test="card-kinds"] button', { hasText: 'পাসপোর্ট' })
+        .click();
+    step(
+        'passport labels the sides as pages',
+        (await sp.locator('[data-test="card-side-0"]').innerText()).includes(
+            'তথ্যের পাতা',
+        ),
+    );
+    await sp
+        .locator('[data-test="card-file-0"]')
+        .setInputFiles(file('p.jpg', await makeCardPhoto(sp, 'PASSPORT')));
+    const pv = sp.locator('[data-test="card-preview-0"]');
+    await pv.waitFor({ timeout: 60_000 });
+    const ratio = await pv.evaluate(
+        (img) => img.naturalWidth / img.naturalHeight,
+    );
+    step(
+        'passport preview has the page proportions',
+        Math.abs(ratio - 125 / 88) < 0.02,
+        ratio.toFixed(3),
+    );
+    await sp.locator('[data-test="card-print-now"]').uncheck();
+    await sp.locator('[data-test="card-make"]').click();
+    await sp.waitForTimeout(2500);
+    step(
+        'passport copy order made',
+        (await sp.locator('[data-test="card-preview-0"]').count()) === 0 &&
+            (await sp.locator('[data-test="card-errors"]').count()) === 0,
+    );
+
     await sp.goto(`${BASE}/dashboard`);
     await sp.waitForTimeout(1000);
     const board = await sp.locator('body').innerText();
     step(
-        'both card orders on the board',
-        (board.match(/এনআইডি|NID/g) ?? []).length >= 2,
+        'card and passport orders on the board',
+        (board.match(/NID/g) ?? []).length >= 2 && /পাসপোর্ট কপি/.test(board),
     );
 
     step('no page errors', errors.length === 0, errors.join(' | '));

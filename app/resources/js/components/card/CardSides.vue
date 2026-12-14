@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { markRaw, onBeforeUnmount, reactive, ref } from 'vue';
+import { computed, markRaw, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Pt } from '@/lib/cardGeometry';
-import { clampPoint, fallbackCorners } from '@/lib/cardGeometry';
+import { clampPoint, docPx, fallbackCorners } from '@/lib/cardGeometry';
 import { warpCanvas } from '@/lib/cardWarp';
 
 /**
@@ -12,8 +12,12 @@ import { warpCanvas } from '@/lib/cardWarp';
  */
 const props = defineProps<{
     detect?: (canvas: HTMLCanvasElement) => Promise<[Pt, Pt, Pt, Pt] | null>;
+    /** nid, birth, student, license or passport: sets the output size and labels. */
+    kind?: string;
 }>();
 const { t } = useI18n();
+const passport = computed(() => props.kind === 'passport');
+const out = computed(() => docPx(props.kind ?? 'nid'));
 
 interface Side {
     source: HTMLCanvasElement | null;
@@ -83,7 +87,9 @@ function refreshPreview(i: number) {
 
     if (s.source && s.corners) {
         // A small preview while editing; the full 300 DPI image is made when sending.
-        s.preview = warpCanvas(s.source, s.corners, 428, 270).toDataURL(
+        const w = 428;
+        const h = Math.round((w * out.value.h) / out.value.w);
+        s.preview = warpCanvas(s.source, s.corners, w, h).toDataURL(
             'image/jpeg',
             0.8,
         );
@@ -110,7 +116,12 @@ async function pick(i: number, e: Event) {
         s.corners =
             (props.detect
                 ? await props.detect(s.source).catch(() => null)
-                : null) ?? fallbackCorners(s.source.width, s.source.height);
+                : null) ??
+            fallbackCorners(
+                s.source.width,
+                s.source.height,
+                out.value.w / out.value.h,
+            );
         refreshPreview(i);
     } catch (err) {
         console.warn('[card]', err);
@@ -169,7 +180,7 @@ function toFile(i: number): Promise<File | null> {
     }
 
     return new Promise((resolve, reject) =>
-        warpCanvas(s.source!, s.corners!).toBlob(
+        warpCanvas(s.source!, s.corners!, out.value.w, out.value.h).toBlob(
             (b) =>
                 b
                     ? resolve(
@@ -190,6 +201,12 @@ async function files(): Promise<{ front: File | null; back: File | null }> {
 
     return { front, back };
 }
+
+// A different kind changes the size: redo the previews.
+watch(out, () => {
+    refreshPreview(0);
+    refreshPreview(1);
+});
 
 function reset() {
     clear(0);
@@ -212,7 +229,15 @@ defineExpose({ files, reset, ready, sides });
             >
                 <div class="flex items-center justify-between gap-2">
                     <h3 class="font-semibold">
-                        {{ i === 0 ? t('card.front') : t('card.back') }}
+                        {{
+                            passport
+                                ? t(
+                                      i === 0
+                                          ? 'card.page_main'
+                                          : 'card.page_other',
+                                  )
+                                : t(i === 0 ? 'card.front' : 'card.back')
+                        }}
                         <span
                             v-if="i === 1"
                             class="text-xs font-normal text-slate-500"

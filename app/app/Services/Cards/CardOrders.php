@@ -30,14 +30,14 @@ class CardOrders
     /** @param  array<string, mixed>  $data  validated CardRequest data */
     public function create(Shop $shop, array $data, UploadedFile $front, ?UploadedFile $back, OrderSource $source): Order
     {
-        $this->cards->check($front, 'front');
+        $kind = in_array($data['kind'] ?? null, CardCopyPdf::KINDS, true) ? $data['kind'] : 'nid';
+        $this->cards->check($front, 'front', $kind);
         if ($back) {
-            $this->cards->check($back, 'back');
+            $this->cards->check($back, 'back', $kind);
         }
 
-        $kind = in_array($data['kind'] ?? null, CardCopyPdf::KINDS, true) ? $data['kind'] : 'nid';
         $sides = array_values(array_filter([$front, $back]));
-        $pdf = $this->cards->pdf(array_map(fn (UploadedFile $f) => $f->getRealPath(), $sides));
+        $pdf = $this->cards->pdf(array_map(fn (UploadedFile $f) => $f->getRealPath(), $sides), $kind);
 
         $upload = $this->intake->store($shop, UploadKind::Document, __('orders.card_kinds.'.$kind).'.pdf', $pdf, 'card');
 

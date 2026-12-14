@@ -66,6 +66,26 @@ test('one side is enough; a picture that is not a straightened card is refused',
         ->assertStatus(422)->assertJsonValidationErrors('back');
 });
 
+test('a passport copy uses the passport page size and refuses card-shaped pictures', function () {
+    $page = fn () => UploadedFile::fake()->createWithContent('p.jpg', jpegBytes(1476, 1039));
+    $res = sendCard($this, ['kind' => 'passport', 'front' => $page(), 'back' => $page()])->assertOk();
+
+    $item = Order::withoutGlobalScopes()->where('public_id', $res->json('public_id'))->sole()
+        ->items()->withoutGlobalScopes()->sole();
+    expect($item->type)->toBe(ItemType::NidCopy)
+        ->and($item->original_name)->toBe(__('orders.card_kinds.passport'))
+        ->and($item->paper)->toBe('A4');
+
+    // The pages are drawn at 125 × 88 mm (FPDF writes points: 125 mm = 354.33 pt).
+    preg_match_all('/stream\r?\n(.*?)endstream/s', Storage::disk('local')->get($item->print_path), $streams);
+    $content = implode("\n", array_map(fn ($s) => @gzuncompress(rtrim($s)) ?: $s, $streams[1]));
+    expect(substr_count($content, '354.33'))->toBeGreaterThanOrEqual(2);
+
+    // A card-sized picture is not a passport page.
+    sendCard($this, ['kind' => 'passport', 'back' => null])
+        ->assertStatus(422)->assertJsonValidationErrors('front');
+});
+
 test('the card page is closed without the plan feature or when the shop turns it off', function () {
     $this->shop->forceFill(['settings' => array_merge($this->shop->settings, ['accept_card' => false])])->save();
     $this->get(route('customer.card', $this->shop))->assertNotFound();

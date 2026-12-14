@@ -28,7 +28,7 @@ const props = defineProps<{
 }>();
 const { t } = useI18n();
 
-const kinds = ['nid', 'birth', 'student', 'license'] as const;
+const kinds = ['nid', 'birth', 'student', 'license', 'passport'] as const;
 const kind = ref<(typeof kinds)[number]>('nid');
 const copies = ref(1);
 const color = ref(false);
@@ -198,9 +198,17 @@ async function send() {
                 💡 {{ t('card.tips') }}
             </p>
 
-            <CardSides ref="editor" :detect="detect" />
+            <CardSides ref="editor" :detect="detect" :kind="kind" />
 
-            <p class="text-xs text-slate-500">{{ t('card.a4_note') }}</p>
+            <p class="text-xs text-slate-500">
+                {{
+                    t(
+                        kind === 'passport'
+                            ? 'card.a4_note_passport'
+                            : 'card.a4_note',
+                    )
+                }}
+            </p>
 
             <section
                 class="space-y-3 rounded-xl border bg-white p-3 dark:bg-slate-900"

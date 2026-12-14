@@ -15,7 +15,7 @@ import dashboard from '@/routes/dashboard';
 defineProps<{ counters: { id: number; name: string }[] }>();
 const { t } = useI18n();
 
-const kinds = ['nid', 'birth', 'student', 'license'] as const;
+const kinds = ['nid', 'birth', 'student', 'license', 'passport'] as const;
 const kind = ref<(typeof kinds)[number]>('nid');
 const copies = ref(1);
 const color = ref(false);
@@ -112,8 +112,16 @@ async function send() {
         <p v-if="loadingCv" class="text-sm text-slate-500">
             {{ t('card.detect_loading') }}
         </p>
-        <CardSides ref="editor" :detect="detect" />
-        <p class="text-xs text-slate-500">{{ t('card.a4_note') }}</p>
+        <CardSides ref="editor" :detect="detect" :kind="kind" />
+        <p class="text-xs text-slate-500">
+            {{
+                t(
+                    kind === 'passport'
+                        ? 'card.a4_note_passport'
+                        : 'card.a4_note',
+                )
+            }}
+        </p>
 
         <section class="grid gap-3 rounded-xl border p-4 sm:grid-cols-2">
             <label class="block text-sm"

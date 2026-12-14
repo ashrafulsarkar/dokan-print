@@ -6,6 +6,7 @@ return [
         'birth' => 'Birth registration card copy',
         'student' => 'Student ID copy',
         'license' => 'Driving licence copy',
+        'passport' => 'Passport copy',
     ],
     'card_sent' => 'Token :token — the card copy is now an order.',
     'shared_sheet' => 'Shared sheet (:count people)',
