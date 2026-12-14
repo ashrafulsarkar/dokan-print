@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Services\Cards;
+
+use FPDF;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * An ID-1 card copy (§7.1): the straightened sides — made in a browser, the customer's or
+ * the shop's — laid out at real size (85.6 × 54 mm) in the top half of one A4 page, with a
+ * thin outline to cut along. Shared by the order-card tool, the customer card page and the
+ * shop's counter tool.
+ */
+class CardCopyPdf
+{
+    /** ID-1 card size (NID, driving licence, student ID), ISO/IEC 7810. */
+    public const CARD_MM = [85.6, 54.0];
+
+    public const KINDS = ['nid', 'birth', 'student', 'license'];
+
+    /** A straightened card side: a real JPEG, landscape, roughly 85.6:54, sensible size. */
+    public function check(UploadedFile $file, string $field): void
+    {
+        $info = @getimagesize($file->getRealPath());
+
+        if (! $info || $info[2] !== IMAGETYPE_JPEG || $info[0] < 400 || $info[0] > 3000
+            || abs($info[0] / max(1, $info[1]) - self::CARD_MM[0] / self::CARD_MM[1]) > 0.08) {
+            throw ValidationException::withMessages([$field => __('orders.errors.nid_invalid')]);
+        }
+    }
+
+    /**
+     * @param  list<string>  $jpegPaths  absolute paths, front first
+     * @return string the PDF bytes
+     */
+    public function pdf(array $jpegPaths): string
+    {
+        $pdf = new FPDF('P', 'mm', 'A4');
+        $pdf->SetAutoPageBreak(false);
+        $pdf->SetCreator('DokanPrint');
+        $pdf->AddPage();
+        $pdf->SetDrawColor(200, 200, 200);
+        $pdf->SetLineWidth(0.1);
+        [$w, $h] = self::CARD_MM;
+        $x = (210 - $w) / 2;
+        $y = 20.0;
+
+        foreach ($jpegPaths as $path) {
+            $pdf->Image($path, $x, $y, $w, $h, 'JPG');
+            $pdf->Rect($x, $y, $w, $h);
+            $y += $h + 10;
+        }
+
+        return $pdf->Output('S');
+    }
+
+    /** A small JPEG of a side for the order board. */
+    public function thumbnail(string $jpegPath): ?string
+    {
+        $image = @imagecreatefromjpeg($jpegPath);
+
+        if (! $image) {
+            return null;
+        }
+
+        $thumb = imagescale($image, 240);
+        ob_start();
+        imagejpeg($thumb ?: $image, null, 80);
+        $bytes = (string) ob_get_clean();
+        imagedestroy($image);
+
+        return $bytes;
+    }
+}

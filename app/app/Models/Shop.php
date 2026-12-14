@@ -47,6 +47,7 @@ class Shop extends Model
         'payment_methods' => ['cash'],
         'sms_notify' => true,
         'accept_cv' => true,
+        'accept_card' => true,
     ];
 
     protected static function booted(): void

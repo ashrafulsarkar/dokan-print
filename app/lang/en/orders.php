@@ -7,6 +7,7 @@ return [
         'student' => 'Student ID copy',
         'license' => 'Driving licence copy',
     ],
+    'card_sent' => 'Token :token — the card copy is now an order.',
     'shared_sheet' => 'Shared sheet (:count people)',
     'reopened' => 'Token :token is back on the board',
     'keep_photos' => [

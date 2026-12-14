@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Enums\ItemType;
 use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
+use App\Enums\Paper;
 use App\Enums\PaymentStatus;
 use App\Enums\PrintJobStatus;
 use App\Enums\PrintJobType;
@@ -187,11 +188,15 @@ class CreateOrder
                 }
             }
 
+            // A card copy (customer card page / counter tool): one A4 page, priced as a card copy.
+            $card = $upload->meta('card');
+
             $item->fill([
-                'type' => ItemType::Document,
+                'type' => $card ? ItemType::NidCopy : ItemType::Document,
+                'original_name' => $card ? __('orders.card_kinds.'.$card) : $upload->original_name,
                 'copies' => min(500, $customerSet['copies'] ?? $shop->default_doc_copies),
                 'color' => $customerSet['color'] ?? $shop->default_doc_color,
-                'paper' => $shop->default_doc_paper,
+                'paper' => $card ? Paper::A4->value : $shop->default_doc_paper,
                 'duplex' => false,
                 'customer_set' => $customerSet,
                 'original_path' => $source,
@@ -309,7 +314,7 @@ class CreateOrder
         $printed = false;
 
         foreach ($order->items as $item) {
-            if ($item->type !== ItemType::Document || $item->processing_status !== ProcessingStatus::Ready || ! $item->print_path) {
+            if (! in_array($item->type, [ItemType::Document, ItemType::NidCopy], true) || $item->processing_status !== ProcessingStatus::Ready || ! $item->print_path) {
                 continue;
             }
 

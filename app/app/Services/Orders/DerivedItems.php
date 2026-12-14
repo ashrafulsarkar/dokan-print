@@ -7,6 +7,7 @@ use App\Enums\Paper;
 use App\Enums\ProcessingStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Services\Cards\CardCopyPdf;
 use App\Services\Credit\CreditLedger;
 use App\Services\Files\FileStore;
 use App\Services\Files\PdfInspector;
@@ -14,7 +15,6 @@ use App\Services\Photos\SheetBuilder;
 use App\Services\Printing\PrintPricing;
 use App\Services\Printing\PrintService;
 use App\Services\SignalService;
-use FPDF;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +32,7 @@ use Illuminate\Validation\ValidationException;
 class DerivedItems
 {
     /** ID-1 card size (NID, driving licence, student ID), ISO/IEC 7810. */
-    public const CARD_MM = [85.6, 54.0];
+    public const CARD_MM = CardCopyPdf::CARD_MM;
 
     public function __construct(
         private FileStore $files,
@@ -42,6 +42,7 @@ class DerivedItems
         private PrintService $printing,
         private SignalService $signals,
         private CreditLedger $ledger,
+        private CardCopyPdf $cards,
     ) {}
 
     /**
@@ -54,37 +55,19 @@ class DerivedItems
         $paths = [];
 
         foreach (array_filter(['front' => $front, 'back' => $back]) as $side => $file) {
-            $abs = $file->getRealPath();
-            $info = @getimagesize($abs);
-
-            // A straightened card: a real JPEG, landscape, roughly 85.6:54, sensible size.
-            if (! $info || $info[2] !== IMAGETYPE_JPEG || $info[0] < 400 || $info[0] > 3000
-                || abs($info[0] / max(1, $info[1]) - self::CARD_MM[0] / self::CARD_MM[1]) > 0.08) {
+            try {
+                $this->cards->check($file, $side);
+            } catch (ValidationException $e) {
                 $this->files->delete(...array_values($paths));
-                throw ValidationException::withMessages([$side => __('orders.errors.nid_invalid')]);
+
+                throw $e;
             }
 
             $paths[$side] = $file->storeAs($dir, basename($this->files->newPath($dir, 'jpg')), 'local');
         }
 
-        $pdf = new FPDF('P', 'mm', 'A4');
-        $pdf->SetAutoPageBreak(false);
-        $pdf->SetCreator('DokanPrint');
-        $pdf->AddPage();
-        $pdf->SetDrawColor(200, 200, 200);
-        $pdf->SetLineWidth(0.1);
-        [$w, $h] = self::CARD_MM;
-        $x = (210 - $w) / 2;
-        $y = 20.0;
-
-        // Both sides in the top half of the page (§7.1), a thin outline to cut along.
-        foreach ($paths as $path) {
-            $pdf->Image($this->files->absolute($path), $x, $y, $w, $h, 'JPG');
-            $pdf->Rect($x, $y, $w, $h);
-            $y += $h + 10;
-        }
-
-        $printPath = $this->files->put($this->files->newPath($dir, 'pdf'), $pdf->Output('S'));
+        $bytes = $this->cards->pdf(array_map(fn ($p) => $this->files->absolute($p), array_values($paths)));
+        $printPath = $this->files->put($this->files->newPath($dir, 'pdf'), $bytes);
         $first = $sources->first();
 
         $item = DB::transaction(function () use ($order, $sources, $paths, $printPath, $first, $kind) {
@@ -327,18 +310,8 @@ class DerivedItems
 
     private function thumbnail(string $jpegPath): ?string
     {
-        $image = @imagecreatefromjpeg($this->files->absolute($jpegPath));
+        $bytes = $this->cards->thumbnail($this->files->absolute($jpegPath));
 
-        if (! $image) {
-            return null;
-        }
-
-        $thumb = imagescale($image, 240);
-        ob_start();
-        imagejpeg($thumb ?: $image, null, 80);
-        $bytes = (string) ob_get_clean();
-        imagedestroy($image);
-
-        return $this->files->put($this->files->newPath(dirname($jpegPath), 'jpg'), $bytes);
+        return $bytes === null ? null : $this->files->put($this->files->newPath(dirname($jpegPath), 'jpg'), $bytes);
     }
 }

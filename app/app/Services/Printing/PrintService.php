@@ -45,7 +45,7 @@ class PrintService
             throw ValidationException::withMessages(['item' => __('orders.errors.on_shared_sheet')]);
         }
 
-        if ($by === null && $item->type !== ItemType::Document) {
+        if ($by === null && ! in_array($item->type, [ItemType::Document, ItemType::NidCopy], true)) {
             throw ValidationException::withMessages(['item' => 'Photos must be reviewed before printing.']);
         }
 

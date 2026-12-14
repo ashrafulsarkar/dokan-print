@@ -7,6 +7,7 @@ return [
         'student' => 'স্টুডেন্ট আইডি কপি',
         'license' => 'ড্রাইভিং লাইসেন্স কপি',
     ],
+    'card_sent' => 'টোকেন :token — কার্ড কপি অর্ডারে যোগ হয়েছে।',
     'shared_sheet' => 'মিশ্র শিট (:count জনের ছবি)',
     'reopened' => 'টোকেন :token আবার বোর্ডে এসেছে',
     'keep_photos' => [

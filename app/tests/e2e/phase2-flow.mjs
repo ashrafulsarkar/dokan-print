@@ -280,6 +280,11 @@ try {
     await card.locator('[data-test="credit"]').click();
     const cd = sp.locator('[data-test="credit-dialog"]');
     await cd.waitFor();
+    // Earlier orders' customers are offered first; then the form opens from "+ new".
+    await cd
+        .locator('[data-test="credit-name"]')
+        .waitFor({ timeout: 3000 })
+        .catch(() => cd.locator('button.underline').click());
     await cd.locator('[data-test="credit-name"]').fill('করিম অফিস');
     await cd.locator('[data-test="credit-phone"]').fill('01812345678');
     await cd.locator('[data-test="credit-save"]').click();

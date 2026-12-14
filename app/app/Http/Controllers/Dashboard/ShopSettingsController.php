@@ -156,6 +156,7 @@ class ShopSettingsController extends Controller
             'settings.accept_photos' => ['required', 'boolean'],
             'settings.accept_documents' => ['required', 'boolean'],
             'settings.accept_cv' => ['sometimes', 'boolean'],
+            'settings.accept_card' => ['sometimes', 'boolean'],
             'settings.phone_required' => ['required', 'boolean'],
             'settings.auto_print_documents' => ['required', 'boolean'],
             'settings.auto_print_max_pages' => ['required', 'integer', 'min:1', 'max:500'],

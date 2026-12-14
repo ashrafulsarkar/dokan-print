@@ -46,6 +46,7 @@ class ShopPageController extends Controller
                 'default_doc_copies' => $shop->default_doc_copies,
                 'telegram_url' => $telegram->shopLink($shop->slug),
                 'sms_available' => $sms->available($shop),
+                'card_url' => CardController::accepts($shop) ? route('customer.card', $shop) : null,
                 'cv_url' => $shop->setting('accept_cv') && $shop->setting('accept_documents') ? route('customer.cv', $shop) : null,
             ],
             // Counters (Phase 5): the QR link of a counter preselects it.
