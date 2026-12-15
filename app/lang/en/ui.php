@@ -114,6 +114,9 @@ return [
         'range_all' => 'All pages', 'orientation' => 'Orientation', 'auto' => 'Auto', 'portrait' => 'Portrait', 'landscape' => 'Landscape',
     ],
     'photo' => [
+        'model_downloading' => 'Downloading the background removal tool…',
+        'model_preparing' => 'Downloaded, starting the tool…',
+        'model_once' => 'This happens once in this browser. Keep the page open. New photos are done by themselves when the tool is ready.',
         'auto_levels' => 'Auto',
         'custom_colour' => 'Other colour',
         'brush' => 'Mask brush',

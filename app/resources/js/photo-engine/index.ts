@@ -6,11 +6,13 @@
  * Never blocks an order: if the browser is too old, the models fail to load or a photo
  * takes too long, `process` resolves to null and the original photo is kept.
  */
+import type { Progress } from './download';
 import { DEFAULT_PATHS } from './models';
 import type { ModelPaths } from './models';
 import type { ProcessOptions } from './pipeline';
 import type { EngineResult, PhotoParams, PresetRules } from './types';
 
+export type { Progress } from './download';
 export * from './types';
 export { render, renderJpeg } from './render';
 export { applyAdjustments, autoLevels } from './adjust';
@@ -23,10 +25,27 @@ export {
 
 export const PROCESS_TIMEOUT_MS = 10_000;
 export const INIT_TIMEOUT_MS = 25_000;
-/** The precise model: ~114 MB on the shop's line the first time, then from the cache. */
-export const PRECISE_INIT_TIMEOUT_MS = 10 * 60_000;
+/**
+ * How long a photo waits for the precise model's first download (~114 MB). After that the
+ * small model does the work, and the download goes on for the photos to come.
+ */
+export const PRECISE_PATIENCE_MS = 10 * 60_000;
+/** A download that takes longer than this has died. */
+export const PRECISE_INIT_TIMEOUT_MS = 2 * 60 * 60_000;
 /** Its first photo also prepares the graphics card (~10 s on an old built-in one). */
 export const PRECISE_TIMEOUT_MS = 60_000;
+
+/**
+ * The precise model takes up to ~4.3 GB of memory while it works (measured), more than a
+ * 4 GB PC has. The browser tells the memory in rounded steps, 8 being the highest in some.
+ */
+export const PRECISE_MIN_MEMORY_GB = 8;
+/** After the precise model hung or crashed here, it is not tried again for a week. */
+const PRECISE_REST_MS = 7 * 24 * 60 * 60_000;
+const PRECISE_FAILED_KEY = 'dokanprint-precise-failed-at';
+/** The worker was replaced by one without the precise model while a photo was in it. */
+const RESTARTED = 'restarted';
+const CRASHED = 'worker crashed';
 
 export type ClientResult = Omit<EngineResult, 'analysis'> & {
     key: string;
@@ -74,6 +93,25 @@ export function isMobile(): boolean {
     return /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 }
 
+/** Whether this computer should get the precise model at all. Unknown memory counts as low. */
+export function canRunPrecise(): boolean {
+    const { deviceMemory = 0 } = navigator as Navigator & {
+        deviceMemory?: number;
+    };
+
+    if (isMobile() || deviceMemory < PRECISE_MIN_MEMORY_GB) {
+        return false;
+    }
+
+    try {
+        const failedAt = Number(localStorage.getItem(PRECISE_FAILED_KEY));
+
+        return !failedAt || Date.now() - failedAt > PRECISE_REST_MS;
+    } catch {
+        return true;
+    }
+}
+
 /** Model URLs resolved against the page, so a worker served from elsewhere (dev) loads them from the app. */
 function absolutePaths(paths: ModelPaths): ModelPaths {
     const abs = (p: string) => new URL(p, location.href).href;
@@ -98,9 +136,27 @@ export class PhotoEngine {
         { resolve: (v: unknown) => void; reject: (e: Error) => void }
     >();
     private ready: Promise<boolean> | null = null;
-    private precise: Promise<boolean> = Promise.resolve(false);
+    /** Settles when the precise model is ready, is not coming, or took too long to wait for. */
+    private precise: Promise<unknown> = Promise.resolve();
+    private preciseReady = false;
+    private preciseGivenUp = false;
+    private progress: Progress | null = null;
+    private listeners = new Set<(p: Progress | null) => void>();
 
     constructor(private paths: ModelPaths = DEFAULT_PATHS) {}
+
+    /** Follow the precise model's download; null = nothing is being downloaded. */
+    onDownload(listener: (p: Progress | null) => void): () => void {
+        this.listeners.add(listener);
+        listener(this.progress);
+
+        return () => this.listeners.delete(listener);
+    }
+
+    private tell(p: Progress | null) {
+        this.progress = p;
+        this.listeners.forEach((l) => l(p));
+    }
 
     /** Start downloading models (call early, e.g. when the order board opens). */
     warmUp(): Promise<boolean> {
@@ -115,8 +171,7 @@ export class PhotoEngine {
         try {
             this.worker = createWorker();
             this.worker.onmessage = (e) => this.onMessage(e.data);
-            this.worker.onerror = () =>
-                this.failAll(new Error('worker crashed'));
+            this.worker.onerror = () => this.failAll(new Error(CRASHED));
         } catch (e) {
             console.warn(
                 '[photo-engine] worker did not start:',
@@ -129,8 +184,9 @@ export class PhotoEngine {
         const paths = absolutePaths(this.paths);
         const init = this.call('init', { paths }, INIT_TIMEOUT_MS);
 
-        if (paths.precise && !isMobile()) {
-            this.precise = init
+        if (paths.precise && !this.preciseGivenUp && canRunPrecise()) {
+            const worker = this.worker;
+            const loaded = init
                 .then(() =>
                     this.call(
                         'precise',
@@ -146,9 +202,25 @@ export class PhotoEngine {
                             e.message,
                         );
 
+                        // It died while the model was being set up.
+                        if (e.message === CRASHED && worker === this.worker) {
+                            this.giveUpPrecise(e.message);
+                        }
+
                         return false;
                     },
-                );
+                )
+                .then((ready) => {
+                    // Not the answer of a worker that was replaced meanwhile.
+                    if (worker === this.worker) {
+                        this.preciseReady = ready;
+                        this.tell(null);
+                    }
+                });
+            this.precise = Promise.race([
+                loaded,
+                new Promise((r) => setTimeout(r, PRECISE_PATIENCE_MS)),
+            ]);
         }
 
         this.ready = init.then(
@@ -177,25 +249,44 @@ export class PhotoEngine {
         }
 
         // Worth the wait: a photo done by the small model is not done again later.
-        const precise = await this.precise;
+        await this.precise;
+        const precise = this.preciseReady;
+        const worker = this.worker;
         const key = `p${++this.seq}`;
 
         try {
             const result = (await this.call(
                 'process',
-                { key, file, preset: plain(preset), options: plain(options) },
+                {
+                    key,
+                    file,
+                    preset: plain(preset),
+                    options: plain(options),
+                    precise,
+                },
                 precise ? PRECISE_TIMEOUT_MS : PROCESS_TIMEOUT_MS,
             )) as EngineResult;
 
             return { ...result, key };
         } catch (e) {
+            const reason = (e as Error).message;
+
+            if (precise && ['timeout', CRASHED, RESTARTED].includes(reason)) {
+                // Another photo of the same worker may have done this already.
+                if (worker === this.worker) {
+                    this.giveUpPrecise(reason);
+                }
+
+                return this.process(file, preset, options);
+            }
+
             console.warn(
                 '[photo-engine] photo failed, using fallback:',
-                (e as Error).message,
+                reason,
             );
             // A timeout means this device is too slow: stop trying, so the rest of the
             // photos do not wait for nothing (§6.2 fallback).
-            if (e instanceof Error && e.message === 'timeout') {
+            if (reason === 'timeout') {
                 this.terminate();
                 this.ready = Promise.resolve(false);
             }
@@ -233,11 +324,31 @@ export class PhotoEngine {
         void this.call('forget', { key }, 2000).catch(() => undefined);
     }
 
-    terminate(): void {
+    terminate(reason = 'terminated'): void {
         this.worker?.terminate();
         this.worker = null;
         this.ready = null;
-        this.failAll(new Error('terminated'));
+        this.precise = Promise.resolve();
+        this.preciseReady = false;
+        this.tell(null);
+        this.failAll(new Error(reason));
+    }
+
+    /** Too much for this computer: go on with the small model, and remember it for a while. */
+    private giveUpPrecise(reason: string): void {
+        console.warn(
+            '[photo-engine] precise model is too much for this computer, using the small one:',
+            reason,
+        );
+        this.preciseGivenUp = true;
+
+        try {
+            localStorage.setItem(PRECISE_FAILED_KEY, String(Date.now()));
+        } catch {
+            // Private window: remembered until the page is closed.
+        }
+
+        this.terminate(RESTARTED);
     }
 
     private call(
@@ -265,7 +376,22 @@ export class PhotoEngine {
         });
     }
 
-    private onMessage(data: { id: number; result?: unknown; error?: string }) {
+    private onMessage(data: {
+        id?: number;
+        result?: unknown;
+        error?: string;
+        progress?: Progress;
+    }) {
+        if (data.progress) {
+            this.tell(data.progress);
+
+            return;
+        }
+
+        if (data.id === undefined) {
+            return;
+        }
+
         const p = this.pending.get(data.id);
         if (!p) {
             return;

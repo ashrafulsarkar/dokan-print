@@ -8,6 +8,8 @@
  */
 import { createCanvas, ctx2d } from './canvas';
 import type { AnyCanvas } from './canvas';
+import { fetchModel } from './download';
+import type { Progress } from './download';
 import type { Box } from './types';
 
 export interface MattingPaths {
@@ -29,7 +31,7 @@ interface Ort {
     env: { wasm: { wasmPaths?: { wasm: string }; numThreads?: number } };
     InferenceSession: {
         create(
-            url: string,
+            model: Uint8Array,
             options: { executionProviders: string[] },
         ): Promise<{
             inputNames: readonly string[];
@@ -60,6 +62,7 @@ const STD = [0.229, 0.224, 0.225];
 /** null when this computer cannot run it. */
 export async function loadMatting(
     paths: MattingPaths,
+    onProgress: (p: Progress) => void = () => undefined,
 ): Promise<Matting | null> {
     const gpu = (navigator as Navigator & { gpu?: Gpu }).gpu;
     const adapter = await gpu?.requestAdapter();
@@ -75,9 +78,10 @@ export async function loadMatting(
         wasm: new URL('ort-wasm-simd-threaded.asyncify.wasm', paths.ort).href,
     };
     ort.env.wasm.numThreads = 1;
-    const session = await ort.InferenceSession.create(paths.matting, {
-        executionProviders: ['webgpu'],
-    });
+    const session = await ort.InferenceSession.create(
+        await fetchModel(paths.matting, onProgress),
+        { executionProviders: ['webgpu'] },
+    );
 
     return {
         async matte(image, box) {

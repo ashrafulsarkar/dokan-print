@@ -25,6 +25,8 @@ type Request =
           file: Blob;
           preset: PresetRules;
           options: ProcessOptions;
+          /** The page waits long enough for the precise model. */
+          precise: boolean;
       }
     | {
           id: number;
@@ -48,7 +50,9 @@ self.onmessage = async (event: MessageEvent<Request>) => {
                 break;
 
             case 'precise':
-                matting ??= await loadMatting(msg.paths);
+                matting ??= await loadMatting(msg.paths, (progress) =>
+                    (self as unknown as Worker).postMessage({ progress }),
+                );
                 reply(msg.id, { ready: matting !== null });
                 break;
 
@@ -60,7 +64,7 @@ self.onmessage = async (event: MessageEvent<Request>) => {
                     msg.preset,
                     m,
                     msg.options,
-                    matting,
+                    msg.precise ? matting : null,
                 );
                 prepared.set(msg.key, p);
                 reply(msg.id, result);

@@ -9,6 +9,7 @@ import FileToolsDialog from '@/components/dashboard/FileToolsDialog.vue';
 import OrderCard from '@/components/dashboard/OrderCard.vue';
 import PhotoEditor from '@/components/dashboard/PhotoEditor.vue';
 import KeepPhotosDialog from '@/components/dashboard/KeepPhotosDialog.vue';
+import PhotoModelProgress from '@/components/dashboard/PhotoModelProgress.vue';
 import PromptDialog from '@/components/dashboard/PromptDialog.vue';
 import ServiceDialog from '@/components/dashboard/ServiceDialog.vue';
 import { useAutoProcess } from '@/composables/useAutoProcess';
@@ -286,6 +287,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         >
             ⚠ {{ t('board.agent_offline') }}
         </div>
+
+        <PhotoModelProgress />
 
         <div
             v-if="counters.length"
