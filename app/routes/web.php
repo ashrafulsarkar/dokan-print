@@ -10,12 +10,14 @@ use App\Http\Controllers\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Admin\SystemController as AdminSystemController;
 use App\Http\Controllers\Channels\TelegramWebhookController;
 use App\Http\Controllers\Channels\WhatsAppWebhookController;
+use App\Http\Controllers\Customer\CardController as CustomerCardController;
 use App\Http\Controllers\Customer\CvController as CustomerCvController;
 use App\Http\Controllers\Customer\OrderController as CustomerOrderController;
 use App\Http\Controllers\Customer\OrderPaymentController as CustomerOrderPaymentController;
 use App\Http\Controllers\Customer\ShopPageController;
 use App\Http\Controllers\Customer\UploadController;
 use App\Http\Controllers\Dashboard\BillingController;
+use App\Http\Controllers\Dashboard\CardCopyController as DashboardCardCopyController;
 use App\Http\Controllers\Dashboard\ChannelController;
 use App\Http\Controllers\Dashboard\CounterController;
 use App\Http\Controllers\Dashboard\CreditController;
@@ -89,6 +91,8 @@ Route::post('s/{shop:slug}/uploads/{upload}/photo', [UploadController::class, 'p
     ->middleware('throttle:customer-chunks')->name('customer.uploads.photo');
 Route::post('s/{shop:slug}/orders', [CustomerOrderController::class, 'store'])->name('customer.orders.store');
 // CV builder (Phase 5)
+Route::get('s/{shop:slug}/card', [CustomerCardController::class, 'show'])->name('customer.card');
+Route::post('s/{shop:slug}/card', [CustomerCardController::class, 'store'])->middleware('throttle:10,1')->name('customer.card.store');
 Route::get('s/{shop:slug}/cv', [CustomerCvController::class, 'show'])->name('customer.cv');
 Route::post('s/{shop:slug}/cv/preview', [CustomerCvController::class, 'preview'])->middleware('throttle:20,1')->name('customer.cv.preview');
 Route::post('s/{shop:slug}/cv', [CustomerCvController::class, 'store'])->middleware('throttle:10,1')->name('customer.cv.store');
@@ -184,6 +188,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('{customer}/adjustments', [CreditController::class, 'adjustment'])->name('.adjustments');
             Route::get('{customer}/statement/{month}', [CreditController::class, 'statement'])->name('.statement');
         });
+
+        // Card copy at the counter (walk-in customers)
+        Route::get('dashboard/card-copy', [DashboardCardCopyController::class, 'create'])->middleware('feature:nid_tool')->name('dashboard.card-copy');
+        Route::post('dashboard/card-copy', [DashboardCardCopyController::class, 'store'])->middleware(['feature:nid_tool', 'throttle:30,1'])->name('dashboard.card-copy.store');
 
         // CV builder at the counter (Phase 5)
         Route::get('dashboard/cv', [DashboardCvController::class, 'create'])->name('dashboard.cv');

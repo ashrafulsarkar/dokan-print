@@ -22,6 +22,7 @@ import {
     Users,
     Wrench,
     Download,
+    IdCard,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -150,6 +151,15 @@ const shopNavItems = computed<NavItem[]>(() => [
                         },
                     ]
                   : []),
+          ]
+        : []),
+    ...(can('nid_tool')
+        ? [
+              {
+                  title: t('card.nav'),
+                  href: dashboardRoutes.cardCopy(),
+                  icon: IdCard,
+              },
           ]
         : []),
     { title: t('nav.cv'), href: dashboardRoutes.cv(), icon: FileText },

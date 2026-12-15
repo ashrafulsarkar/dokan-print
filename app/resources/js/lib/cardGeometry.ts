@@ -15,6 +15,24 @@ export const CARD_PX = {
     h: Math.round((CARD_MM.h / 25.4) * 300),
 } as const;
 
+/** A passport's data page (ID-3): 125 × 88 mm. */
+export const PASSPORT_MM = { w: 125, h: 88 } as const;
+
+/** The real size of what is copied: a passport page or an ID-1 card. */
+export function docMm(kind: string): { w: number; h: number } {
+    return kind === 'passport' ? PASSPORT_MM : CARD_MM;
+}
+
+/** The straightened output for a kind, at 300 DPI. */
+export function docPx(kind: string): { w: number; h: number } {
+    const mm = docMm(kind);
+
+    return {
+        w: Math.round((mm.w / 25.4) * 300),
+        h: Math.round((mm.h / 25.4) * 300),
+    };
+}
+
 /**
  * Four points → [top-left, top-right, bottom-right, bottom-left], whatever order they
  * came in (smallest x+y is top-left, largest is bottom-right; y−x splits the other two).
@@ -61,8 +79,11 @@ export function quadArea(c: Pt[]): number {
 }
 
 /** When nothing is found: a card-shaped box in the middle of the picture. */
-export function fallbackCorners(w: number, h: number): [Pt, Pt, Pt, Pt] {
-    const ratio = CARD_MM.w / CARD_MM.h;
+export function fallbackCorners(
+    w: number,
+    h: number,
+    ratio: number = CARD_MM.w / CARD_MM.h,
+): [Pt, Pt, Pt, Pt] {
     let bw = w * 0.8;
     let bh = bw / ratio;
 

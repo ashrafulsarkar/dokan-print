@@ -48,6 +48,12 @@ const name = ref('');
 const phone = ref('');
 const wantSms = ref(false);
 const counterId = ref<number | null>(props.counterId);
+// The card page keeps the counter picked here (or from the counter's QR link).
+const cardHref = computed(() =>
+    props.shop.card_url && counterId.value
+        ? `${props.shop.card_url}?counter=${counterId.value}`
+        : (props.shop.card_url ?? ''),
+);
 const keepPhotos = ref(false);
 const showMore = ref(props.shop.phone_required);
 const submitting = ref(false);
@@ -333,6 +339,22 @@ onMounted(() => {
             >
                 {{ shop.welcome_message }}
             </p>
+            <a
+                v-if="shop.card_url && shop.accepting"
+                :href="cardHref"
+                class="flex items-center gap-3 rounded-xl border bg-white p-3 text-left dark:bg-slate-900"
+                data-test="card-link"
+            >
+                <span class="text-2xl">🪪</span>
+                <span>
+                    <span class="block font-semibold">{{
+                        t('card.link')
+                    }}</span>
+                    <span class="block text-sm text-slate-500">{{
+                        t('card.link_hint')
+                    }}</span>
+                </span>
+            </a>
             <a
                 v-if="shop.cv_url && shop.accepting"
                 :href="shop.cv_url"
