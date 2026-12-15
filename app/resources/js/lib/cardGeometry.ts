@@ -18,20 +18,37 @@ export const CARD_PX = {
 /** A passport's data page (ID-3): 125 × 88 mm. */
 export const PASSPORT_MM = { w: 125, h: 88 } as const;
 
-/** The real size of what is copied: a passport page or an ID-1 card. */
+/** A birth certificate: one upright A4 page, no back. */
+export const PAGE_MM = { w: 210, h: 297 } as const;
+
+/** Whether a kind is a single sheet of paper instead of a two-sided card. */
+export const isPage = (kind: string) => kind === 'birth';
+
+/** The real size of what is copied: an A4 page, a passport page or an ID-1 card. */
 export function docMm(kind: string): { w: number; h: number } {
+    if (isPage(kind)) {
+        return PAGE_MM;
+    }
+
     return kind === 'passport' ? PASSPORT_MM : CARD_MM;
 }
 
-/** The straightened output for a kind, at 300 DPI. */
+/** The straightened output for a kind: 300 DPI, or 200 DPI for a whole A4 page. */
 export function docPx(kind: string): { w: number; h: number } {
     const mm = docMm(kind);
+    const dpi = isPage(kind) ? 200 : 300;
 
     return {
-        w: Math.round((mm.w / 25.4) * 300),
-        h: Math.round((mm.h / 25.4) * 300),
+        w: Math.round((mm.w / 25.4) * dpi),
+        h: Math.round((mm.h / 25.4) * dpi),
     };
 }
+
+/** Longest side the photo is kept at: a whole page needs more detail than a card. */
+export const sourceMax = (kind: string) => (isPage(kind) ? 3000 : 2000);
+
+/** JPEG quality of the straightened picture (a page is six times a card's pixels). */
+export const jpegQuality = (kind: string) => (isPage(kind) ? 0.85 : 0.92);
 
 /**
  * Four points → [top-left, top-right, bottom-right, bottom-left], whatever order they
@@ -66,6 +83,25 @@ export function landscapeCorners(c: [Pt, Pt, Pt, Pt]): [Pt, Pt, Pt, Pt] {
     return vertical > horizontal ? [bl, tl, tr, br] : c;
 }
 
+/**
+ * The same for an output of any shape: a page comes out standing up, a card lying down.
+ */
+export function orientCorners(
+    c: [Pt, Pt, Pt, Pt],
+    portrait: boolean,
+): [Pt, Pt, Pt, Pt] {
+    const turned = landscapeCorners(c);
+
+    if (!portrait) {
+        return turned;
+    }
+
+    // Already standing up when the landscape rule wanted to turn it.
+    const [tl, tr, br, bl] = c;
+
+    return turned === c ? [bl, tl, tr, br] : c;
+}
+
 /** Quadrilateral area (shoelace), for "is this big enough to be the card". */
 export function quadArea(c: Pt[]): number {
     let a = 0;
@@ -83,12 +119,13 @@ export function fallbackCorners(
     w: number,
     h: number,
     ratio: number = CARD_MM.w / CARD_MM.h,
+    fill = 0.8,
 ): [Pt, Pt, Pt, Pt] {
-    let bw = w * 0.8;
+    let bw = w * fill;
     let bh = bw / ratio;
 
-    if (bh > h * 0.8) {
-        bh = h * 0.8;
+    if (bh > h * fill) {
+        bh = h * fill;
         bw = bh * ratio;
     }
 
@@ -101,6 +138,19 @@ export function fallbackCorners(
         { x: x + bw, y: y + bh },
         { x, y: y + bh },
     ];
+}
+
+/** The starting box for a kind; a page is usually photographed filling the picture. */
+export function fallbackFor(
+    kind: string,
+    w: number,
+    h: number,
+): [Pt, Pt, Pt, Pt] {
+    const mm = docMm(kind);
+
+    return isPage(kind)
+        ? fallbackCorners(w, h, w > h ? mm.h / mm.w : mm.w / mm.h, 0.96)
+        : fallbackCorners(w, h, mm.w / mm.h);
 }
 
 /** Keep a dragged corner inside the picture. */

@@ -86,6 +86,33 @@ test('a passport copy uses the passport page size and refuses card-shaped pictur
         ->assertStatus(422)->assertJsonValidationErrors('front');
 });
 
+test('a birth certificate is one photo that fills an upright A4 page', function () {
+    $page = fn () => UploadedFile::fake()->createWithContent('b.jpg', jpegBytes(1654, 2339));
+
+    // A leftover back photo is not printed.
+    $res = sendCard($this, ['kind' => 'birth', 'front' => $page(), 'back' => $page()])->assertOk();
+
+    $item = Order::withoutGlobalScopes()->where('public_id', $res->json('public_id'))->sole()
+        ->items()->withoutGlobalScopes()->sole();
+    expect($item->original_name)->toBe(__('orders.card_kinds.birth'))
+        ->and($item->paper)->toBe('A4')
+        ->and($item->page_count)->toBe(1);
+
+    $raw = Storage::disk('local')->get($item->print_path);
+    expect(count((new Parser)->parseContent($raw)->getPages()))->toBe(1);
+
+    // One picture at 210 × 297 mm (595.28 × 841.89 pt) and no line to cut along.
+    preg_match_all('/stream\r?\n(.*?)endstream/s', $raw, $streams);
+    $content = implode("\n", array_map(fn ($s) => @gzuncompress(rtrim($s)) ?: '', $streams[1]));
+    expect(substr_count($content, '595.28 0 0 841.89 0.00 0.00 cm'))->toBe(1)
+        ->and(substr_count($content, ' Do'))->toBe(1)
+        ->and($content)->not->toContain(' re');
+
+    // A card-shaped picture is not a page.
+    sendCard($this, ['kind' => 'birth', 'back' => null])
+        ->assertStatus(422)->assertJsonValidationErrors('front');
+});
+
 test('the card page is closed without the plan feature or when the shop turns it off', function () {
     $this->shop->forceFill(['settings' => array_merge($this->shop->settings, ['accept_card' => false])])->save();
     $this->get(route('customer.card', $this->shop))->assertNotFound();

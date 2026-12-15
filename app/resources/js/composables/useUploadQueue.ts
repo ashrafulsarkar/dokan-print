@@ -1,25 +1,17 @@
 import { reactive, ref } from 'vue';
+import { chunkedUpload, postJson, UploadError } from '@/lib/chunkedUpload';
 import {
-    chunkedUpload,
-    csrfToken,
-    postJson,
-    UploadError,
-} from '@/lib/chunkedUpload';
-import {
-    decodable,
     imagesToPdf,
     inspectPdf,
     isImage,
     isPdf,
     isWord,
 } from '@/lib/pdfTools';
-import { photoEngine } from '@/photo-engine';
-import type { PresetRules, Warning } from '@/photo-engine/types';
 
 /**
- * Customer upload queue (§5.2): each file is prepared in the browser (photo engine, PDF
- * page count, pages → PDF) and sent in chunks straight away, so by the time the customer
- * taps "পাঠান" most of the work is done.
+ * Customer upload queue (§5.2): each file is sent in chunks straight away, so by the time
+ * the customer taps "পাঠান" most of the work is done. Documents are prepared here (PDF page
+ * count, pages → PDF); photos go up untouched and the shop's PC processes them (§6.2).
  */
 export type QueueKind = 'photo' | 'document' | 'paper';
 
@@ -33,17 +25,11 @@ export interface QueueItem {
     uploadId: string | null;
     preview: string | null;
     pages: number | null;
-    warnings: Warning[];
-    /** Photo engine cache key (for re-rendering another size). */
-    engineKey: string | null;
-    /** Preset the uploaded final photo was made for. */
-    presetId: number | null;
     retry: (() => void) | null;
 }
 
 export interface QueueOptions {
     uploadUrl: string;
-    photoUrl: (uploadId: string) => string;
     chunkBytes: number;
     maxBytes: number;
     messages: {
@@ -58,7 +44,6 @@ let seq = 0;
 
 export function useUploadQueue(o: QueueOptions) {
     const items = ref<QueueItem[]>([]);
-    const engine = photoEngine();
 
     function add(kind: QueueKind, name: string): QueueItem {
         const item = reactive<QueueItem>({
@@ -71,9 +56,6 @@ export function useUploadQueue(o: QueueOptions) {
             uploadId: null,
             preview: null,
             pages: null,
-            warnings: [],
-            engineKey: null,
-            presetId: null,
             retry: null,
         });
         items.value.push(item);
@@ -122,7 +104,7 @@ export function useUploadQueue(o: QueueOptions) {
         return file.size > o.maxBytes;
     }
 
-    async function addPhotos(files: File[], preset: PresetRules | null) {
+    function addPhotos(files: File[]) {
         for (const file of files) {
             const item = add('photo', file.name || 'photo.jpg');
 
@@ -137,92 +119,8 @@ export function useUploadQueue(o: QueueOptions) {
             }
 
             item.preview = URL.createObjectURL(file);
-            void processPhoto(item, file, preset);
+            void send(item, file, 'photo');
         }
-    }
-
-    async function processPhoto(
-        item: QueueItem,
-        file: File,
-        preset: PresetRules | null,
-    ) {
-        const result = preset
-            ? await engine.process(
-                  await decodable(file).catch(() => file),
-                  preset,
-                  { processedOn: 'customer' },
-              )
-            : null;
-
-        if (!result) {
-            // Fallback: the original goes up untouched; the dashboard processes it (§6.2).
-            await send(item, file, 'photo');
-
-            return;
-        }
-
-        item.engineKey = result.key;
-        item.presetId = preset!.id;
-        item.warnings = result.warnings;
-        swapPreview(item, result.final);
-
-        await send(item, result.straightened, 'photo', {
-            mask: result.mask,
-            final: result.final,
-            thumb: result.thumb,
-            photo_params: JSON.stringify(result.params),
-            warnings: JSON.stringify(result.warnings),
-        });
-    }
-
-    /** Customer picked another size: re-crop from cached face data and replace the final. */
-    async function changePreset(preset: PresetRules) {
-        await Promise.all(
-            items.value
-                .filter((i) => i.kind === 'photo' && i.engineKey)
-                .map(async (item) => {
-                    if (item.presetId === preset.id) {
-                        return;
-                    }
-
-                    const result = await engine.rerender(
-                        item.engineKey!,
-                        preset,
-                        { processedOn: 'customer' },
-                    );
-                    if (!result) {
-                        return;
-                    }
-
-                    item.warnings = result.warnings;
-                    swapPreview(item, result.final);
-
-                    // Wait for the main upload to finish before replacing its final photo.
-                    while (
-                        item.status === 'uploading' ||
-                        item.status === 'preparing'
-                    ) {
-                        await new Promise((r) => setTimeout(r, 300));
-                    }
-
-                    if (!item.uploadId) {
-                        return;
-                    }
-
-                    const form = new FormData();
-                    form.append('final', result.final, 'final.jpg');
-                    form.append('photo_params', JSON.stringify(result.params));
-                    form.append('warnings', JSON.stringify(result.warnings));
-
-                    try {
-                        await postForm(o.photoUrl(item.uploadId), form);
-                        item.presetId = preset.id;
-                    } catch {
-                        // Keep the old crop; the server ignores params for a different preset and the
-                        // dashboard re-processes it.
-                    }
-                }),
-        );
     }
 
     async function addDocuments(files: File[]) {
@@ -300,9 +198,6 @@ export function useUploadQueue(o: QueueOptions) {
     }
 
     function remove(item: QueueItem) {
-        if (item.engineKey) {
-            engine.forget(item.engineKey);
-        }
         if (item.preview) {
             URL.revokeObjectURL(item.preview);
         }
@@ -318,34 +213,9 @@ export function useUploadQueue(o: QueueOptions) {
         addPhotos,
         addDocuments,
         addPaperPages,
-        changePreset,
         remove,
         clear,
-        warmUp: () => engine.warmUp(),
     };
-}
-
-function swapPreview(item: QueueItem, blob: Blob) {
-    if (item.preview) {
-        URL.revokeObjectURL(item.preview);
-    }
-    item.preview = URL.createObjectURL(blob);
-}
-
-async function postForm(url: string, form: FormData) {
-    const res = await fetch(url, {
-        method: 'POST',
-        body: form,
-        credentials: 'same-origin',
-        headers: {
-            Accept: 'application/json',
-            'X-XSRF-TOKEN': csrfToken() ?? '',
-            'X-Requested-With': 'XMLHttpRequest',
-        },
-    });
-    if (!res.ok) {
-        throw new UploadError(`HTTP ${res.status}`, res.status);
-    }
 }
 
 export { postJson };

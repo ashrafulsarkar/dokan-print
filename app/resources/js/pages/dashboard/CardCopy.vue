@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { IdCard } from '@lucide/vue';
 import { Head, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CardSides from '@/components/card/CardSides.vue';
 import { detectCorners, loadOpenCv } from '@/lib/cardDetect';
+import { isPage } from '@/lib/cardGeometry';
 import type { Pt } from '@/lib/cardGeometry';
 import dashboard from '@/routes/dashboard';
 
@@ -34,7 +36,7 @@ async function detect(
     loadingCv.value = true;
 
     try {
-        return detectCorners(await loadOpenCv(), canvas);
+        return detectCorners(await loadOpenCv(), canvas, kind.value);
     } catch (e) {
         // No OpenCV (offline, old browser): the shop places the corners by hand.
         console.warn('[card copy]', e);
@@ -47,7 +49,9 @@ async function detect(
 
 async function send() {
     if (!editor.value?.ready()) {
-        errors.value = { front: t('card.need_front') };
+        errors.value = {
+            front: t(isPage(kind.value) ? 'card.need_page' : 'card.need_front'),
+        };
 
         return;
     }
@@ -88,7 +92,12 @@ async function send() {
     <Head :title="t('card.tool_title')" />
     <div class="max-w-4xl space-y-5 p-4">
         <div>
-            <h1 class="text-xl font-semibold">🪪 {{ t('card.tool_title') }}</h1>
+            <h1 class="text-xl font-semibold">
+                <IdCard
+                    class="mr-1 inline size-[1.2em] align-[-0.2em] text-teal-700 dark:text-teal-300"
+                    aria-hidden="true"
+                />{{ t('card.tool_title') }}
+            </h1>
             <p class="text-sm text-slate-600 dark:text-slate-300">
                 {{ t('card.tool_intro') }}
             </p>
@@ -116,9 +125,11 @@ async function send() {
         <p class="text-xs text-slate-500">
             {{
                 t(
-                    kind === 'passport'
-                        ? 'card.a4_note_passport'
-                        : 'card.a4_note',
+                    isPage(kind)
+                        ? 'card.a4_note_page'
+                        : kind === 'passport'
+                          ? 'card.a4_note_passport'
+                          : 'card.a4_note',
                 )
             }}
         </p>

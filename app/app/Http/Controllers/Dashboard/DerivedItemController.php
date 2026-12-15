@@ -20,8 +20,9 @@ class DerivedItemController extends Controller
         $this->authorize('update', $order);
         $data = $request->validate([
             'front' => ['required', 'file', 'max:4096'],
-            'back' => ['nullable', 'file', 'max:4096'],
-            'items' => ['required', 'array', 'min:1', 'max:2'],
+            // A birth certificate has one page: a second photo must not vanish silently.
+            'back' => ['nullable', 'prohibited_if:kind,birth', 'file', 'max:4096'],
+            'items' => ['required', 'array', 'min:1', $request->input('kind') === 'birth' ? 'max:1' : 'max:2'],
             'items.*' => ['integer'],
             'kind' => ['nullable', 'in:nid,birth,student,license'],
         ]);

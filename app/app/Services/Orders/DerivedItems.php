@@ -22,7 +22,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Items the shop makes out of other items in the same order:
- * - NID / card copy (§7.1): the two straightened card sides → one A4 page at 85.6×54 mm.
+ * - NID / card copy (§7.1): the two straightened card sides → one A4 page at 85.6×54 mm;
+ *   a birth certificate is one photo → a full A4 page.
  * - File tools (§7.2): merged / trimmed / compressed PDF made in the shop's browser.
  * - A shared photo sheet (§6.4): several people's photos on one sheet to save paper.
  *
@@ -56,7 +57,7 @@ class DerivedItems
 
         foreach (array_filter(['front' => $front, 'back' => $back]) as $side => $file) {
             try {
-                $this->cards->check($file, $side);
+                $this->cards->check($file, $side, $kind);
             } catch (ValidationException $e) {
                 $this->files->delete(...array_values($paths));
 
@@ -66,7 +67,7 @@ class DerivedItems
             $paths[$side] = $file->storeAs($dir, basename($this->files->newPath($dir, 'jpg')), 'local');
         }
 
-        $bytes = $this->cards->pdf(array_map(fn ($p) => $this->files->absolute($p), array_values($paths)));
+        $bytes = $this->cards->pdf(array_map(fn ($p) => $this->files->absolute($p), array_values($paths)), $kind);
         $printPath = $this->files->put($this->files->newPath($dir, 'pdf'), $bytes);
         $first = $sources->first();
 
@@ -231,6 +232,7 @@ class DerivedItems
             $preset->width_mm,
             $preset->height_mm,
             $paper,
+            $preset->borderMm(),
         );
 
         $this->files->delete($sheet->print_path);

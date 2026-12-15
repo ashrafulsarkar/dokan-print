@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { boxMean, composite, refineMask, resample } from '../mask';
+import {
+    boxMean,
+    colourVote,
+    composite,
+    dropSpikes,
+    refineMask,
+    resample,
+} from '../mask';
 
 describe('boxMean', () => {
     it('keeps a flat image flat and averages a step', () => {
@@ -65,6 +72,49 @@ describe('refineMask', () => {
         const alpha = refineMask(confidence, photo(w, h, 2), w, h);
         expect(alpha[0]).toBe(1);
         expect(alpha[9]).toBe(0);
+    });
+});
+
+describe('colourVote', () => {
+    // Person (dark) | unsure band | wall (light); the band's true edge is at x = 20.
+    const w = 40;
+    const h = 9;
+    const at = (f: (x: number) => number) =>
+        Float32Array.from({ length: w * h }, (_, i) => f(i % w));
+    const confidence = at((x) => (x < 15 ? 1 : x < 25 ? 0.6 : 0));
+    const mask = at((x) => (x < 15 ? 1 : x < 25 ? 0.5 : 0));
+    const rgb = (wall: number) =>
+        Float32Array.from({ length: w * h * 3 }, (_, i) =>
+            Math.floor(i / 3) % w < 20 ? 30 : wall,
+        );
+
+    it('gives each unsure pixel to the side whose colour it has', () => {
+        const out = colourVote(confidence, mask, rgb(200), w, h, 14);
+        expect(out[4 * w + 18]).toBeGreaterThan(0.9);
+        expect(out[4 * w + 22]).toBeLessThan(0.1);
+    });
+
+    it('changes nothing when both sides have the same colour', () => {
+        const out = colourVote(confidence, mask, rgb(30), w, h, 14);
+        expect(out[4 * w + 18]).toBeCloseTo(0.5);
+        expect(out[4 * w + 22]).toBeCloseTo(0.5);
+    });
+});
+
+describe('dropSpikes', () => {
+    it('removes a thin bar and keeps the body it touches', () => {
+        const w = 30;
+        const h = 30;
+        // Body: left 15 columns. Bar: 3 rows running off to the right.
+        const mask = Float32Array.from({ length: w * h }, (_, i) => {
+            const y = Math.floor(i / w);
+
+            return i % w < 15 || (y >= 10 && y < 13) ? 1 : 0;
+        });
+        const out = dropSpikes(mask, w, h, 2);
+        expect(out[11 * w + 22]).toBe(0);
+        expect(out[11 * w + 14]).toBe(1);
+        expect(out[0]).toBe(1);
     });
 });
 

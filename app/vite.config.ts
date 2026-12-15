@@ -40,10 +40,35 @@ function copyOpenCv() {
     };
 }
 
+/**
+ * ONNX Runtime Web for the precise background model (photo-engine/matting.ts), also used
+ * by the print agent from here. Bump CACHE in public/sw.js when its version changes.
+ */
+function copyOnnxRuntime() {
+    return {
+        name: 'dokanprint-copy-onnxruntime',
+        buildStart() {
+            const from = 'node_modules/onnxruntime-web/dist';
+            const to = 'public/vendor/ort';
+            if (existsSync(from)) {
+                mkdirSync(to, { recursive: true });
+                // .js: not every server sends .mjs as JavaScript.
+                cpSync(`${from}/ort.webgpu.bundle.min.mjs`, `${to}/ort.js`);
+                cpSync(
+                    `${from}/ort-wasm-simd-threaded.asyncify.wasm`,
+                    `${to}/ort-wasm-simd-threaded.asyncify.wasm`,
+                );
+                cpSync('public/models/.htaccess', `${to}/.htaccess`);
+            }
+        },
+    };
+}
+
 export default defineConfig({
     plugins: lazyPlugins(() => [
         copyMediapipeWasm(),
         copyOpenCv(),
+        copyOnnxRuntime(),
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.ts'],
             refresh: true,

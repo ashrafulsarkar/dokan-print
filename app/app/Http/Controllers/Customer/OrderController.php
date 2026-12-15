@@ -143,6 +143,8 @@ class OrderController extends Controller
             'token_no' => $order->token_no,
             'token_date' => $order->token_date->toDateString(),
             'stage' => $order->status->customerStage(),
+            // Handed over or cancelled: the phone takes the token off its list.
+            'done' => ! in_array($order->status, OrderStatus::open(), true),
             'problem_message' => $order->status === OrderStatus::NeedsCustomer ? $order->problem_message : null,
             'cancel_reason' => $order->status === OrderStatus::Cancelled ? $order->cancel_reason : null,
             'total' => $order->total > 0 ? Money::short($order->total) : null,

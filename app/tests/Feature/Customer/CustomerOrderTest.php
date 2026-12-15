@@ -178,6 +178,16 @@ test('the status page shows the problem and accepts a new photo on the same toke
     expect($order->fresh()->items)->toHaveCount(2)->and($order->fresh()->status)->toBe(OrderStatus::Review);
 });
 
+test('an order is done for the customer once it is handed over or cancelled', function () {
+    $order = placeOrder($this->shop, [['upload_id' => processedPhotoUpload($this->shop)->id]]);
+
+    foreach (OrderStatus::cases() as $status) {
+        $order->update(['status' => $status]);
+        $this->getJson(route('customer.order.status', $order->public_id))
+            ->assertJsonPath('done', in_array($status, [OrderStatus::Delivered, OrderStatus::Cancelled], true));
+    }
+});
+
 test('unknown order ids give 404', function () {
     $this->get(route('customer.order', '01HZZZZZZZZZZZZZZZZZZZZZZZ'))->assertNotFound();
 });

@@ -35,4 +35,11 @@ return [
     // Photo sheet layout (§6.4).
     'sheet_margin_mm' => 2.0,
     'sheet_gap_mm' => 2.0,
+    // White edge between the cut line and the picture, as studios here print them. It lies
+    // inside the cut size, so a passport photo is still 35×45 mm. Keyed by preset slug;
+    // visa photos have none: embassies measure the head in the whole photo.
+    'photo_border_mm' => [
+        'bd-passport' => 1.5,
+        'stamp' => 1.0,
+    ],
 ];

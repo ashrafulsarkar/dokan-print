@@ -7,7 +7,7 @@
 const CACHE = 'dokanprint-engine-v2';
 const SHELL = 'dokanprint-shell-v1';
 const OFFLINE = '/offline';
-const CACHED = [/^\/models\//, /^\/mediapipe\//, /^\/vendor\/opencv\//];
+const CACHED = [/^\/models\//, /^\/mediapipe\//, /^\/vendor\/(opencv|ort)\//];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(

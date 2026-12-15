@@ -1,11 +1,13 @@
 <?php
 
 use App\Enums\OrderStatus;
+use App\Enums\Paper;
 use App\Enums\ProcessingStatus;
 use App\Enums\UploadKind;
 use App\Models\PhotoPreset;
 use App\Models\PrintJob;
 use App\Services\Files\FileStore;
+use App\Services\Photos\SheetBuilder;
 use App\Services\Printing\PrintService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
@@ -194,4 +196,27 @@ test('an editor save without a new mask keeps using the stored one for the backg
         ->and($item->photo_params['background'])->toBe('#e5e7eb')
         ->and($item->photo_params['brightness'])->toBe(12)
         ->and($item->mask_path)->not->toBeNull();
+});
+
+test('a passport photo gets a white edge inside the cut line, a visa photo does not', function () {
+    $image = imagecreatetruecolor(413, 531);
+    imagefill($image, 0, 0, imagecolorallocate($image, 47, 128, 237));
+    $path = tempnam(sys_get_temp_dir(), 'photo');
+    imagejpeg($image, $path);
+
+    expect(passport()->borderMm())->toBe(1.5)
+        ->and(PhotoPreset::where('slug', 'us-visa-2in')->firstOrFail()->borderMm())->toBe(0.0);
+
+    $builder = app(SheetBuilder::class);
+    $plain = $builder->build([['path' => $path, 'copies' => 8]], 35, 45, Paper::R4);
+    $edged = $builder->build([['path' => $path, 'copies' => 8]], 35, 45, Paper::R4, 1.5);
+    $a4 = fn (float $border) => $builder->build([['path' => $path, 'copies' => 1]], 35, 45, Paper::A4, $border)['layout']['per_sheet'];
+    expect($a4(0))->toBe(30)->and($a4(1.5))->toBe(32);
+    unlink($path);
+
+    // Same cut size, but photos with an edge share one cut line instead of having a gap.
+    expect($edged['layout']['cell_w'])->toBe($plain['layout']['cell_w'])
+        ->and($plain['layout']['gap'])->toBe(2.0)
+        ->and($edged['layout']['gap'])->toBe(0.0)
+        ->and($edged['layout']['per_sheet'])->toBe(8);
 });

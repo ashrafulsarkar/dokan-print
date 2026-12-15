@@ -1,10 +1,10 @@
 /**
- * DokanPrint Photo Engine — public API used by the customer page, the shop dashboard and
- * the agent's counter window (§3, §6.2). It runs silently: callers only see progress.
+ * DokanPrint Photo Engine — public API used by the shop dashboard and the agent's counter
+ * window (§3, §6.2). Photos are processed on the shop's PC; the customer's phone only
+ * uploads them. It runs silently: callers only see progress.
  *
  * Never blocks an order: if the browser is too old, the models fail to load or a photo
- * takes longer than 10 seconds, `process` resolves to null and the caller uploads the
- * original photo instead (server marks it auto_pending).
+ * takes too long, `process` resolves to null and the original photo is kept.
  */
 import { DEFAULT_PATHS } from './models';
 import type { ModelPaths } from './models';
@@ -23,6 +23,10 @@ export {
 
 export const PROCESS_TIMEOUT_MS = 10_000;
 export const INIT_TIMEOUT_MS = 25_000;
+/** The precise model: ~114 MB on the shop's line the first time, then from the cache. */
+export const PRECISE_INIT_TIMEOUT_MS = 10 * 60_000;
+/** Its first photo also prepares the graphics card (~10 s on an old built-in one). */
+export const PRECISE_TIMEOUT_MS = 60_000;
 
 export type ClientResult = Omit<EngineResult, 'analysis'> & {
     key: string;
@@ -65,6 +69,11 @@ function createWorker(): Worker {
     }
 }
 
+/** A phone or tablet: too weak, and too costly a download, for the precise model. */
+export function isMobile(): boolean {
+    return /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+}
+
 /** Model URLs resolved against the page, so a worker served from elsewhere (dev) loads them from the app. */
 function absolutePaths(paths: ModelPaths): ModelPaths {
     const abs = (p: string) => new URL(p, location.href).href;
@@ -74,6 +83,10 @@ function absolutePaths(paths: ModelPaths): ModelPaths {
         wasmBase: abs(paths.wasmBase),
         faceModel: abs(paths.faceModel),
         segmenterModel: abs(paths.segmenterModel),
+        precise: paths.precise && {
+            ort: abs(paths.precise.ort),
+            matting: abs(paths.precise.matting),
+        },
     };
 }
 
@@ -85,10 +98,11 @@ export class PhotoEngine {
         { resolve: (v: unknown) => void; reject: (e: Error) => void }
     >();
     private ready: Promise<boolean> | null = null;
+    private precise: Promise<boolean> = Promise.resolve(false);
 
     constructor(private paths: ModelPaths = DEFAULT_PATHS) {}
 
-    /** Start downloading models (call early, e.g. when "ছবি" is tapped). */
+    /** Start downloading models (call early, e.g. when the order board opens). */
     warmUp(): Promise<boolean> {
         if (this.ready) {
             return this.ready;
@@ -112,11 +126,32 @@ export class PhotoEngine {
             return (this.ready = Promise.resolve(false));
         }
 
-        this.ready = this.call(
-            'init',
-            { paths: absolutePaths(this.paths) },
-            INIT_TIMEOUT_MS,
-        ).then(
+        const paths = absolutePaths(this.paths);
+        const init = this.call('init', { paths }, INIT_TIMEOUT_MS);
+
+        if (paths.precise && !isMobile()) {
+            this.precise = init
+                .then(() =>
+                    this.call(
+                        'precise',
+                        { paths: paths.precise },
+                        PRECISE_INIT_TIMEOUT_MS,
+                    ),
+                )
+                .then(
+                    (r) => (r as { ready: boolean }).ready,
+                    (e: Error) => {
+                        console.warn(
+                            '[photo-engine] precise model not loaded:',
+                            e.message,
+                        );
+
+                        return false;
+                    },
+                );
+        }
+
+        this.ready = init.then(
             () => true,
             (e: Error) => {
                 console.warn(
@@ -141,13 +176,15 @@ export class PhotoEngine {
             return null;
         }
 
+        // Worth the wait: a photo done by the small model is not done again later.
+        const precise = await this.precise;
         const key = `p${++this.seq}`;
 
         try {
             const result = (await this.call(
                 'process',
                 { key, file, preset: plain(preset), options: plain(options) },
-                PROCESS_TIMEOUT_MS,
+                precise ? PRECISE_TIMEOUT_MS : PROCESS_TIMEOUT_MS,
             )) as EngineResult;
 
             return { ...result, key };
@@ -156,8 +193,8 @@ export class PhotoEngine {
                 '[photo-engine] photo failed, using fallback:',
                 (e as Error).message,
             );
-            // A photo that takes >10 s means this device is too slow: stop trying, so the
-            // rest of the photos go up as originals straight away (§6.2 fallback).
+            // A timeout means this device is too slow: stop trying, so the rest of the
+            // photos do not wait for nothing (§6.2 fallback).
             if (e instanceof Error && e.message === 'timeout') {
                 this.terminate();
                 this.ready = Promise.resolve(false);

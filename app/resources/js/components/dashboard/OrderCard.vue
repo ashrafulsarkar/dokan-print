@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { IdCard } from '@lucide/vue';
 import { router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -398,7 +399,10 @@ defineExpose({ printAll, firstItem: () => props.order.items[0] });
                 data-test="card-copy"
                 @click="openCardCopy"
             >
-                🪪 {{ t('tools.card_copy') }}
+                <IdCard
+                    class="mr-1 inline size-[1.2em] align-[-0.2em] text-teal-700 dark:text-teal-300"
+                    aria-hidden="true"
+                />{{ t('tools.card_copy') }}
             </button>
             <button
                 v-if="canTools"

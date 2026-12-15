@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { IdCard } from '@lucide/vue';
+import { useDocumentVisibility, useIntervalFn } from '@vueuse/core';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CustomerShell from '@/components/customer/CustomerShell.vue';
 import { postJson, useUploadQueue } from '@/composables/useUploadQueue';
 import type { QueueKind } from '@/composables/useUploadQueue';
 import { localDigits } from '@/i18n';
 import { UploadError } from '@/lib/chunkedUpload';
-import { recentOrders, rememberOrder } from '@/lib/recentOrders';
+import {
+    openOrders,
+    refreshOpenOrders,
+    rememberOrder,
+} from '@/lib/recentOrders';
 import type { RecentOrder } from '@/lib/recentOrders';
 import customer from '@/routes/customer';
 import type { CustomerShop, PresetRules, UploadLimits } from '@/types/dokan';
@@ -25,8 +31,6 @@ const { t } = useI18n();
 
 const queue = useUploadQueue({
     uploadUrl: customer.uploads.store(props.shop.slug).url,
-    photoUrl: (id) =>
-        customer.uploads.photo({ shop: props.shop.slug, upload: id }).url,
     chunkBytes: props.limits.chunk_bytes,
     maxBytes: props.limits.max_bytes,
     messages: {
@@ -72,14 +76,6 @@ const photoInput = ref<HTMLInputElement | null>(null);
 const docInput = ref<HTMLInputElement | null>(null);
 const paperInput = ref<HTMLInputElement | null>(null);
 
-const enginePreset = computed<PresetRules | null>(
-    () =>
-        props.presets.find(
-            (p) => p.id === (chosenPresetId.value ?? props.defaultPresetId),
-        ) ??
-        props.presets[0] ??
-        null,
-);
 const hasPhotos = computed(() =>
     queue.items.value.some((i) => i.kind === 'photo'),
 );
@@ -107,7 +103,6 @@ const canSubmit = computed(
 
 function pick(kind: QueueKind) {
     if (kind === 'photo') {
-        void queue.warmUp(); // start downloading the models as soon as "ছবি" is tapped
         photoInput.value?.click();
     } else if (kind === 'paper') {
         paperInput.value?.click();
@@ -126,7 +121,7 @@ function onFiles(kind: QueueKind, e: Event) {
     }
 
     if (kind === 'photo') {
-        void queue.addPhotos(files, enginePreset.value);
+        queue.addPhotos(files);
     } else if (kind === 'paper') {
         void queue.addPaperPages(files);
     } else {
@@ -136,9 +131,6 @@ function onFiles(kind: QueueKind, e: Event) {
 
 function choosePreset(id: number) {
     chosenPresetId.value = chosenPresetId.value === id ? null : id;
-    if (enginePreset.value) {
-        void queue.changePreset(enginePreset.value);
-    }
 }
 
 function stepCopies(delta: number) {
@@ -224,12 +216,28 @@ async function submit() {
     }
 }
 
+/** Tokens the customer still waits for; finished ones drop off the list. */
+async function showRecent() {
+    recent.value = openOrders();
+    recent.value = await refreshOpenOrders();
+}
+
+// Back from the shop's counter or the status page: check again.
+const visibility = useDocumentVisibility();
+watch(visibility, (v) => v === 'visible' && void showRecent());
+// The list may stay open while the shop hands the order over.
+useIntervalFn(() => {
+    if (recent.value.length && visibility.value === 'visible') {
+        void showRecent();
+    }
+}, 30_000);
+
 function again() {
     done.value = null;
     note.value = '';
     copies.value = null;
     color.value = null;
-    recent.value = recentOrders();
+    void showRecent();
 }
 
 declare global {
@@ -270,7 +278,7 @@ function resetTurnstile() {
 }
 
 onMounted(() => {
-    recent.value = recentOrders();
+    void showRecent();
     loadTurnstile();
 
     if ('serviceWorker' in navigator) {
@@ -345,7 +353,10 @@ onMounted(() => {
                 class="flex items-center gap-3 rounded-xl border bg-white p-3 text-left dark:bg-slate-900"
                 data-test="card-link"
             >
-                <span class="text-2xl">🪪</span>
+                <IdCard
+                    class="size-8 shrink-0 text-teal-700 dark:text-teal-300"
+                    aria-hidden="true"
+                />
                 <span>
                     <span class="block font-semibold">{{
                         t('card.link')
@@ -567,14 +578,6 @@ onMounted(() => {
                                 {{ t('common.retry') }}
                             </button>
                         </p>
-                        <p
-                            v-if="
-                                item.warnings.length && item.status !== 'failed'
-                            "
-                            class="text-xs text-amber-700"
-                        >
-                            {{ t('upload.warnings_note') }}
-                        </p>
                     </div>
                     <button
                         type="button"
@@ -756,6 +759,7 @@ onMounted(() => {
             <div
                 v-if="recent.length && !queue.items.value.length"
                 class="space-y-2"
+                data-test="recent-orders"
             >
                 <h3 class="text-sm font-medium text-slate-500">
                     {{ t('upload.recent') }}

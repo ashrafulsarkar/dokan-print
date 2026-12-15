@@ -86,8 +86,6 @@ const stepIndex = computed(() =>
 // Problem re-upload: originals only; the dashboard processes them (§5.4).
 const queue = useUploadQueue({
     uploadUrl: customer.uploads.store(props.shop.slug).url,
-    photoUrl: (id) =>
-        customer.uploads.photo({ shop: props.shop.slug, upload: id }).url,
     chunkBytes: props.limits.chunk_bytes,
     maxBytes: 20 * 1048576,
     messages: {
@@ -150,7 +148,7 @@ async function onFiles(e: Event) {
     }
 
     sending.value = true;
-    await queue.addPhotos(files, null);
+    queue.addPhotos(files);
 
     while (
         queue.items.value.some(

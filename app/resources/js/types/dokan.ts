@@ -43,6 +43,8 @@ export interface OrderStatusPayload {
     token_no: number;
     token_date: string;
     stage: 'sent' | 'printing' | 'ready' | 'problem' | 'cancelled';
+    /** Handed over or cancelled. */
+    done: boolean;
     problem_message: string | null;
     cancel_reason: string | null;
     total: string | null;

@@ -25,7 +25,7 @@ import {
 } from '@/photo-engine';
 import { luminanceHistogram } from '@/photo-engine/adjust';
 import { canvasToBlob, drawScaled } from '@/photo-engine/canvas';
-import { centredCropBox, fitWithin } from '@/photo-engine/geometry';
+import { centredCropBox, fitWithin, turnCrop } from '@/photo-engine/geometry';
 import dashboard from '@/routes/dashboard';
 import type { BoardItem, PhotoParams, PresetRules } from '@/types/dokan';
 
@@ -59,6 +59,7 @@ const sendStraightened = ref(false);
 const loading = ref(true);
 const failed = ref(false);
 const saving = ref(false);
+const saveFailed = ref(false);
 const guides = ref(true);
 const canvas = ref<HTMLCanvasElement | null>(null);
 
@@ -72,12 +73,7 @@ const displayH = computed(() =>
 );
 const backgrounds = computed(() =>
     Array.from(
-        new Set([
-            preset.value?.background ?? '#ffffff',
-            '#ffffff',
-            '#dbeafe',
-            '#e5e7eb',
-        ]),
+        new Set([preset.value?.background ?? '#ffffff', '#ffffff', '#2f80ed']),
     ),
 );
 
@@ -326,13 +322,35 @@ function onWheel(e: WheelEvent) {
     zoom(e.deltaY < 0 ? 1.05 : 1 / 1.05);
 }
 
+/** Turn about the point where the guide lines cross (the eyes), not the photo's middle. */
+function rotateTo(degrees: number) {
+    const p = params.value;
+
+    if (!p || !source.value || !preset.value) {
+        return;
+    }
+
+    p.crop_box = turnCrop(
+        p.crop_box,
+        p.rotation,
+        degrees,
+        source.value.width,
+        source.value.height,
+        {
+            x: 0.5,
+            y: isSignature.value ? 0.5 : preset.value.eye_line_ratio,
+        },
+    );
+    p.rotation = degrees;
+}
+
 function rotate90() {
     if (params.value) {
         let r = params.value.rotation + 90;
         if (r > 180) {
             r -= 360;
         }
-        params.value.rotation = r;
+        rotateTo(r);
     }
 }
 
@@ -391,7 +409,10 @@ async function reAuto() {
         }
 
         photoEngine().forget(result.key);
-        const img = await createImageBitmap(result.straightened);
+        const bitmap = await createImageBitmap(result.straightened);
+        // A canvas, not the bitmap: save() has to turn it into a JPEG again.
+        const img = drawScaled(bitmap, bitmap.width, bitmap.height) as Source;
+        bitmap.close();
         const m = result.mask ? await createImageBitmap(result.mask) : null;
         source.value = img;
         mask.value = m ? toMaskCanvas(m, img) : null;
@@ -413,18 +434,40 @@ async function save(print: boolean) {
         return;
     }
     saving.value = true;
+    saveFailed.value = false;
 
+    try {
+        const data = await saveData(print);
+        router.post(dashboard.items.photo(props.item.id).url, data, {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => emit('close'),
+            onError: () => (saveFailed.value = true),
+            onFinish: () => (saving.value = false),
+        });
+    } catch (e) {
+        // Never leave the buttons locked: the shop can try again.
+        console.error('[photo-editor] save failed:', e);
+        saveFailed.value = true;
+        saving.value = false;
+    }
+}
+
+/** The rendered photo and what it was made from, as the server expects it. */
+async function saveData(
+    print: boolean,
+): Promise<Record<string, File | string | boolean>> {
     const p: PhotoParams = {
-        ...params.value,
+        ...params.value!,
         auto: false,
         engine_version: ENGINE_VERSION,
-        preset_id: preset.value.id,
+        preset_id: preset.value!.id,
     };
     const final = await renderJpeg(
-        source.value,
+        source.value!,
         p.background ? mask.value : null,
         p,
-        preset.value,
+        preset.value!,
     );
     const data: Record<string, File | string | boolean> = {
         final: new File([final], 'final.jpg', { type: 'image/jpeg' }),
@@ -448,12 +491,7 @@ async function save(print: boolean) {
         });
     }
 
-    router.post(dashboard.items.photo(props.item.id).url, data, {
-        forceFormData: true,
-        preserveScroll: true,
-        onSuccess: () => emit('close'),
-        onFinish: () => (saving.value = false),
-    });
+    return data;
 }
 
 function onKey(e: KeyboardEvent) {
@@ -546,12 +584,21 @@ onBeforeUnmount(() => {
                     <label class="flex items-center gap-2">
                         <span class="w-24">{{ t('photo.rotate') }}</span>
                         <input
-                            v-model.number="params.rotation"
+                            :value="params.rotation"
+                            data-test="photo-rotate"
                             type="range"
                             min="-180"
                             max="180"
                             step="0.5"
                             class="flex-1"
+                            @input="
+                                rotateTo(
+                                    Number(
+                                        ($event.target as HTMLInputElement)
+                                            .value,
+                                    ),
+                                )
+                            "
                         />
                         <span class="w-12 text-right"
                             >{{ params.rotation }}°</span
@@ -707,6 +754,9 @@ onBeforeUnmount(() => {
                             {{ t('photo.save_print') }}
                         </button>
                     </div>
+                    <p v-if="saveFailed" class="text-xs text-red-700">
+                        {{ t('common.error') }}
+                    </p>
                 </div>
             </div>
         </DialogContent>

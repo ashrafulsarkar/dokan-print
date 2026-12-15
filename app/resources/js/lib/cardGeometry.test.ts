@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
     CARD_PX,
     clampPoint,
+    docPx,
     fallbackCorners,
+    fallbackFor,
     landscapeCorners,
     orderCorners,
+    orientCorners,
     plausibleCard,
     quadArea,
 } from './cardGeometry';
@@ -85,5 +88,28 @@ describe('card geometry (NID copy)', () => {
             x: 0,
             y: 1000,
         });
+    });
+});
+
+describe('a birth certificate: one upright A4 page', () => {
+    it('comes out as an A4 page at 200 DPI', () => {
+        expect(docPx('birth')).toEqual({ w: 1654, h: 2339 });
+        expect(docPx('nid')).toEqual(CARD_PX);
+    });
+
+    it('leaves an upright page alone and turns one that lies down', () => {
+        const upright = fallbackFor('birth', 1500, 2000);
+        const lying = fallbackFor('birth', 2000, 1500);
+
+        expect(orientCorners(upright, true)).toEqual(upright);
+
+        const [tl, tr, br] = orientCorners(lying, true);
+        expect(Math.hypot(tr.x - tl.x, tr.y - tl.y)).toBeLessThan(
+            Math.hypot(br.x - tr.x, br.y - tr.y),
+        );
+        // Cards still lie down.
+        expect(orientCorners(upright, false)).toEqual(
+            landscapeCorners(upright),
+        );
     });
 });

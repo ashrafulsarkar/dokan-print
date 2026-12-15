@@ -10,7 +10,7 @@ import type { CounterFile } from '../api';
 
 /**
  * Counter window (§9.7): files from the DokanPrint folder, pre-filled with the shop's
- * defaults. Photos go through the same Photo Engine as the customer page, with the
+ * defaults. Photos go through the same Photo Engine as the dashboard, with the
  * models loaded from the shop's server.
  */
 interface Row extends CounterFile {
@@ -40,6 +40,10 @@ async function load() {
         wasmBase: `${base}/mediapipe/wasm`,
         faceModel: `${base}/models/blaze_face_short_range.tflite`,
         segmenterModel: `${base}/models/selfie_segmenter.tflite`,
+        precise: {
+            ort: `${base}/vendor/ort/ort.js`,
+            matting: `${base}/models/birefnet-lite-v1.onnx`,
+        },
     });
 
     try {

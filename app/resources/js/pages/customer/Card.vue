@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { IdCard } from '@lucide/vue';
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CardSides from '@/components/card/CardSides.vue';
 import CustomerShell from '@/components/customer/CustomerShell.vue';
 import { findCard } from '@/lib/cardFind';
+import { isPage } from '@/lib/cardGeometry';
 import type { Pt } from '@/lib/cardGeometry';
 import { csrfToken } from '@/lib/chunkedUpload';
 import { rememberOrder } from '@/lib/recentOrders';
@@ -77,7 +79,9 @@ onMounted(() => {
 
 async function send() {
     if (!editor.value?.ready()) {
-        errors.value = { front: t('card.need_front') };
+        errors.value = {
+            front: t(isPage(kind.value) ? 'card.need_page' : 'card.need_front'),
+        };
 
         return;
     }
@@ -159,9 +163,14 @@ async function send() {
     >
         <div class="space-y-5 text-left">
             <div>
-                <h1 class="text-xl font-semibold">🪪 {{ t('card.title') }}</h1>
+                <h1 class="text-xl font-semibold">
+                    <IdCard
+                        class="mr-1 inline size-[1.2em] align-[-0.2em] text-teal-700 dark:text-teal-300"
+                        aria-hidden="true"
+                    />{{ t('card.title') }}
+                </h1>
                 <p class="text-sm text-slate-600 dark:text-slate-300">
-                    {{ t('card.intro') }}
+                    {{ t(isPage(kind) ? 'card.intro_page' : 'card.intro') }}
                 </p>
             </div>
 
@@ -195,7 +204,7 @@ async function send() {
             <p
                 class="rounded-lg bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950/40 dark:text-sky-100"
             >
-                💡 {{ t('card.tips') }}
+                💡 {{ t(isPage(kind) ? 'card.tips_page' : 'card.tips') }}
             </p>
 
             <CardSides ref="editor" :detect="detect" :kind="kind" />
@@ -203,9 +212,11 @@ async function send() {
             <p class="text-xs text-slate-500">
                 {{
                     t(
-                        kind === 'passport'
-                            ? 'card.a4_note_passport'
-                            : 'card.a4_note',
+                        isPage(kind)
+                            ? 'card.a4_note_page'
+                            : kind === 'passport'
+                              ? 'card.a4_note_passport'
+                              : 'card.a4_note',
                     )
                 }}
             </p>

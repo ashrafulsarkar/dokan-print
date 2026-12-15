@@ -38,6 +38,24 @@ export function rotatePoint(p: Point, center: Point, degrees: number): Point {
 }
 
 /**
+ * Turning the photo by hand: `rotation` is about the photo's centre, so the crop box moves
+ * along to keep what is at `pivot` (a share of the crop's width and height) in its place.
+ */
+export function turnCrop(
+    box: Box,
+    from: number,
+    to: number,
+    imgW: number,
+    imgH: number,
+    pivot: Point,
+): Box {
+    const p = { x: box.x + box.w * pivot.x, y: box.y + box.h * pivot.y };
+    const q = rotatePoint(p, { x: imgW / 2, y: imgH / 2 }, to - from);
+
+    return { ...box, x: box.x + q.x - p.x, y: box.y + q.y - p.y };
+}
+
+/**
  * The crop for a preset: head height and eye line at the preset's ratios (§6.2-4),
  * centred between the eyes, in the rotated image frame.
  */

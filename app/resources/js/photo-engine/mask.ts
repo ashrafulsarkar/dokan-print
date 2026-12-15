@@ -53,7 +53,7 @@ export function boxMean(
 }
 
 /** Bilinear sample of a w×h grid at (x, y) in grid pixels. */
-function sample(
+export function sample(
     grid: Float32Array,
     w: number,
     h: number,
@@ -113,8 +113,265 @@ export function luma(rgba: Uint8ClampedArray): Float32Array {
 }
 
 /**
+ * The person's real outline lies where the segmenter is about half sure. Its long faint
+ * tail (a grille bar or door frame touching the head) is background; what it calls likely
+ * is body. Only the part in between is left for the photo's edges to decide.
+ */
+const CLEAR = 0.3;
+const SOLID = 0.9;
+
+function firm(confidence: number): number {
+    return Math.min(1, Math.max(0, (confidence - 0.5) / 0.3));
+}
+
+/**
+ * Settle the unsure band by colour: each pixel there is compared with sure-person and
+ * sure-background pixels around it, and its mask value moves towards the closer side. A
+ * colour found on both sides (black hair against a dark bar) changes nothing.
+ * `reach` is how far to look, in pixels of this w×h grid; `rgb` is 0..255, 3 per pixel.
+ */
+export function colourVote(
+    confidence: Float32Array,
+    mask: Float32Array,
+    rgb: Float32Array,
+    w: number,
+    h: number,
+    reach: number,
+): Float32Array {
+    const out = new Float32Array(mask);
+    // A sunflower pattern covers the disc evenly with few samples.
+    const offsets = Array.from({ length: 72 }, (_, i) => {
+        const d = reach * Math.sqrt((i + 0.5) / 72);
+        const a = i * 2.39996;
+
+        return [Math.round(d * Math.cos(a)), Math.round(d * Math.sin(a))];
+    });
+
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            const i = y * w + x;
+
+            if (confidence[i] <= CLEAR || confidence[i] >= SOLID) {
+                continue;
+            }
+
+            // The two closest colours on each side: one alone could be noise.
+            let p1 = Infinity;
+            let p2 = Infinity;
+            let b1 = Infinity;
+            let b2 = Infinity;
+
+            for (const [dx, dy] of offsets) {
+                const sx = x + dx;
+                const sy = y + dy;
+
+                if (sx < 0 || sy < 0 || sx >= w || sy >= h) {
+                    continue;
+                }
+
+                const j = sy * w + sx;
+                const c = confidence[j];
+
+                if (c > 0.1 && c < 0.95) {
+                    continue;
+                }
+
+                const dist = Math.hypot(
+                    rgb[i * 3] - rgb[j * 3],
+                    rgb[i * 3 + 1] - rgb[j * 3 + 1],
+                    rgb[i * 3 + 2] - rgb[j * 3 + 2],
+                );
+
+                if (c >= 0.95) {
+                    if (dist < p1) {
+                        p2 = p1;
+                        p1 = dist;
+                    } else if (dist < p2) {
+                        p2 = dist;
+                    }
+                } else if (dist < b1) {
+                    b2 = b1;
+                    b1 = dist;
+                } else if (dist < b2) {
+                    b2 = dist;
+                }
+            }
+
+            if (p2 === Infinity || b2 === Infinity) {
+                continue;
+            }
+
+            // −1 (background) … 1 (person). The constant keeps small differences quiet.
+            const toPerson = p1 + p2;
+            const toBackground = b1 + b2;
+            const vote =
+                (toBackground - toPerson) / (toBackground + toPerson + 16);
+            // Colour may add only what the segmenter finds likelier than not, and take
+            // away only what it is not fairly sure of (a grey collar on a grey wall).
+            const c = confidence[i];
+            const trust =
+                vote > 0
+                    ? Math.min(1, Math.max(0, (c - 0.5) / 0.2))
+                    : Math.min(1, Math.max(0, (0.75 - c) / 0.2));
+            out[i] = Math.min(1, Math.max(0, mask[i] + vote * trust * 1.2));
+        }
+    }
+
+    return out;
+}
+
+/**
+ * Take out bits of the old background that the precise model half kept (a flower touching
+ * the hair). Only the unsure edge is looked at, and a pixel goes only when its colour is
+ * unlike every sure-person colour near it and clearly closer to the background there, so
+ * hair, skin and a pale collar on a pale wall stay as the model cut them.
+ * `rgba` is the w×h photo part, `reach` how far to compare, in its pixels.
+ */
+export function dropForeign(
+    alpha: Float32Array,
+    rgba: Uint8ClampedArray,
+    w: number,
+    h: number,
+    reach: number,
+): Float32Array {
+    const out = new Float32Array(alpha);
+    const offsets = Array.from({ length: 96 }, (_, i) => {
+        const d = reach * Math.sqrt((i + 0.5) / 96);
+        const a = i * 2.39996;
+
+        return [Math.round(d * Math.cos(a)), Math.round(d * Math.sin(a))];
+    });
+
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            const i = y * w + x;
+
+            if (alpha[i] <= 0.02 || alpha[i] >= 0.97) {
+                continue;
+            }
+
+            let person = Infinity;
+            let wall = Infinity;
+
+            for (const [dx, dy] of offsets) {
+                const sx = x + dx;
+                const sy = y + dy;
+
+                if (sx < 0 || sy < 0 || sx >= w || sy >= h) {
+                    continue;
+                }
+
+                const j = sy * w + sx;
+
+                if (alpha[j] > 0.05 && alpha[j] < 0.97) {
+                    continue;
+                }
+
+                const dist = Math.hypot(
+                    rgba[i * 4] - rgba[j * 4],
+                    rgba[i * 4 + 1] - rgba[j * 4 + 1],
+                    rgba[i * 4 + 2] - rgba[j * 4 + 2],
+                );
+
+                if (alpha[j] >= 0.97) {
+                    person = Math.min(person, dist);
+                } else {
+                    wall = Math.min(wall, dist);
+                }
+            }
+
+            if (wall === Infinity) {
+                continue;
+            }
+
+            // No sure person within reach at all: a loose scrap.
+            const unlike = Math.min(1, Math.max(0, (person - 25) / 30));
+            const closer = Math.min(1, Math.max(0, 1.5 - (2 * wall) / person));
+            out[i] = alpha[i] * (1 - unlike * closer);
+        }
+    }
+
+    return out;
+}
+
+/** Darkest (sign 1) or lightest (sign −1) value in a (2r+1)-wide run, rows then columns. */
+function extreme(
+    src: Float32Array,
+    w: number,
+    h: number,
+    r: number,
+    sign: 1 | -1,
+): Float32Array {
+    const pass = (
+        from: Float32Array,
+        along: number,
+        w1: number,
+        h1: number,
+    ) => {
+        const across = along === 1 ? w : 1;
+        const to = new Float32Array(from.length);
+
+        for (let y = 0; y < h1; y++) {
+            for (let x = 0; x < w1; x++) {
+                const i = y * across + x * along;
+                const end = Math.min(w1 - 1, x + r);
+                let v = from[i] * sign;
+
+                for (let q = Math.max(0, x - r); q <= end; q++) {
+                    v = Math.min(v, from[y * across + q * along] * sign);
+                }
+
+                to[i] = v * sign;
+            }
+        }
+
+        return to;
+    };
+
+    return pass(pass(src, 1, w, h), w, h, w);
+}
+
+/** Morphological opening: drops spikes up to 2r wide (bar ends) and keeps the outline. */
+export function dropSpikes(
+    mask: Float32Array,
+    w: number,
+    h: number,
+    r: number,
+): Float32Array {
+    return extreme(extreme(mask, w, h, r, 1), w, h, r, -1);
+}
+
+/** RGB 0..255 of RGBA pixels, picked at sw×sh. */
+function smallRgb(
+    rgba: Uint8ClampedArray,
+    w: number,
+    h: number,
+    sw: number,
+    sh: number,
+): Float32Array {
+    const out = new Float32Array(sw * sh * 3);
+
+    for (let y = 0; y < sh; y++) {
+        const py = Math.min(h - 1, Math.floor(((y + 0.5) * h) / sh));
+
+        for (let x = 0; x < sw; x++) {
+            const px = Math.min(w - 1, Math.floor(((x + 0.5) * w) / sw));
+            const from = (py * w + px) * 4;
+            const to = (y * sw + x) * 3;
+            out[to] = rgba[from];
+            out[to + 1] = rgba[from + 1];
+            out[to + 2] = rgba[from + 2];
+        }
+    }
+
+    return out;
+}
+
+/**
  * Person alpha 0..1 at full size: the segmenter's confidence, guided by the photo's own
  * edges. Where the segmenter is sure (body, far background) its answer is kept.
+ * `radius` (photo pixels) is how far the mask may be off: as small as the segmenter
+ * allows, because a wide one also follows lines in the old background.
  */
 export function refineMask(
     confidence: Float32Array,
@@ -122,16 +379,25 @@ export function refineMask(
     w: number,
     h: number,
     workSide = 768,
+    radius = Math.max(w, h) / 100,
 ): Float32Array {
     const k = Math.min(1, workSide / Math.max(w, h));
     const sw = Math.max(1, Math.round(w * k));
     const sh = Math.max(1, Math.round(h * k));
     const guide = luma(rgba);
     const I = resample(guide, w, h, sw, sh);
-    const p = resample(confidence, w, h, sw, sh);
+    const c0 = resample(confidence, w, h, sw, sh);
+    const voted = colourVote(
+        c0,
+        c0.map(firm),
+        smallRgb(rgba, w, h, sw, sh),
+        sw,
+        sh,
+        radius * k * 8,
+    );
+    const p = dropSpikes(voted, sw, sh, Math.round(radius * k * 1.4));
 
-    // Radius ≈ 1% of the photo: wide enough to cross the soft segmenter edge.
-    const r = Math.max(2, Math.round(Math.max(sw, sh) / 100));
+    const r = Math.max(2, Math.round(radius * k));
     const eps = 4e-4;
     const n = sw * sh;
     const Ip = new Float32Array(n);
@@ -168,13 +434,13 @@ export function refineMask(
             const i = y * w + x;
             const c = confidence[i];
 
-            if (c <= 0.03) {
+            if (c <= CLEAR) {
                 out[i] = 0;
                 continue;
             }
 
             // Sure body: trust the segmenter.
-            if (c >= 0.97) {
+            if (c >= SOLID) {
                 out[i] = 1;
                 continue;
             }

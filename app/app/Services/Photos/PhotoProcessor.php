@@ -111,6 +111,7 @@ class PhotoProcessor
                 $preset->width_mm,
                 $preset->height_mm,
                 $paper,
+                $preset->borderMm(),
             );
 
             $this->files->delete($item->print_path);

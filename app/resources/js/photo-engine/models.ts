@@ -7,6 +7,7 @@ import {
     FilesetResolver,
     ImageSegmenter,
 } from '@mediapipe/tasks-vision';
+import type { MattingPaths } from './matting';
 import type { FaceDetection } from './types';
 
 export interface ModelPaths {
@@ -14,12 +15,18 @@ export interface ModelPaths {
     faceModel: string;
     segmenterModel: string;
     useModule?: boolean;
+    /** The precise model for the shop's PC (matting.ts). Left out: never loaded. */
+    precise?: MattingPaths;
 }
 
 export const DEFAULT_PATHS: ModelPaths = {
     wasmBase: '/mediapipe/wasm',
     faceModel: '/models/blaze_face_short_range.tflite',
     segmenterModel: '/models/selfie_segmenter.tflite',
+    precise: {
+        ort: '/vendor/ort/ort.js',
+        matting: '/models/birefnet-lite-v1.onnx',
+    },
 };
 
 export interface Models {

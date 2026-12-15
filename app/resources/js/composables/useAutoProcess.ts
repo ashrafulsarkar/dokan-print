@@ -3,13 +3,14 @@ import { watch } from 'vue';
 import type { Ref } from 'vue';
 import { formPost } from '@/lib/formPost';
 import { decodable } from '@/lib/pdfTools';
-import { isSupported, photoEngine } from '@/photo-engine';
+import { isMobile, isSupported, photoEngine } from '@/photo-engine';
 import dashboard from '@/routes/dashboard';
 import type { BoardOrder, PresetRules } from '@/types/dokan';
 
 /**
- * Dashboard fallback (§6.2): photos the customer's phone could not process arrive as
- * auto_pending; the shop's browser runs the same engine on them in the background.
+ * Customers' photos arrive untouched as auto_pending; the shop's PC runs the Photo Engine
+ * on them in the background while the order board is open (§6.2). A phone that has the
+ * board open leaves them to the PC: it cannot run the precise model.
  */
 export function useAutoProcess(
     orders: Ref<BoardOrder[]>,
@@ -19,7 +20,7 @@ export function useAutoProcess(
     let running = false;
 
     async function run() {
-        if (running || !isSupported()) {
+        if (running || isMobile() || !isSupported()) {
             return;
         }
         running = true;
@@ -90,6 +91,11 @@ export function useAutoProcess(
         } finally {
             running = false;
         }
+    }
+
+    // Have the models ready before the first order comes in.
+    if (!isMobile()) {
+        void photoEngine().warmUp();
     }
 
     watch(orders, () => void run(), { immediate: true, deep: false });

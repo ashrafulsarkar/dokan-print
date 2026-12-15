@@ -7,7 +7,7 @@ use FPDF;
 
 /**
  * Builds the print-sheet PDF with FPDF (§6.4): final JPEGs placed at exact millimetre
- * sizes with light cut marks. Pure PHP, no extensions; the agent prints it with noscale.
+ * sizes with light cut marks, shared between neighbours when the photos have a white edge. Pure PHP, no extensions; the agent prints it with noscale.
  */
 class SheetBuilder
 {
@@ -15,12 +15,14 @@ class SheetBuilder
 
     /**
      * @param  list<array{path: string, copies: int}>  $photos  absolute JPEG paths and how many of each
+     * @param  float  $border  white edge in mm, inside $photoW × $photoH
      * @return array{pdf: string, layout: array<string, mixed>}
      */
-    public function build(array $photos, float $photoW, float $photoH, Paper $paper): array
+    public function build(array $photos, float $photoW, float $photoH, Paper $paper, float $border = 0): array
     {
         $total = array_sum(array_column($photos, 'copies'));
-        $layout = $this->layout->compute($photoW, $photoH, $paper, $total);
+        // With a white edge the photos stand side by side: one cut parts two of them.
+        $layout = $this->layout->compute($photoW, $photoH, $paper, $total, gap: $border > 0 ? 0.0 : null);
 
         $pdf = new FPDF($layout['orientation'], 'mm', [$paper->sizeMm()[0], $paper->sizeMm()[1]]);
         $pdf->SetAutoPageBreak(false);
@@ -45,12 +47,61 @@ class SheetBuilder
                 $x = $layout['offset_x'] + $col * ($photoW + $layout['gap']);
                 $y = $layout['offset_y'] + $row * ($photoH + $layout['gap']);
 
-                $pdf->Image($path, $x, $y, $photoW, $photoH, 'JPG');
-                $this->cutMarks($pdf, $x, $y, $photoW, $photoH);
+                $this->photo($pdf, $path, $x, $y, $photoW, $photoH, $border);
+
+                if ($border <= 0) {
+                    $this->cutMarks($pdf, $x, $y, $photoW, $photoH);
+                }
+            }
+
+            // Drawn last, so no photo's white edge covers its neighbour's marks.
+            if ($border > 0) {
+                foreach (array_keys($sheet) as $index) {
+                    $this->cornerCrosses(
+                        $pdf,
+                        $layout['offset_x'] + ($index % $layout['cols']) * $photoW,
+                        $layout['offset_y'] + intdiv($index, $layout['cols']) * $photoH,
+                        $photoW,
+                        $photoH,
+                        $border * 2 / 3,
+                    );
+                }
             }
         }
 
         return ['pdf' => $pdf->Output('S'), 'layout' => $layout];
+    }
+
+    /**
+     * The picture inside its white edge. The space left has a slightly other shape than the
+     * photo, so the photo covers it (never stretched) and the edge hides the sliver over it.
+     */
+    private function photo(FPDF $pdf, string $path, float $x, float $y, float $w, float $h, float $border): void
+    {
+        if ($border <= 0) {
+            $pdf->Image($path, $x, $y, $w, $h, 'JPG');
+
+            return;
+        }
+
+        $scale = max(($w - 2 * $border) / $w, ($h - 2 * $border) / $h);
+        [$iw, $ih] = [$w * $scale, $h * $scale];
+        $pdf->Image($path, $x + ($w - $iw) / 2, $y + ($h - $ih) / 2, $iw, $ih, 'JPG');
+
+        $pdf->SetFillColor(255, 255, 255);
+        $pdf->Rect($x, $y, $w, $border, 'F');
+        $pdf->Rect($x, $y + $h - $border, $w, $border, 'F');
+        $pdf->Rect($x, $y, $border, $h, 'F');
+        $pdf->Rect($x + $w - $border, $y, $border, $h, 'F');
+    }
+
+    /** A small cross on each corner of the cut size, short enough to stay in the white edge. */
+    private function cornerCrosses(FPDF $pdf, float $x, float $y, float $w, float $h, float $arm): void
+    {
+        foreach ([[$x, $y], [$x + $w, $y], [$x, $y + $h], [$x + $w, $y + $h]] as [$cx, $cy]) {
+            $pdf->Line($cx - $arm, $cy, $cx + $arm, $cy);
+            $pdf->Line($cx, $cy - $arm, $cx, $cy + $arm);
+        }
     }
 
     /** Short corner ticks just outside each photo, so they guide the cut without showing. */

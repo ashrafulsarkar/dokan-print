@@ -12,6 +12,7 @@ import {
     levellingRotation,
     outsideFraction,
     rotatePoint,
+    turnCrop,
 } from '../geometry';
 import type { FaceDetection, PresetRules } from '../types';
 
@@ -20,8 +21,8 @@ const passport: PresetRules = {
     id: 1,
     width_px: 413,
     height_px: 531,
-    head_height_ratio: 0.75,
-    eye_line_ratio: 0.44,
+    head_height_ratio: 0.65,
+    eye_line_ratio: 0.46,
     background: '#ffffff',
 };
 const usVisa: PresetRules = {
@@ -244,5 +245,29 @@ describe('measurements', () => {
             h: 600,
             scale: 1,
         });
+    });
+});
+
+describe('turnCrop', () => {
+    it('keeps the photo point under the guide cross where it is', () => {
+        const box = { x: 700, y: 400, w: 200, h: 250 };
+        const pivot = { x: 0.5, y: 0.46 };
+        const centre = { x: 768, y: 1024 };
+        const under = (b: typeof box, rotation: number) =>
+            rotatePoint(
+                { x: b.x + b.w * pivot.x, y: b.y + b.h * pivot.y },
+                centre,
+                -rotation,
+            );
+        const turned = turnCrop(box, 4, -20, 1536, 2048, pivot);
+
+        expect(turned.w).toBe(200);
+        expect(turned.h).toBe(250);
+        expect(under(turned, -20).x).toBeCloseTo(under(box, 4).x);
+        expect(under(turned, -20).y).toBeCloseTo(under(box, 4).y);
+
+        const back = turnCrop(turned, -20, 4, 1536, 2048, pivot);
+        expect(back.x).toBeCloseTo(box.x);
+        expect(back.y).toBeCloseTo(box.y);
     });
 });

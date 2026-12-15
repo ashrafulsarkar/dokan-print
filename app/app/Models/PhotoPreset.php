@@ -52,6 +52,12 @@ class PhotoPreset extends Model
         return $this->name[$locale] ?? $this->name['en'] ?? $this->slug;
     }
 
+    /** White edge inside the cut line on the print sheet, in mm (§6.4). */
+    public function borderMm(): float
+    {
+        return (float) (config('dokanprint.photo_border_mm')[$this->slug] ?? 0);
+    }
+
     public function isPrintable(): bool
     {
         return $this->output !== PhotoOutput::Digital && $this->width_mm && $this->height_mm;

@@ -1,5 +1,5 @@
 import type { Pt } from './cardGeometry';
-import { CARD_PX, landscapeCorners, orderCorners } from './cardGeometry';
+import { CARD_PX, orderCorners, orientCorners } from './cardGeometry';
 
 /**
  * Card straightening without OpenCV, for the customer's phone (OpenCV is ~11 MB). The
@@ -91,7 +91,7 @@ export interface Pixels {
 /**
  * The card cut out of `src` and straightened to `outW × outH` (RGBA). Corners are in
  * `src` pixels, any order of a convex quadrilateral; a card photographed standing up comes
- * out landscape.
+ * out landscape, a page photographed lying down comes out upright.
  */
 export function warpPixels(
     src: Pixels,
@@ -99,7 +99,7 @@ export function warpPixels(
     outW = CARD_PX.w,
     outH = CARD_PX.h,
 ): Uint8ClampedArray {
-    const [tl, tr, br, bl] = landscapeCorners(orderCorners(corners));
+    const [tl, tr, br, bl] = orientCorners(orderCorners(corners), outH > outW);
     const h = homography(
         [
             { x: 0, y: 0 },

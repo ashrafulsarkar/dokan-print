@@ -13,7 +13,7 @@ const browser = await chromium.launch();
 
 try {
     const c = await customerOrder(browser, { throttle: 4 });
-    step('photo processed + both files uploaded', true, `${c.uploadedMs} ms`);
+    step('both files uploaded', true, `${c.uploadedMs} ms`);
     step('PDF page count read in the browser', c.itemsText.includes('৩'));
     step(
         `token shown in < ${LIMIT_MS / 1000} s with 4× CPU throttle`,
@@ -46,10 +46,16 @@ try {
             card.split('\n')[0],
         ),
     );
-    step(
-        'photo arrived already processed on the phone (no dashboard fallback)',
-        !card.includes('অটো ঠিক করা হচ্ছে'),
-    );
+    // The photo arrives untouched; the shop's browser processes it on the open board.
+    const processed = await shop
+        .locator(`[data-test="order-${c.token}"]`)
+        .filter({ hasNotText: 'অটো ঠিক করা হচ্ছে' })
+        .waitFor({ timeout: 120_000 })
+        .then(
+            () => true,
+            () => false,
+        );
+    step("photo processed by the shop's browser", processed);
     if (process.env.SCREENSHOT_DIR) {
         await shop.screenshot({
             path: `${process.env.SCREENSHOT_DIR}/board.png`,

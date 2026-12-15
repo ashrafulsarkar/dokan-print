@@ -31,6 +31,7 @@ class CardOrders
     public function create(Shop $shop, array $data, UploadedFile $front, ?UploadedFile $back, OrderSource $source): Order
     {
         $kind = in_array($data['kind'] ?? null, CardCopyPdf::KINDS, true) ? $data['kind'] : 'nid';
+        $back = CardCopyPdf::isPage($kind) ? null : $back;
         $this->cards->check($front, 'front', $kind);
         if ($back) {
             $this->cards->check($back, 'back', $kind);

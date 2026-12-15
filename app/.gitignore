@@ -46,3 +46,6 @@ yarn-error.log
 /app/database/database.sqlite
 /public/mediapipe
 /public/vendor/opencv
+/public/vendor/ort
+/public/models/*.onnx
+/public/models/*.part

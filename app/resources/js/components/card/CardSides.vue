@@ -1,14 +1,23 @@
 <script setup lang="ts">
+import { FileText, IdCard } from '@lucide/vue';
 import { computed, markRaw, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Pt } from '@/lib/cardGeometry';
-import { clampPoint, docPx, fallbackCorners } from '@/lib/cardGeometry';
+import {
+    clampPoint,
+    docPx,
+    fallbackFor,
+    isPage,
+    jpegQuality,
+    sourceMax,
+} from '@/lib/cardGeometry';
 import { warpCanvas } from '@/lib/cardWarp';
 
 /**
  * Front and back of an ID card: take or pick a photo, place the four corners, see the
  * straightened card. The straightening is plain JavaScript (no OpenCV), so it also runs on
  * customers' phones; the shop's page can pass `detect` to find the corners by itself.
+ * A birth certificate is one sheet of paper, so it has a single photo and no back.
  */
 const props = defineProps<{
     detect?: (canvas: HTMLCanvasElement) => Promise<[Pt, Pt, Pt, Pt] | null>;
@@ -17,9 +26,12 @@ const props = defineProps<{
 }>();
 const { t } = useI18n();
 const passport = computed(() => props.kind === 'passport');
-const out = computed(() => docPx(props.kind ?? 'nid'));
+const kind = computed(() => props.kind ?? 'nid');
+const page = computed(() => isPage(kind.value));
+const out = computed(() => docPx(kind.value));
 
 interface Side {
+    file: File | null;
     source: HTMLCanvasElement | null;
     url: string | null;
     corners: [Pt, Pt, Pt, Pt] | null;
@@ -29,6 +41,7 @@ interface Side {
 }
 
 const blank = (): Side => ({
+    file: null,
     source: null,
     url: null,
     corners: null,
@@ -37,6 +50,10 @@ const blank = (): Side => ({
     error: false,
 });
 const sides = reactive<[Side, Side]>([blank(), blank()]);
+/** What the page shows: both sides of a card, or the one page. */
+const shown = computed(() => (page.value ? sides.slice(0, 1) : sides));
+/** Counts photo openings, so a slow one cannot overwrite a newer one. */
+const opened = [0, 0];
 const boxes = ref<(HTMLElement | null)[]>([null, null]);
 const widths = reactive([0, 0]);
 let observer: ResizeObserver | null = null;
@@ -70,7 +87,10 @@ async function toCanvas(file: File): Promise<HTMLCanvasElement> {
     const bitmap = await createImageBitmap(file, {
         imageOrientation: 'from-image',
     });
-    const k = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+    const k = Math.min(
+        1,
+        sourceMax(kind.value) / Math.max(bitmap.width, bitmap.height),
+    );
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(bitmap.width * k);
     canvas.height = Math.round(bitmap.height * k);
@@ -96,46 +116,59 @@ function refreshPreview(i: number) {
     }
 }
 
-async function pick(i: number, e: Event) {
+function pick(i: number, e: Event) {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
 
-    if (!file) {
-        return;
+    if (file) {
+        void open(i, file);
     }
+}
 
+/** Read a photo and place its corners for the chosen kind. */
+async function open(i: number, file: File) {
+    const run = ++opened[i];
     const s = sides[i];
     s.busy = true;
     s.error = false;
 
     try {
-        // Canvases stay out of Vue's proxies.
-        s.source = markRaw(await toCanvas(file));
-        s.url = s.source.toDataURL('image/jpeg', 0.7);
-        s.corners =
+        const source = await toCanvas(file);
+        const corners =
             (props.detect
-                ? await props.detect(s.source).catch(() => null)
-                : null) ??
-            fallbackCorners(
-                s.source.width,
-                s.source.height,
-                out.value.w / out.value.h,
-            );
+                ? await props.detect(source).catch(() => null)
+                : null) ?? fallbackFor(kind.value, source.width, source.height);
+
+        if (run !== opened[i]) {
+            return;
+        }
+
+        // Canvases and files stay out of Vue's proxies.
+        Object.assign(s, {
+            file: markRaw(file),
+            source: markRaw(source),
+            url: source.toDataURL('image/jpeg', 0.7),
+            corners,
+            busy: false,
+        });
         refreshPreview(i);
     } catch (err) {
-        console.warn('[card]', err);
-        Object.assign(s, blank(), { error: true });
-    } finally {
-        s.busy = false;
+        if (run === opened[i]) {
+            console.warn('[card]', err);
+            Object.assign(s, blank(), { error: true });
+        }
     }
 }
 
 function clear(i: number) {
+    opened[i]++;
     Object.assign(sides[i], blank());
 }
 
 function swap() {
+    opened[0]++;
+    opened[1]++;
     const [a, b] = [{ ...sides[0] }, { ...sides[1] }];
     Object.assign(sides[0], b);
     Object.assign(sides[1], a);
@@ -190,23 +223,31 @@ function toFile(i: number): Promise<File | null> {
                       )
                     : reject(new Error('encode')),
             'image/jpeg',
-            0.92,
+            jpegQuality(kind.value),
         ),
     );
 }
 
-/** The straightened sides at 300 DPI, front first (the back may be missing). */
+/** The straightened sides, front first (the back may be missing; a page has none). */
 async function files(): Promise<{ front: File | null; back: File | null }> {
-    const [front, back] = await Promise.all([toFile(0), toFile(1)]);
+    const [front, back] = await Promise.all([
+        toFile(0),
+        page.value ? null : toFile(1),
+    ]);
 
     return { front, back };
 }
 
-// A different kind changes the size: redo the previews.
-watch(out, () => {
-    refreshPreview(0);
-    refreshPreview(1);
-});
+// A different size of document: place the corners again for its shape.
+watch(
+    () => `${out.value.w}x${out.value.h}`,
+    () =>
+        sides.forEach((s, i) => {
+            if (s.file) {
+                void open(i, s.file);
+            }
+        }),
+);
 
 function reset() {
     clear(0);
@@ -222,7 +263,7 @@ defineExpose({ files, reset, ready, sides });
     <div class="space-y-4">
         <div class="grid gap-4 md:grid-cols-2">
             <section
-                v-for="(side, i) in sides"
+                v-for="(side, i) in shown"
                 :key="i"
                 class="space-y-2 rounded-xl border bg-white p-3 dark:bg-slate-900"
                 :data-test="'card-side-' + i"
@@ -230,13 +271,15 @@ defineExpose({ files, reset, ready, sides });
                 <div class="flex items-center justify-between gap-2">
                     <h3 class="font-semibold">
                         {{
-                            passport
-                                ? t(
-                                      i === 0
-                                          ? 'card.page_main'
-                                          : 'card.page_other',
-                                  )
-                                : t(i === 0 ? 'card.front' : 'card.back')
+                            page
+                                ? t('card.page_single')
+                                : passport
+                                  ? t(
+                                        i === 0
+                                            ? 'card.page_main'
+                                            : 'card.page_other',
+                                    )
+                                  : t(i === 0 ? 'card.front' : 'card.back')
                         }}
                         <span
                             v-if="i === 1"
@@ -258,12 +301,13 @@ defineExpose({ files, reset, ready, sides });
                     v-if="!side.source"
                     class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-teal-300 bg-teal-50/50 px-3 py-8 text-center text-teal-800 dark:border-teal-800 dark:bg-teal-950/30 dark:text-teal-200"
                 >
-                    <span class="text-3xl" aria-hidden="true">🪪</span>
+                    <FileText v-if="page" class="size-9" aria-hidden="true" />
+                    <IdCard v-else class="size-9" aria-hidden="true" />
                     <span class="font-semibold">{{
                         side.busy ? t('card.loading') : t('card.take')
                     }}</span>
                     <span class="text-xs text-slate-500">{{
-                        t('card.take_hint')
+                        t(page ? 'card.take_hint_page' : 'card.take_hint')
                     }}</span>
                     <input
                         type="file"
@@ -279,7 +323,9 @@ defineExpose({ files, reset, ready, sides });
                 </p>
 
                 <template v-if="side.source && side.corners">
-                    <p class="text-xs text-slate-500">{{ t('card.hint') }}</p>
+                    <p class="text-xs text-slate-500">
+                        {{ t(page ? 'card.hint_page' : 'card.hint') }}
+                    </p>
                     <div
                         :ref="(el) => observe(el as Element | null, i)"
                         class="relative w-full touch-none select-none"
@@ -341,7 +387,7 @@ defineExpose({ files, reset, ready, sides });
             </section>
         </div>
         <button
-            v-if="sides[0].source && sides[1].source"
+            v-if="!page && sides[0].source && sides[1].source"
             type="button"
             class="rounded-lg border px-3 py-1.5 text-sm"
             @click="swap"

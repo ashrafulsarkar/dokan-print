@@ -19,9 +19,13 @@ import {
     levellingRotation,
     significantFaces,
 } from './geometry';
-import { refineMask } from './mask';
+import { findFaces } from './faces';
+import { dropForeign, refineMask, resample } from './mask';
+import { MATTE_SIZE, matteBox } from './matting';
+import type { Matting } from './matting';
 import type { Models } from './models';
 import { render } from './render';
+import { blendCloseUps, segmentPerson } from './segment';
 import { inkBounds, signatureCrop } from './signature';
 import type {
     Analysis,
@@ -53,17 +57,16 @@ export async function prepare(
     file: Blob,
     models: Models,
     maxSide = MAX_SIDE,
+    matting: Matting | null = null,
 ): Promise<Prepared> {
     const bitmap = await decodeImage(file);
     const size = fitWithin(bitmap.width, bitmap.height, maxSide);
     const image = drawScaled(bitmap, size.w, size.h);
     bitmap.close?.();
 
-    const faces = models.detectFaces(image, size.w, size.h);
-    const confidence = models.segment(image);
-    const mask = confidence ? maskCanvas(confidence, image) : null;
-
+    const faces = findFaces(image, models);
     const main = significantFaces(faces)[0] ?? null;
+    const mask = await personMask(image, main?.box ?? null, models, matting);
     let blurScore: number | null = null;
     let levels = { brightness: 0, contrast: 0 };
 
@@ -186,8 +189,15 @@ export async function processPhoto(
     preset: PresetRules,
     models: Models,
     options: ProcessOptions = {},
+    matting: Matting | null = null,
 ): Promise<EngineResult & { prepared: Prepared }> {
-    const prepared = await prepare(file, models, options.maxSide);
+    const prepared = await prepare(
+        file,
+        models,
+        options.maxSide,
+        // A signature has no person to cut out.
+        preset.subject === 'signature' ? null : matting,
+    );
     const { params, warnings } = autoParams(prepared.analysis, preset, options);
 
     // Without a mask a colour background is impossible; keep the original then.
@@ -236,13 +246,92 @@ export async function outputs(
 }
 
 /**
- * Confidence (0..1 floats) → white-on-black mask canvas, same size as the image, its
- * edges snapped to the photo's own hair and shoulder lines (mask.ts).
+ * White-on-black mask of the person, same size as the image. The precise model cuts out
+ * the head and shoulders when there is one; the segmenter does the rest of the photo, and
+ * all of it on a computer without the model.
  */
-export function maskCanvas(
+async function personMask(
+    image: AnyCanvas,
+    face: Box | null,
+    models: Models,
+    matting: Matting | null,
+): Promise<AnyCanvas | null> {
+    const { width: w, height: h } = image;
+
+    if (matting) {
+        try {
+            const box = matteBox(face, w, h);
+            const grid = await matting.matte(image, box);
+            const rest = segmentPerson(image, null, models);
+            const alpha = rest
+                ? refinedAlpha(rest, image, null)
+                : new Float32Array(w * h);
+            blendCloseUps(alpha, w, h, [
+                {
+                    box,
+                    grid: cleanMatte(grid, image, box, face),
+                    size: MATTE_SIZE,
+                },
+            ]);
+
+            return maskCanvas(alpha, w, h);
+        } catch (e) {
+            console.warn(
+                '[photo-engine] precise model failed, using the small one:',
+                (e as Error).message,
+            );
+        }
+    }
+
+    const confidence = segmentPerson(image, face, models);
+
+    return confidence
+        ? maskCanvas(refinedAlpha(confidence, image, face), w, h)
+        : null;
+}
+
+/** The precise cut-out without scraps of the old background around the head. */
+function cleanMatte(
+    grid: Float32Array,
+    image: AnyCanvas,
+    box: Box,
+    face: Box | null,
+): Float32Array {
+    if (!face) {
+        return grid;
+    }
+
+    // Compared at no more than 512 px: plenty to tell hair from flowers.
+    const { w, h } = fitWithin(box.w, box.h, 512);
+    const part = createCanvas(w, h);
+    const ctx = ctx2d(part, { willReadFrequently: true });
+    ctx.drawImage(image, box.x, box.y, box.w, box.h, 0, 0, w, h);
+    const small = resample(grid, MATTE_SIZE, MATTE_SIZE, w, h);
+    const clean = dropForeign(
+        small,
+        ctx.getImageData(0, 0, w, h).data,
+        w,
+        h,
+        (face.w / box.w) * w * 0.2,
+    );
+    // How much was kept, applied to the full-size cut-out so its fine hair stays sharp.
+    const kept = resample(
+        clean.map((v, i) => (small[i] > 0.02 ? v / small[i] : 1)),
+        w,
+        h,
+        MATTE_SIZE,
+        MATTE_SIZE,
+    );
+
+    return grid.map((v, i) => v * kept[i]);
+}
+
+/** Segmenter confidence with its edges snapped to the photo's own lines (mask.ts). */
+function refinedAlpha(
     confidence: Float32Array,
     image: AnyCanvas,
-): AnyCanvas {
+    face: Box | null,
+): Float32Array {
     const w = image.width;
     const h = image.height;
     const pixels = ctx2d(image, { willReadFrequently: true }).getImageData(
@@ -251,7 +340,14 @@ export function maskCanvas(
         w,
         h,
     ).data;
-    const alpha = refineMask(confidence, pixels, w, h);
+    // Around a face the segmenter worked on close-ups, so its edge is off by only a few
+    // percent of the face: refine finer and nearer.
+    return face
+        ? refineMask(confidence, pixels, w, h, 1024, face.w / 60)
+        : refineMask(confidence, pixels, w, h);
+}
+
+function maskCanvas(alpha: Float32Array, w: number, h: number): AnyCanvas {
     const canvas = createCanvas(w, h);
     const ctx = ctx2d(canvas);
     const img = ctx.createImageData(w, h);

@@ -57,6 +57,28 @@ test('a card image that is not a straightened card is refused', function () {
     expect(OrderItem::withoutGlobalScopes()->where('type', ItemType::NidCopy)->count())->toBe(0);
 });
 
+test('a birth certificate is made from exactly one photo', function () {
+    $order = placeOrder($this->shop, [
+        ['upload_id' => completedUpload($this->shop, UploadKind::Document, jpegBytes(900, 1200), 'a.jpg')->id],
+        ['upload_id' => completedUpload($this->shop, UploadKind::Document, jpegBytes(900, 1200), 'b.jpg')->id],
+    ]);
+    [$one, $two] = $order->items->all();
+    $page = fn () => UploadedFile::fake()->createWithContent('p.jpg', jpegBytes(1654, 2339));
+
+    // Two photos: refused, so the second one does not disappear from the order.
+    $this->actingAs($this->owner)
+        ->post(route('dashboard.orders.card-copy', $order), ['kind' => 'birth', 'front' => $page(), 'back' => $page(), 'items' => [$one->id, $two->id]])
+        ->assertSessionHasErrors(['back', 'items']);
+
+    $this->post(route('dashboard.orders.card-copy', $order), ['kind' => 'birth', 'front' => $page(), 'items' => [$one->id]])
+        ->assertSessionHasNoErrors();
+
+    $copy = OrderItem::withoutGlobalScopes()->where('type', ItemType::NidCopy)->sole();
+    expect($copy->original_name)->toBe(__('orders.card_kinds.birth'))
+        ->and($one->fresh()->combined_into_id)->toBe($copy->id)
+        ->and($two->fresh()->combined_into_id)->toBeNull();
+});
+
 test('removing a derived item brings the originals back', function () {
     $order = placeOrder($this->shop, [['upload_id' => completedUpload($this->shop, UploadKind::Document, jpegBytes(1200, 900), 'front.jpg')->id]]);
     $source = $order->items->first();

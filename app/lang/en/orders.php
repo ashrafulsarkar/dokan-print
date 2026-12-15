@@ -3,7 +3,7 @@
 return [
     'card_kinds' => [
         'nid' => 'NID copy',
-        'birth' => 'Birth registration card copy',
+        'birth' => 'Birth certificate copy',
         'student' => 'Student ID copy',
         'license' => 'Driving licence copy',
         'passport' => 'Passport copy',

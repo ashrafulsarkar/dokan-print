@@ -1,9 +1,9 @@
 import type { Pt } from './cardGeometry';
 import {
-    CARD_PX,
-    fallbackCorners,
-    landscapeCorners,
+    docPx,
+    fallbackFor,
     orderCorners,
+    orientCorners,
     plausibleCard,
 } from './cardGeometry';
 
@@ -63,10 +63,11 @@ export function loadOpenCv(src = '/vendor/opencv/opencv.js'): Promise<CV> {
     return loading;
 }
 
-/** Find the card's four corners in a picture; falls back to a centred card-shaped box. */
+/** Find the card's four corners in a picture; falls back to a centred box of its shape. */
 export function detectCorners(
     cv: CV,
     source: HTMLCanvasElement,
+    kind = 'nid',
 ): [Pt, Pt, Pt, Pt] {
     const W = source.width;
     const H = source.height;
@@ -153,16 +154,18 @@ export function detectCorners(
         mats.forEach((m) => m.delete());
     }
 
-    return fallbackCorners(W, H);
+    return fallbackFor(kind, W, H);
 }
 
-/** Straighten the card to 1011 × 638 px (85.6 × 54 mm at 300 DPI). */
+/** Straighten to the kind's real size: a card is 1011 × 638 px (85.6 × 54 mm, 300 DPI). */
 export function warpCard(
     cv: CV,
     source: HTMLCanvasElement,
     corners: [Pt, Pt, Pt, Pt],
+    kind = 'nid',
 ): HTMLCanvasElement {
-    const [tl, tr, br, bl] = landscapeCorners(orderCorners(corners));
+    const { w, h } = docPx(kind);
+    const [tl, tr, br, bl] = orientCorners(orderCorners(corners), h > w);
     const src = cv.imread(source);
     const dst = new cv.Mat();
     const from = cv.matFromArray(4, 1, cv.CV_32FC2, [
@@ -175,16 +178,7 @@ export function warpCard(
         bl.x,
         bl.y,
     ]);
-    const to = cv.matFromArray(4, 1, cv.CV_32FC2, [
-        0,
-        0,
-        CARD_PX.w,
-        0,
-        CARD_PX.w,
-        CARD_PX.h,
-        0,
-        CARD_PX.h,
-    ]);
+    const to = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, w, 0, w, h, 0, h]);
     const m = cv.getPerspectiveTransform(from, to);
 
     try {
@@ -192,7 +186,7 @@ export function warpCard(
             src,
             dst,
             m,
-            new cv.Size(CARD_PX.w, CARD_PX.h),
+            new cv.Size(w, h),
             cv.INTER_CUBIC,
             cv.BORDER_REPLICATE,
         );

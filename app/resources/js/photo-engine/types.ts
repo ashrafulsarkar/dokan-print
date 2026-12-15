@@ -7,7 +7,7 @@
  * - `crop_box` {x, y, w, h} is an axis-aligned box in pixels of the rotated image.
  */
 
-export const ENGINE_VERSION = '1.1.0';
+export const ENGINE_VERSION = '1.2.0';
 
 export type Warning =
     | 'no_face'
