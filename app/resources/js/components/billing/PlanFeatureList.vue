@@ -37,6 +37,17 @@ const featureKeys = [
     'branches',
 ];
 
+// What the plan has comes first, what it lacks after that; each part keeps the order above.
+const features = computed(() => {
+    const has = (k: string) => Boolean(props.plan.features[k]);
+
+    return [
+        ...featureKeys.filter(has),
+        ...(has('reports') ? ['reports'] : []),
+        ...featureKeys.filter((k) => !has(k)),
+    ];
+});
+
 const limits = computed(() =>
     limitKeys
         .filter((k) => props.plan.limits[k] !== null)
@@ -57,7 +68,7 @@ const limits = computed(() =>
             <Check class="mt-0.5 size-4 shrink-0 text-teal-700" />{{ l }}
         </li>
         <li
-            v-for="f in featureKeys"
+            v-for="f in features"
             :key="f"
             class="flex gap-2"
             :class="plan.features[f] ? '' : 'text-slate-400 line-through'"
@@ -68,10 +79,6 @@ const limits = computed(() =>
             />
             <X v-else class="mt-0.5 size-4 shrink-0" />
             {{ t(`plans.features.${f}`) }}
-        </li>
-        <li v-if="plan.features.reports" class="flex gap-2">
-            <Check class="mt-0.5 size-4 shrink-0 text-teal-700" />
-            {{ t('plans.features.reports') }}
         </li>
     </ul>
 </template>
