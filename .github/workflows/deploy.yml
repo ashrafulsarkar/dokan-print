@@ -87,7 +87,7 @@ jobs:
           set -eu
           cd "$1"
           [ -f .dokanprint-site ] && exit 0
-          other=$(ls -A | grep -vxE 'default\.php|\.htaccess|\.well-known|\.private|cgi-bin|public' || true)
+          other=$(ls -A | grep -vxE 'default\.php|\.env|\.htaccess|\.well-known|\.private|cgi-bin|public' || true)
           if [ -n "$other" ]; then
             echo "Stopped, nothing was changed. $1 has files that are not DokanPrint's:"
             echo "$other"
