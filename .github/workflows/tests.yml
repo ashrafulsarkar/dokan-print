@@ -40,7 +40,7 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - run: npm ci
       # 114 MB, downloaded and converted once; the build then finds it in place.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: app/public/models/birefnet-lite-v1.onnx
           key: matting-model-${{ hashFiles('app/scripts/matting-model.mjs') }}
@@ -54,7 +54,7 @@ jobs:
       - name: Archive production assets
         run: tar -czf ../production-build.tgz public/build public/mediapipe public/vendor
       - name: Upload production assets
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: production-build
           path: production-build.tgz
@@ -84,7 +84,7 @@ jobs:
       - run: cargo test --workspace
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo build -p dokanprint-agent-core
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: agent-cli
           path: agent/target/debug/dokanprint-agent
@@ -108,14 +108,14 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: production-build
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: agent-cli
           path: agent-cli
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         with:
           path: app/public/models/birefnet-lite-v1.onnx
           key: matting-model-${{ hashFiles('app/scripts/matting-model.mjs') }}

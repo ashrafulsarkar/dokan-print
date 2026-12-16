@@ -127,7 +127,7 @@ jobs:
             --arg signature "$(cat target/release/bundle/nsis/*-setup.exe.sig)" \
             '{version: $version, commit: $commit, platforms: {"windows-x86_64": {url: $url, signature: $signature}}}' \
             > release/latest.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: agent-installer
           path: agent/release/
@@ -137,7 +137,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: agent-installer
           path: release
