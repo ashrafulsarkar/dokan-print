@@ -31,7 +31,7 @@ class ShopReport
      */
     public function build(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $orders = $this->orders($from, $to)->get(['id', 'total', 'payment_status', 'created_at']);
+        $orders = $this->orders($from, $to)->get(['id', 'total', 'paid_amount', 'payment_status', 'created_at']);
         $items = $this->items($orders->pluck('id'));
 
         $hours = array_fill(0, 24, 0);
@@ -39,7 +39,7 @@ class ShopReport
             $hours[(int) $order->created_at->timezone(config('app.timezone'))->format('G')]++;
         }
 
-        $sum = fn (PaymentStatus $s) => (int) $orders->where('payment_status', $s)->sum('total');
+        $due = fn (PaymentStatus $s) => (int) $orders->where('payment_status', $s)->sum(fn (Order $o) => $o->amountDue());
         $pages = fn (bool $color) => (int) $items
             ->filter(fn (OrderItem $i) => in_array($i->type, [ItemType::Document, ItemType::NidCopy], true) && (bool) $i->color === $color)
             ->sum(fn (OrderItem $i) => (PageRange::count($i->page_range, $i->page_count) ?? 0) * max(1, $i->copies));
@@ -47,9 +47,9 @@ class ShopReport
         return [
             'orders' => $orders->count(),
             'income' => (int) $orders->sum('total'),
-            'paid' => $sum(PaymentStatus::Paid),
-            'credit' => $sum(PaymentStatus::Credit),
-            'unpaid' => $sum(PaymentStatus::Unpaid),
+            'paid' => (int) $orders->sum(fn (Order $o) => $o->amountReceived()),
+            'credit' => $due(PaymentStatus::Credit),
+            'unpaid' => $due(PaymentStatus::Unpaid),
             'bw_pages' => $pages(false),
             'color_pages' => $pages(true),
             'photo_sheets' => (int) $items->where('type', ItemType::PhotoSheet)
@@ -70,7 +70,7 @@ class ShopReport
         return $this->orders($from, $to)
             ->withCount('items')
             ->orderBy('id')
-            ->get(['id', 'token_no', 'token_date', 'customer_name', 'customer_phone', 'status', 'payment_status', 'payment_method', 'source', 'total', 'created_at']);
+            ->get(['id', 'token_no', 'token_date', 'customer_name', 'customer_phone', 'status', 'payment_status', 'payment_method', 'source', 'total', 'paid_amount', 'created_at']);
     }
 
     private function orders(CarbonImmutable $from, CarbonImmutable $to)

@@ -31,6 +31,8 @@ class RemoteFileIntake
             throw ValidationException::withMessages(['file' => __('upload.too_large', ['mb' => intdiv($max, 1024 * 1024)])]);
         }
 
+        $this->chunks->ensureRoom($shop, strlen($bytes), null);
+
         $name = mb_substr(basename($name) ?: 'file', 0, 200);
         $upload = Upload::withoutGlobalScopes()->create([
             'shop_id' => $shop->id,

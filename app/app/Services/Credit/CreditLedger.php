@@ -23,7 +23,7 @@ class CreditLedger
     public function __construct(private SignalService $signals) {}
 
     /**
-     * Put an order "on credit" (বাকিতে): one charge entry for the order total. Never blocks
+     * Put an order "on credit" (বাকিতে): one charge entry for what is still due. Never blocks
      * over the limit; the caller shows a warning (§8.10 "আটকাবে না").
      *
      * @return array{entry: LedgerEntry, over_limit: bool}
@@ -38,12 +38,17 @@ class CreditLedger
             // Moving an order from one customer to another removes the old charge.
             $this->removeOrderCharge($order);
 
+            // "Paid" was a mistake then: the whole order goes on credit.
+            if ($order->payment_status === PaymentStatus::Paid) {
+                $order->forceFill(['payment_status' => PaymentStatus::Unpaid, 'paid_amount' => 0]);
+            }
+
             $entry = LedgerEntry::create([
                 'shop_id' => $order->shop_id,
                 'credit_customer_id' => $customer->id,
                 'type' => LedgerType::Charge,
                 'order_id' => $order->id,
-                'amount' => $order->total,
+                'amount' => $order->amountDue(),
                 'note' => __('credit.order_note', ['token' => $order->token_no]),
                 'created_by' => $by?->id,
                 'occurred_at' => now(),
@@ -89,7 +94,7 @@ class CreditLedger
         }
     }
 
-    /** Keep the charge equal to the order total when the price changes after "বাকিতে". */
+    /** Keep the charge equal to what is due when the price changes after "বাকিতে". */
     public function syncOrder(Order $order): void
     {
         if ($order->payment_status !== PaymentStatus::Credit) {
@@ -101,8 +106,8 @@ class CreditLedger
             ->where('type', LedgerType::Charge)
             ->first();
 
-        if ($entry && $entry->amount !== $order->total) {
-            $entry->forceFill(['amount' => $order->total])->save();
+        if ($entry && $entry->amount !== $order->amountDue()) {
+            $entry->forceFill(['amount' => $order->amountDue()])->save();
             $this->recalculate(CreditCustomer::withoutGlobalScopes()->findOrFail($entry->credit_customer_id));
         }
     }

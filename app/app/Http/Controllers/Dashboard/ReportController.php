@@ -76,19 +76,26 @@ class ReportController extends Controller
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // so Excel reads Bangla names as UTF-8
-            fputcsv($out, ['token', 'date', 'time', 'customer', 'phone', 'items', 'total_taka', 'payment', 'method', 'status', 'source']);
+            fputcsv($out, ['token', 'date', 'time', 'customer', 'phone', 'items', 'total_taka', 'payment', 'method', 'status', 'source', 'received_taka']);
 
             foreach ($rows as $o) {
                 $at = $o->created_at->timezone(config('app.timezone'));
                 fputcsv($out, [
-                    $o->token_no, $at->toDateString(), $at->format('H:i'), $o->customer_name, $o->customer_phone,
+                    $o->token_no, $at->toDateString(), $at->format('H:i'), $this->text($o->customer_name), $this->text($o->customer_phone),
                     $o->items_count, number_format($o->total / 100, 2, '.', ''), $o->payment_status->value,
                     $o->payment_method, $o->status->value, $o->source->value,
+                    number_format($o->amountReceived() / 100, 2, '.', ''),
                 ]);
             }
 
             fclose($out);
         }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Typed by customers: a leading = + - @ would run as a formula in Excel, so it is quoted. */
+    private function text(?string $value): ?string
+    {
+        return $value !== null && preg_match('/^\s*[=+\-@]|^[\t\r\n]/', $value) ? "'".$value : $value;
     }
 
     private function isFull(): bool

@@ -51,7 +51,8 @@ class HandleInertiaRequests extends Middleware
             // UI strings live in lang/{bn,en}/ui.php; sent once per locale and cached client-side.
             'translations' => Inertia::once(fn () => ['locale' => $locale, 'messages' => trans('ui')])->as("translations-{$locale}"),
             'auth' => [
-                'user' => $user,
+                // Only what the pages use; not the whole row (phone, two-factor dates, …).
+                'user' => $user?->only(['id', 'name', 'email', 'email_verified_at', 'is_super_admin', 'created_at', 'updated_at']),
             ],
             'shop' => $shop && $user ? [
                 'id' => $shop->id,

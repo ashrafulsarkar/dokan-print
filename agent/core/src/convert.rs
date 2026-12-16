@@ -35,11 +35,15 @@ pub fn to_pdf(input: &Path, out_dir: &Path) -> Result<PathBuf, String> {
 }
 
 /// PowerShell script for Word's ExportAsFixedFormat (17 = wdExportFormatPDF).
+///
+/// The file comes from an unknown customer and Word started over COM runs macros without
+/// asking, so they are forced off (3 = msoAutomationSecurityForceDisable) before opening.
 pub fn word_script(input: &Path, output: &Path) -> String {
     let q = |p: &Path| p.to_string_lossy().replace('\'', "''");
     format!(
         "$ErrorActionPreference='Stop'; $w = New-Object -ComObject Word.Application; $w.Visible = $false; \
-         try {{ $d = $w.Documents.Open('{}', $false, $true); $d.ExportAsFixedFormat('{}', 17); $d.Close($false) }} \
+         try {{ $w.AutomationSecurity = 3; $w.DisplayAlerts = 0; \
+         $d = $w.Documents.Open('{}', $false, $true); $d.ExportAsFixedFormat('{}', 17); $d.Close($false) }} \
          finally {{ $w.Quit() }}",
         q(input),
         q(output)
@@ -95,6 +99,13 @@ mod tests {
         let s = word_script(Path::new("C:\\in\\O'Brien.docx"), Path::new("C:\\out\\a.pdf"));
         assert!(s.contains("Open('C:\\in\\O''Brien.docx'"));
         assert!(s.contains("ExportAsFixedFormat('C:\\out\\a.pdf', 17)"));
+    }
+
+    #[test]
+    fn word_script_turns_macros_off_before_opening() {
+        let s = word_script(Path::new("C:\\in\\a.doc"), Path::new("C:\\out\\a.pdf"));
+        let off = s.find("$w.AutomationSecurity = 3;").expect("macros are forced off");
+        assert!(off < s.find("Documents.Open").unwrap());
     }
 
     #[test]

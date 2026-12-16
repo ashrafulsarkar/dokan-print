@@ -57,7 +57,10 @@ class CreateShop
             }
 
             // Free trial, no payment needed (§10.1), on the plan picked on the pricing page.
-            $this->subscriptions->startTrial($shop, $this->subscriptions->trialPlan($data['plan'] ?? null));
+            // Once per owner: a further shop starts on a paid plan, or trials would never end.
+            if (! Shop::query()->where('owner_id', $owner->id)->whereKeyNot($shop->id)->exists()) {
+                $this->subscriptions->startTrial($shop, $this->subscriptions->trialPlan($data['plan'] ?? null));
+            }
 
             // Referral code from the /r/{code} link or typed at sign-up (§10.5).
             $this->referrals->record($shop, $data['referral_code'] ?? $owner->referral_code_used);

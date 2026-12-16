@@ -17,6 +17,7 @@ use App\Models\PhotoPreset;
 use App\Models\PrintJob;
 use App\Models\Shop;
 use App\Models\Upload;
+use App\Services\Credit\CreditLedger;
 use App\Services\Files\FileStore;
 use App\Services\Files\ImagesToPdf;
 use App\Services\Orders\TokenService;
@@ -24,6 +25,7 @@ use App\Services\Photos\PhotoProcessor;
 use App\Services\Printing\PrintPricing;
 use App\Services\Printing\PrintService;
 use App\Services\SignalService;
+use App\Support\ImageSize;
 use App\Support\PageRange;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -43,6 +45,7 @@ class CreateOrder
         private PrintPricing $pricing,
         private PrintService $printing,
         private SignalService $signals,
+        private CreditLedger $ledger,
     ) {}
 
     /**
@@ -82,14 +85,24 @@ class CreateOrder
     public function addItems(Order $order, array $items): Order
     {
         $uploads = $this->loadUploads($order->shop, $items);
+        $totalBefore = $order->total;
+        $order->forceFill(['status' => OrderStatus::Processing, 'problem_message' => null])->save();
 
         foreach ($items as $options) {
             $this->addItem($order, $uploads[$options['upload_id']], $options);
         }
 
-        $order->forceFill(['problem_message' => null])->save();
+        $order = $this->afterItemsChanged($order);
 
-        return $this->afterItemsChanged($order);
+        // Paid before, bigger now: what was paid stays received, the rest is due.
+        if ($order->payment_status === PaymentStatus::Paid && $order->total > $totalBefore) {
+            $order->forceFill(['payment_status' => PaymentStatus::Unpaid, 'paid_amount' => $totalBefore, 'paid_at' => null])->save();
+            $this->signals->bumpOrder($order);
+        }
+
+        $this->ledger->syncOrder($order);
+
+        return $order;
     }
 
     private function afterItemsChanged(Order $order): Order
@@ -256,7 +269,7 @@ class CreateOrder
         $tmp = null;
 
         if ($item->mime === 'image/webp') {
-            $image = function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false;
+            $image = function_exists('imagecreatefromwebp') && ImageSize::isDecodable($path) ? @imagecreatefromwebp($path) : false;
 
             if (! $image) {
                 $item->fill(['processing_status' => ProcessingStatus::Error, 'processing_error' => __('orders.errors.cannot_open')]);

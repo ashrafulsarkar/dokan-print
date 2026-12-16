@@ -64,6 +64,7 @@ export interface OrderStatusPayload {
 export interface CustomerPaymentOptions {
     paid: boolean;
     amount?: string;
+    received?: string | null;
     checkout?: boolean;
     manual?: { number: string; type: 'personal' | 'agent' | 'merchant' } | null;
     pending?: { trx_id: string } | null;
@@ -146,6 +147,7 @@ export interface BoardOrder {
     total_display: string;
     total_overridden: boolean;
     payment_status: 'unpaid' | 'paid' | 'credit';
+    part_paid?: { received_display: string; due_display: string } | null;
     credit_customer: {
         id: number;
         name: string;

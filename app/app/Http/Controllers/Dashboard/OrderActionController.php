@@ -76,6 +76,7 @@ class OrderActionController extends Controller
 
         $order->forceFill([
             'payment_status' => $paid ? PaymentStatus::Paid : PaymentStatus::Unpaid,
+            'paid_amount' => $paid ? $order->total : 0,
             'paid_at' => $paid ? now() : null,
             'payment_method' => 'cash',
         ])->save();

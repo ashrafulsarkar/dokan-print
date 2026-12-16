@@ -9,6 +9,21 @@ use std::path::{Path, PathBuf};
 
 pub const DEFAULT_SERVER: &str = "https://dokanprint.com";
 
+/// The device token and the customers' files must not travel unencrypted: only https, or
+/// plain http to this same computer (development and tests).
+pub fn is_secure_server(url: &str) -> bool {
+    let url = url.trim().to_ascii_lowercase();
+    if url.starts_with("https://") {
+        return true;
+    }
+    let Some(rest) = url.strip_prefix("http://") else {
+        return false;
+    };
+    let authority = rest.split('/').next().unwrap_or_default();
+    let host = authority.split(':').next().unwrap_or_default();
+    !authority.contains('@') && matches!(host, "localhost" | "127.0.0.1")
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Config {
@@ -179,6 +194,16 @@ mod tests {
         let partial = Config::load_from(dir.path());
         assert!(partial.paused);
         assert_eq!(partial.sent_retention_days, 7);
+    }
+
+    #[test]
+    fn only_https_or_this_computer_is_a_secure_server() {
+        for ok in ["https://dokanprint.com", " HTTPS://dokanprint.com/ ", "http://localhost:8000", "http://127.0.0.1:8000/"] {
+            assert!(is_secure_server(ok), "{ok}");
+        }
+        for bad in ["http://dokanprint.com", "http://localhost.evil.com", "http://localhost:x@evil.com", "ftp://a", "dokanprint.com", ""] {
+            assert!(!is_secure_server(bad), "{bad}");
+        }
     }
 
     #[test]

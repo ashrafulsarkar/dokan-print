@@ -61,7 +61,7 @@ jobs:
         with:
           ref: ${{ steps.build.outputs.sha }}
           persist-credentials: false
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: production-build
           run-id: ${{ steps.build.outputs.id }}
@@ -69,7 +69,7 @@ jobs:
       - name: Extract assets
         run: tar -xzf production-build.tgz -C app
       # Must be there: the upload deletes files on the site that are missing here.
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: app/public/models/birefnet-lite-v1.onnx
           key: matting-model-${{ hashFiles('app/scripts/matting-model.mjs') }}

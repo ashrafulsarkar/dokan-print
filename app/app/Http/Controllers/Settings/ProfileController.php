@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Account\DeleteAccount;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
@@ -38,15 +39,15 @@ class ProfileController extends Controller
     }
 
     /**
-     * Delete the user's profile.
+     * Delete the account with everything the page promises: the user's own shops, their
+     * orders and files. The user stays signed in if that fails.
      */
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, DeleteAccount $delete): RedirectResponse
     {
-        $user = $request->user();
+        $delete->handle($request->user());
 
-        Auth::logout();
-
-        $user->delete();
+        // Not logout(): that would save the deleted user again to change the remember token.
+        Auth::guard('web')->logoutCurrentDevice();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

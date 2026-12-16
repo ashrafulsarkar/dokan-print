@@ -70,6 +70,15 @@ MAIL_USERNAME=no-reply@<domain>
 MAIL_PASSWORD=...
 MAIL_FROM_ADDRESS=no-reply@<domain>
 
+# log: প্রতিদিন নতুন ফাইল, শুধু সতর্কতা ও ভুল
+LOG_STACK=daily
+LOG_LEVEL=warning
+
+# SSLCommerz: আসল অ্যাকাউন্ট না হওয়া পর্যন্ত id ফাঁকা রাখুন। sandbox true থাকলে লাইভ সাইটে
+# অনলাইন পেমেন্ট দেখায় না।
+SSLCOMMERZ_STORE_ID=
+SSLCOMMERZ_STORE_PASSWORD=
+SSLCOMMERZ_SANDBOX=false
 ```
 
 তারপর:
@@ -82,7 +91,9 @@ php artisan db:seed --force      # শুধু প্রথমবার: প্
 php artisan dokanprint:doctor    # সব সবুজ কি না দেখুন (cron প্রথম মিনিট পর সবুজ হবে)
 ```
 
-সুপার অ্যাডমিন: সাইটে রেজিস্টার করে phpMyAdmin-এ চালান `UPDATE users SET is_super_admin = 1 WHERE email = '...';`
+সুপার অ্যাডমিন: সাইটে রেজিস্টার করে phpMyAdmin-এ চালান `UPDATE users SET is_super_admin = 1 WHERE email = '...';` তারপর সেটিংস → নিরাপত্তা থেকে টু-ফ্যাক্টর বা পাসকি চালু করুন; না করলে লাইভ সাইটে অ্যাডমিন প্যানেল খোলে না।
+
+`.env` পরে বদলালে `php artisan config:cache` চালান, নইলে নতুন মান ধরে না।
 
 শেষে `https://<domain>/.env` খুলে দেখুন। 404 বা 403 আসতে হবে, ফাইলের লেখা নয়।
 

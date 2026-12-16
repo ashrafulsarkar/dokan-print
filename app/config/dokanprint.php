@@ -9,6 +9,9 @@ return [
     // Chunked uploads (§3.1-5).
     'chunk_bytes' => 2 * 1024 * 1024,
     'upload_ttl_minutes' => 120,
+    // Disk space for uploads that are not part of an order yet. "visitor" is one IP address,
+    // which a whole shop's Wi-Fi can share.
+    'waiting_uploads_mb' => ['visitor' => 1024, 'shop' => 3072, 'total' => 20480],
     'default_max_file_mb' => 20,
 
     // Fallback when the settings table has no value (§11.6).

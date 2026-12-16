@@ -6,6 +6,7 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireFeature;
 use App\Http\Middleware\ResolveCurrentShop;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -25,6 +26,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
         // Gateways post back cross-site; those requests are verified with the gateway instead.
         $middleware->validateCsrfTokens(except: ['payments/sslcommerz/*', 'channels/*']);
+
+        $middleware->append(SecurityHeaders::class);
+
+        // Changing the password signs every other device out.
+        $middleware->authenticateSessions();
 
         $middleware->web(append: [
             SetLocale::class,

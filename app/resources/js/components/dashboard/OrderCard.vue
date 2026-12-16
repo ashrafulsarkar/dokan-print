@@ -301,6 +301,17 @@ defineExpose({ printAll, firstItem: () => props.order.items[0] });
                         : t('board.paid')
                 }}</span
             >
+            <span
+                v-else-if="order.part_paid"
+                class="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900"
+                data-test="part-paid"
+                >{{
+                    t('board.part_paid', {
+                        received: order.part_paid.received_display,
+                        due: order.part_paid.due_display,
+                    })
+                }}</span
+            >
         </header>
 
         <label

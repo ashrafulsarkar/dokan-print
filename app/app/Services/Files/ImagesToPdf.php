@@ -2,6 +2,7 @@
 
 namespace App\Services\Files;
 
+use App\Support\ImageSize;
 use FPDF;
 
 /**
@@ -27,6 +28,12 @@ class ImagesToPdf
 
             [$iw, $ih] = $info;
             $type = $info[2] === IMAGETYPE_PNG ? 'PNG' : 'JPG';
+
+            // FPDF unpacks PNGs in memory; JPEGs go into the PDF as they are.
+            if ($type === 'PNG' && ! ImageSize::isDecodable($path)) {
+                throw new \RuntimeException('The image has too many pixels.');
+            }
+
             $landscape = $iw > $ih;
             $pdf->AddPage($landscape ? 'L' : 'P');
             [$pw, $ph] = $landscape ? [297.0, 210.0] : [210.0, 297.0];

@@ -147,7 +147,7 @@ return [
     'board' => [
         'bkash_pending' => 'বিকাশ {amount} · TrxID {trx} · {sender} থেকে', 'bkash_confirm' => 'টাকা এসেছে', 'bkash_reject' => 'পাইনি',
         'bkash_reject_confirm' => 'এই TrxID-র টাকা পাননি? কাস্টমারকে আবার দেখতে বলা হবে।',
-        'paid_bkash' => 'বিকাশে পেইড',
+        'paid_bkash' => 'বিকাশে পেইড', 'part_paid' => '{received} জমা, বাকি {due}',
         'keep_photos_hint' => 'কাস্টমার ছবি রেখে দিতে বলেছেন',
         'keep_photos' => 'ছবি রাখুন',
         'keep_photos_title' => 'ছবি পরের বারের জন্য রাখুন',
@@ -384,6 +384,7 @@ return [
     ],
     'pay' => [
         'title' => 'বিকাশে পেমেন্ট (ঐচ্ছিক)', 'amount' => 'পরিমাণ: {amount}',
+        'received' => '{amount} পাওয়া গেছে, বাকিটা দিতে হবে।',
         'cash_ok' => 'চাইলে কাউন্টারে ক্যাশও দিতে পারেন।',
         'online' => 'বিকাশে পেমেন্ট করুন', 'starting' => 'বিকাশ খুলছে…',
         'manual_title' => 'অথবা দোকানের বিকাশে পাঠান',
@@ -844,6 +845,7 @@ return [
     ],
     'admin' => [
         'title' => 'সুপার অ্যাডমিন',
+        'second_factor_needed' => 'অ্যাডমিন প্যানেল খুলতে আগে টু-ফ্যাক্টর অথবা পাসকি চালু করুন।',
         'nav' => [
             'dashboard' => 'ড্যাশবোর্ড', 'plans' => 'প্ল্যান', 'coupons' => 'কুপন', 'shops' => 'দোকান',
             'payments' => 'পেমেন্ট', 'referrals' => 'রেফারেল', 'settings' => 'সিস্টেম সেটিংস', 'system' => 'সিস্টেম',

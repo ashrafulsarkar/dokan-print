@@ -18,13 +18,13 @@ class OrderUsage
 
     public function __construct(private Entitlements $entitlements) {}
 
-    /** Orders created this calendar month (Dhaka time); cancelled orders do not count. */
+    /** Orders created this calendar month (Dhaka time); an order cancelled before it was ready does not count. */
     public function ordersThisMonth(Shop $shop): int
     {
         return Order::withoutGlobalScopes()
             ->where('shop_id', $shop->id)
             ->where('created_at', '>=', now()->startOfMonth())
-            ->where('status', '!=', OrderStatus::Cancelled)
+            ->where(fn ($q) => $q->where('status', '!=', OrderStatus::Cancelled)->orWhere('was_fulfilled', true))
             ->count();
     }
 

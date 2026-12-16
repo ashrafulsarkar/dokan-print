@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderPayment;
 use App\Models\ShopBkashSetting;
 use App\Models\User;
+use App\Services\Credit\CreditLedger;
 use App\Services\SignalService;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,11 @@ use Throwable;
  */
 class CustomerPayments
 {
-    public function __construct(private BkashCheckout $checkout, private SignalService $signals) {}
+    public function __construct(
+        private BkashCheckout $checkout,
+        private SignalService $signals,
+        private CreditLedger $ledger,
+    ) {}
 
     public function settings(Order $order): ?ShopBkashSetting
     {
@@ -47,7 +52,8 @@ class CustomerPayments
 
         return [
             'paid' => false,
-            'amount' => Money::short($order->total),
+            'amount' => Money::short($order->amountDue()),
+            'received' => $order->paid_amount > 0 ? Money::short($order->amountReceived()) : null,
             'checkout' => $bkash->hasCheckout(),
             'manual' => $bkash->hasNumber() ? ['number' => $bkash->number, 'type' => $bkash->number_type] : null,
             'pending' => $latest?->status === OrderPaymentStatus::Pending ? ['trx_id' => $latest->trx_id] : null,
@@ -57,7 +63,7 @@ class CustomerPayments
 
     public function payable(Order $order): bool
     {
-        if ($order->total <= 0 || $order->payment_status !== PaymentStatus::Unpaid || $order->status === OrderStatus::Cancelled) {
+        if ($order->amountDue() <= 0 || $order->payment_status !== PaymentStatus::Unpaid || $order->status === OrderStatus::Cancelled) {
             return false;
         }
 
@@ -80,7 +86,7 @@ class CustomerPayments
             'shop_id' => $order->shop_id,
             'order_id' => $order->id,
             'method' => 'bkash_checkout',
-            'amount' => $order->total,
+            'amount' => $order->amountDue(),
         ]);
 
         try {
@@ -98,7 +104,7 @@ class CustomerPayments
         return $session['url'];
     }
 
-    /** bKash sends the customer back here. Returns the order and whether it is paid now. */
+    /** bKash sends the customer back here. Returns the order and whether this payment went through. */
     public function callback(string $paymentId, string $status): ?array
     {
         $payment = OrderPayment::withoutGlobalScopes()->where('gateway_ref', $paymentId)->where('method', 'bkash_checkout')->first();
@@ -136,7 +142,7 @@ class CustomerPayments
             }
 
             $fresh->update(['status' => OrderPaymentStatus::Paid, 'trx_id' => $result['trxID'], 'raw' => $result, 'decided_at' => now()]);
-            $this->markPaid($order);
+            $this->received($order, $fresh->amount);
 
             return true;
         });
@@ -167,7 +173,7 @@ class CustomerPayments
             'shop_id' => $order->shop_id,
             'order_id' => $order->id,
             'method' => 'bkash_manual',
-            'amount' => $order->total,
+            'amount' => $order->amountDue(),
             'trx_id' => $trxId,
             'sender_number' => $sender,
         ]);
@@ -182,6 +188,10 @@ class CustomerPayments
         abort_unless($payment->method === 'bkash_manual' && $payment->status === OrderPaymentStatus::Pending, 422);
 
         DB::transaction(function () use ($payment, $by, $accept) {
+            // A double click must not count the same money twice.
+            $locked = OrderPayment::withoutGlobalScopes()->lockForUpdate()->findOrFail($payment->id);
+            abort_unless($locked->status === OrderPaymentStatus::Pending, 422);
+
             $payment->update([
                 'status' => $accept ? OrderPaymentStatus::Paid : OrderPaymentStatus::Rejected,
                 'decided_by' => $by->id,
@@ -189,20 +199,34 @@ class CustomerPayments
             ]);
 
             if ($accept) {
-                $this->markPaid($payment->order);
+                $this->received($payment->order, $payment->amount);
             }
         });
 
         $this->signals->bumpOrder($payment->order);
     }
 
-    private function markPaid(Order $order): void
+    /**
+     * Money came in. The order is paid only when everything received covers its total now:
+     * it can have grown since this payment was started. Call inside a transaction.
+     */
+    private function received(Order $order, int $amount): void
     {
-        $order->forceFill([
-            'payment_status' => PaymentStatus::Paid,
-            'paid_at' => now(),
-            'payment_method' => 'bkash',
-        ])->save();
+        $fresh = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->id);
+
+        if ($fresh->payment_status !== PaymentStatus::Paid) {
+            $fresh->forceFill(['paid_amount' => $fresh->paid_amount + $amount]);
+
+            if ($fresh->amountDue() === 0) {
+                $this->ledger->removeOrderCharge($fresh);
+                $fresh->forceFill(['payment_status' => PaymentStatus::Paid, 'paid_at' => now(), 'payment_method' => 'bkash']);
+            }
+
+            $fresh->save();
+            $this->ledger->syncOrder($fresh);
+        }
+
+        $order->refresh();
         $this->signals->bumpOrder($order);
     }
 }

@@ -84,7 +84,7 @@ return [
     'board' => [
         'bkash_pending' => 'bKash {amount} · TrxID {trx} · from {sender}', 'bkash_confirm' => 'Money came', 'bkash_reject' => 'Not found',
         'bkash_reject_confirm' => 'Mark this TrxID as not received? The customer will be asked to check it.',
-        'paid_bkash' => 'bKash paid',
+        'paid_bkash' => 'bKash paid', 'part_paid' => '{received} received, {due} due',
         'keep_photos_hint' => 'The customer asked to keep the photos',
         'keep_photos' => 'Keep photos', 'keep_photos_title' => 'Keep the photos for next time',
         'keep_photos_consent' => 'Only with the customer\'s consent. Photos are kept for {n} days, then deleted automatically.',
@@ -197,6 +197,7 @@ return [
     ],
     'pay' => [
         'title' => 'Pay with bKash (optional)', 'amount' => 'Amount: {amount}',
+        'received' => '{amount} received; the rest is still to pay.',
         'cash_ok' => 'You can also pay cash at the counter.',
         'online' => 'Pay with bKash', 'starting' => 'Opening bKash…',
         'manual_title' => 'Or send to the shop\'s bKash',
@@ -654,6 +655,7 @@ return [
     ],
     'admin' => [
         'title' => 'Super admin',
+        'second_factor_needed' => 'Turn on two-factor authentication or a passkey first to open the admin panel.',
         'nav' => [
             'dashboard' => 'Dashboard', 'plans' => 'Plans', 'coupons' => 'Coupons', 'shops' => 'Shops',
             'payments' => 'Payments', 'referrals' => 'Referrals', 'settings' => 'System settings', 'system' => 'System',

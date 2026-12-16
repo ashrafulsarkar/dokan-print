@@ -3,6 +3,7 @@
 namespace App\Support\Presenters;
 
 use App\Enums\ItemType;
+use App\Enums\PaymentStatus;
 use App\Enums\ProcessingStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -30,6 +31,11 @@ class OrderPresenter
             'total_display' => Money::format($order->total),
             'total_overridden' => $order->total_overridden,
             'payment_status' => $order->payment_status->value,
+            // Part of the money came (the order grew after it was paid).
+            'part_paid' => $order->payment_status !== PaymentStatus::Paid && $order->paid_amount > 0 ? [
+                'received_display' => Money::format($order->amountReceived()),
+                'due_display' => Money::format($order->amountDue()),
+            ] : null,
             'credit_customer' => $order->credit_customer_id && $order->creditCustomer ? [
                 'id' => $order->creditCustomer->id,
                 'name' => $order->creditCustomer->name,

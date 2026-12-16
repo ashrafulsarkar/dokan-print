@@ -62,7 +62,7 @@ class CheckoutService
         if (! $coupon->appliesTo($plan, $cycle)) {
             $fail('not_for_plan');
         }
-        if ($coupon->first_payment_only && $this->hasPaid($shop)) {
+        if ($coupon->first_payment_only && $this->hadFirstPayment($shop)) {
             $fail('first_only');
         }
 
@@ -106,10 +106,18 @@ class CheckoutService
         }
 
         if ($quote->total() === 0) {
-            return $this->complete($this->create($shop, $quote, PaymentGatewayType::Coupon));
+            return $this->completeFree($shop, $quote);
         }
 
         return $this->create($shop, $quote, $gateway, ['transaction_id' => $trxId, 'sender_number' => $sender]);
+    }
+
+    /** A 100% coupon: nothing to pay, the plan starts at once. */
+    public function completeFree(Shop $shop, Quote $quote): Payment
+    {
+        abort_unless($quote->total() === 0, 422);
+
+        return DB::transaction(fn () => $this->complete($this->create($shop, $quote, PaymentGatewayType::Coupon)));
     }
 
     public function approve(Payment $payment, User $admin): Payment
@@ -161,6 +169,22 @@ class CheckoutService
 
             abort_if($payment->status === SubscriptionPaymentStatus::Refunded, 422);
 
+            $coupon = $payment->coupon_id ? Coupon::query()->lockForUpdate()->find($payment->coupon_id) : null;
+
+            // Two free checkouts at the same moment both passed the quote; with the coupon
+            // locked only the first one still fits. Money already received is always honoured.
+            if ($coupon && $payment->amount === 0) {
+                $why = match (true) {
+                    $coupon->max_uses !== null && $coupon->used_count >= $coupon->max_uses => 'used_up',
+                    $coupon->first_payment_only && $this->hadFirstPayment($payment->shop()->withoutGlobalScopes()->firstOrFail()) => 'first_only',
+                    default => null,
+                };
+
+                if ($why) {
+                    throw ValidationException::withMessages(['coupon' => __('billing.coupon.'.$why)]);
+                }
+            }
+
             $payment->forceFill([
                 'status' => SubscriptionPaymentStatus::Paid,
                 'paid_at' => now(),
@@ -169,9 +193,7 @@ class CheckoutService
 
             [$subscription, $paidFrom] = $this->subscriptions->activate($payment);
 
-            if ($payment->coupon_id) {
-                Coupon::query()->whereKey($payment->coupon_id)->increment('used_count');
-            }
+            $coupon?->increment('used_count');
 
             $this->invoices->create($payment, $paidFrom, $subscription->current_period_end);
 
@@ -183,9 +205,19 @@ class CheckoutService
         });
     }
 
-    public function hasPaid(Shop $shop): bool
+    /**
+     * Has this shop used up its "first payment"? A free one (100% coupon) counts too, and so
+     * does a manual payment with a coupon that still waits for approval.
+     */
+    public function hadFirstPayment(Shop $shop): bool
     {
         return Payment::withoutGlobalScopes()->where('shop_id', $shop->id)
-            ->where('status', SubscriptionPaymentStatus::Paid)->where('amount', '>', 0)->exists();
+            ->where('gateway', '!=', PaymentGatewayType::Admin)
+            ->where(fn ($q) => $q
+                ->where('status', SubscriptionPaymentStatus::Paid)
+                ->orWhere(fn ($q) => $q->where('status', SubscriptionPaymentStatus::Pending)
+                    ->whereNotNull('coupon_id')
+                    ->whereIn('gateway', [PaymentGatewayType::ManualBkash, PaymentGatewayType::ManualNagad])))
+            ->exists();
     }
 }

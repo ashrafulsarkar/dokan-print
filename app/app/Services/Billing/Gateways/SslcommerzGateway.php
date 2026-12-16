@@ -19,8 +19,13 @@ class SslcommerzGateway implements PaymentGateway
         return PaymentGatewayType::Sslcommerz;
     }
 
+    /** Never with the sandbox on the live site: its test cards would buy real plans. */
     public function isConfigured(): bool
     {
+        if (app()->isProduction() && config('services.sslcommerz.sandbox')) {
+            return false;
+        }
+
         return filled(config('services.sslcommerz.store_id')) && filled(config('services.sslcommerz.store_password'));
     }
 

@@ -130,7 +130,7 @@ class BillingController extends Controller
         $quote = $this->checkout->quote($shop, $request->plan(), $request->cycle(), $request->input('coupon'));
 
         if ($quote->total() === 0) {
-            $this->checkout->complete($this->checkout->create($shop, $quote, PaymentGatewayType::Coupon));
+            $this->checkout->completeFree($shop, $quote);
             Inertia::flash('toast', ['type' => 'success', 'message' => __('billing.paid_now')]);
 
             return back();

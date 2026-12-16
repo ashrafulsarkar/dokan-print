@@ -28,13 +28,15 @@ use Illuminate\Support\Carbon;
  * @property OrderSource $source
  * @property int $subtotal
  * @property int $total
+ * @property int $paid_amount Money received so far (paisa); can be less than the total
+ * @property bool $was_fulfilled Ready or delivered at least once
  * @property bool $total_overridden
  * @property bool $keep_photos
  * @property string|null $customer_phone
  */
 #[Fillable([
     'shop_id', 'public_id', 'token_no', 'token_date', 'customer_name', 'customer_phone', 'customer_note',
-    'status', 'problem_message', 'cancel_reason', 'subtotal', 'total', 'total_overridden', 'payment_method',
+    'status', 'problem_message', 'cancel_reason', 'subtotal', 'total', 'paid_amount', 'total_overridden', 'payment_method',
     'payment_status', 'paid_at', 'reviewed_by', 'delivered_at', 'source', 'credit_customer_id', 'keep_photos',
     'files_deleted_at', 'notify_channel', 'notify_to', 'counter_id',
 ])]
@@ -71,6 +73,13 @@ class Order extends Model
             }
         });
 
+        // The work was done: cancelling later does not give the monthly allowance back.
+        static::saving(function (Order $order) {
+            if (in_array($order->status, [OrderStatus::Ready, OrderStatus::Delivered], true)) {
+                $order->was_fulfilled = true;
+            }
+        });
+
         // Ready / problem / cancelled → tell the customer on the channel they used (§16).
         static::updated(function (Order $order) {
             if ($order->notify_channel && $order->wasChanged('status') && in_array($order->status, NotifyCustomer::STATUSES, true)) {
@@ -90,6 +99,7 @@ class Order extends Model
             'delivered_at' => 'datetime',
             'files_deleted_at' => 'datetime',
             'total_overridden' => 'boolean',
+            'was_fulfilled' => 'boolean',
             'keep_photos' => 'boolean',
         ];
     }
@@ -102,6 +112,18 @@ class Order extends Model
     public function creditCustomer(): BelongsTo
     {
         return $this->belongsTo(CreditCustomer::class);
+    }
+
+    /** What the customer still has to pay, in paisa. */
+    public function amountDue(): int
+    {
+        return $this->payment_status === PaymentStatus::Paid ? 0 : max(0, $this->total - (int) $this->paid_amount);
+    }
+
+    /** Money received for this order, never more than its total. */
+    public function amountReceived(): int
+    {
+        return $this->total - $this->amountDue();
     }
 
     public function statusUrl(): string

@@ -2,7 +2,9 @@
 
 namespace App\Services\Channels\Telegram;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -47,7 +49,8 @@ class TelegramClient
         $file = $this->call('getFile', ['file_id' => $fileId]);
         $path = $file['file_path'] ?? throw new RuntimeException('Telegram getFile returned no path');
 
-        $response = Http::timeout(60)->get('https://api.telegram.org/file/bot'.config('services.telegram.bot_token').'/'.$path);
+        $response = $this->guard('file download', fn () => Http::timeout(60)
+            ->get('https://api.telegram.org/file/bot'.config('services.telegram.bot_token').'/'.$path));
 
         if (! $response->successful()) {
             throw new RuntimeException('Telegram file download failed: HTTP '.$response->status());
@@ -69,7 +72,7 @@ class TelegramClient
 
     private function call(string $method, array $payload, bool $quiet = false): array
     {
-        $response = $this->http()->post($method, $payload);
+        $response = $this->guard($method, fn () => $this->http()->post($method, $payload));
 
         if (! $response->successful() || ! $response->json('ok')) {
             if ($quiet) {
@@ -82,6 +85,23 @@ class TelegramClient
         }
 
         return (array) $response->json('result', []);
+    }
+
+    /**
+     * The bot token is part of every Telegram URL and a connection error names the URL, so
+     * it is replaced (without keeping it as "previous") before it can reach a log.
+     *
+     * @param  callable(): Response  $request
+     */
+    private function guard(string $what, callable $request): Response
+    {
+        try {
+            return $request();
+        } catch (ConnectionException) {
+            $failure = new RuntimeException("Telegram {$what} failed: no connection");
+        }
+
+        throw $failure;
     }
 
     private function http(): PendingRequest

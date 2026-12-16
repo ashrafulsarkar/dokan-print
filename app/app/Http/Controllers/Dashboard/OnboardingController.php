@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Dashboard;
 use App\Actions\Shops\CreateShop;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\PricingController;
+use App\Models\Plan;
+use App\Models\Shop;
 use App\Support\Areas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,7 +37,9 @@ class OnboardingController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'slug' => ['nullable', 'string', 'min:3', 'max:40', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('shops', 'slug'), Rule::notIn(CreateShop::RESERVED)],
+            'slug' => ['nullable', 'string', 'min:3', 'max:40', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::notIn(CreateShop::RESERVED),
+                // Also another shop's old link: its printed QR codes must keep reaching that shop.
+                fn ($attr, $value, $fail) => Shop::slugTaken((string) $value) ? $fail(__('validation.unique', ['attribute' => __('validation.attributes.slug')])) : null],
             'phone' => ['nullable', 'string', 'max:20'],
             'address' => ['nullable', 'string', 'max:255'],
             'district' => ['nullable', Rule::in(array_keys(Areas::districts()))],
@@ -48,6 +52,12 @@ class OnboardingController extends Controller
 
         $shop = $create->handle($request->user(), $data);
         $request->session()->put('current_shop_id', $shop->id);
+
+        if (! $shop->subscriptions()->exists() && Plan::query()->where('is_active', true)->exists()) {
+            Inertia::flash('toast', ['type' => 'info', 'message' => __('billing.trial_used')]);
+
+            return redirect()->route('billing');
+        }
 
         return redirect()->route('dashboard');
     }

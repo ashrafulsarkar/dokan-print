@@ -13,6 +13,7 @@ PHP="${PHP_BIN:-php}"
 
 cd "$APP_DIR"
 test -f .env || { echo "Create $APP_DIR/.env first (see docs/deploy-hostinger.md)"; exit 1; }
+chmod 600 .env   # passwords and keys: only this account may read it
 
 "$PHP" artisan down --retry=15 || true
 composer install --no-dev --optimize-autoloader --no-interaction --no-progress

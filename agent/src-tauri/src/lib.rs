@@ -77,6 +77,9 @@ fn get_status(app: AppHandle) -> Status {
 async fn pair(app: AppHandle, server_url: String, code: String, name: String) -> Result<String, String> {
     let base = server_url.trim().trim_end_matches('/').to_string();
     let device = name.trim().to_string();
+    if !dokanprint_agent::config::is_secure_server(&base) {
+        return Err("সার্ভারের ঠিকানা https:// দিয়ে শুরু হতে হবে।".into());
+    }
     let resp = tauri::async_runtime::spawn_blocking({
         let (base, device) = (base.clone(), device.clone());
         move || ApiClient::new(&base, None).pair(&code, &device)

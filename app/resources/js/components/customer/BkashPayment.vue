@@ -71,6 +71,13 @@ async function submitTrx() {
             <p v-if="paidFlash === false" class="text-sm text-red-700">
                 {{ t('pay.not_paid') }}
             </p>
+            <p
+                v-if="payment.received"
+                class="text-sm font-semibold"
+                data-test="bkash-received"
+            >
+                {{ t('pay.received', { amount: payment.received }) }}
+            </p>
             <p class="text-sm">
                 {{ t('pay.amount', { amount: payment.amount }) }} ·
                 {{ t('pay.cash_ok') }}

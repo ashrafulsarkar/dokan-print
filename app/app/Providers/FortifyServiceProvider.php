@@ -13,10 +13,12 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Responses\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -38,6 +40,10 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureLoginRedirects();
         $this->configureViews();
         $this->configureRateLimiting();
+
+        // "Forgot password" answers the same for unknown addresses, so it cannot be used to
+        // find out who has an account.
+        $this->app->bind(FailedPasswordResetLinkRequestResponse::class, fn () => new SuccessfulPasswordResetLinkRequestResponse('passwords.sent'));
     }
 
     /**
@@ -104,9 +110,24 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            $email = Str::transliterate(Str::lower((string) $request->input(Fortify::username())));
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [
+                Limit::perMinute(5)->by($email.'|'.$request->ip()),
+                // One computer trying many accounts.
+                Limit::perMinute(30)->by('ip|'.$request->ip()),
+                // One account tried from many computers. High, so a stranger cannot easily
+                // keep the real owner out.
+                Limit::perHour(300)->by('email|'.$email),
+            ];
+        });
+
+        // Sign-up and password reset send e-mail and create accounts. Runs on every Fortify
+        // route (config/fortify.php); the others have their own limits or need none.
+        RateLimiter::for('account-forms', function (Request $request) {
+            return $request->isMethod('post') && $request->is('register', 'forgot-password', 'reset-password')
+                ? Limit::perMinute(10)->by($request->ip())
+                : Limit::none();
         });
 
         RateLimiter::for('passkeys', function (Request $request) {

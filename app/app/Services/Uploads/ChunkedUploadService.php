@@ -6,6 +6,7 @@ use App\Enums\UploadKind;
 use App\Models\Shop;
 use App\Models\Upload;
 use App\Services\Files\FileStore;
+use App\Services\Maintenance\FilePruner;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +33,11 @@ class ChunkedUploadService
             throw ValidationException::withMessages(['total_chunks' => 'Invalid chunk count.']);
         }
 
+        // The shop's own computer (counter folder) has a device token and is trusted.
+        if ($source !== 'counter') {
+            $this->ensureRoom($shop, $size, $ip);
+        }
+
         return Upload::create([
             'shop_id' => $shop->id,
             'kind' => $kind,
@@ -41,6 +47,35 @@ class ChunkedUploadService
             'total_chunks' => $totalChunks,
             'ip' => $ip,
         ]);
+    }
+
+    /**
+     * Anyone can upload without an account, so files waiting for an order may only take a
+     * limited part of the disk: per visitor, per shop and in total. Abandoned ones are
+     * cleared first, in case the cron job has not done it.
+     */
+    public function ensureRoom(Shop $shop, int $size, ?string $ip): void
+    {
+        if ($this->hasRoom($shop, $size, $ip)) {
+            return;
+        }
+
+        app(FilePruner::class)->pruneUploads();
+
+        if (! $this->hasRoom($shop, $size, $ip)) {
+            throw ValidationException::withMessages(['file' => __('upload.no_room')]);
+        }
+    }
+
+    private function hasRoom(Shop $shop, int $size, ?string $ip): bool
+    {
+        $waiting = fn () => Upload::withoutGlobalScopes()->whereNull('order_item_id');
+        $fits = fn ($query, string $limit) => (int) $query->sum('size_bytes') + $size
+            <= (int) config('dokanprint.waiting_uploads_mb.'.$limit) * 1024 * 1024;
+
+        return ($ip === null || $fits($waiting()->where('ip', $ip), 'visitor'))
+            && $fits($waiting()->where('shop_id', $shop->id), 'shop')
+            && $fits($waiting(), 'total');
     }
 
     /** Store one chunk; returns true when every chunk has arrived and the file is joined. */

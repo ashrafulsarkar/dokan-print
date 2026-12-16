@@ -11,6 +11,7 @@ return [
         'not_for_plan' => 'This coupon does not apply to this plan or period.',
         'first_only' => 'This coupon only works on the first payment.',
     ],
+    'trial_used' => 'The free trial is for your first shop only. Pick a plan to start this shop.',
     'trx_used' => 'This TrxID has already been submitted.',
     'not_pending' => 'This payment is no longer pending.',
     'not_paid' => 'This payment is not paid.',

@@ -90,7 +90,6 @@ class OrderController extends Controller
             'items.*.upload_id' => ['required', 'string', 'size:26', 'distinct'],
         ]);
 
-        $order->forceFill(['status' => OrderStatus::Processing])->save();
         $order = $create->addItems($order, $data['items']);
 
         return response()->json($this->statusPayload($order, $signals));

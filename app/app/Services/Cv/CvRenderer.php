@@ -3,6 +3,7 @@
 namespace App\Services\Cv;
 
 use App\Services\PosterService;
+use App\Support\ImageSize;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Mpdf\HTMLParserMode;
@@ -55,7 +56,9 @@ class CvRenderer
     /** Centre-crop to 3:4, at most 600×800, as a JPEG data URI. */
     private function photo(UploadedFile $file): ?string
     {
-        $src = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
+        $src = ImageSize::isDecodable($file->getRealPath())
+            ? @imagecreatefromstring((string) file_get_contents($file->getRealPath()))
+            : false;
 
         if (! $src) {
             return null;

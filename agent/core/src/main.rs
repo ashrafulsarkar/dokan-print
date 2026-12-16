@@ -60,6 +60,9 @@ fn pair(server: Option<String>, code: Option<String>, name: Option<String>) -> R
         config.device_name = n;
     }
     let code = code.ok_or("--code is required")?;
+    if !dokanprint_agent::config::is_secure_server(&config.server_url) {
+        return Err("the server address must start with https://".into());
+    }
     let resp = ApiClient::new(&config.base_url(), None)
         .pair(&code, &config.device_name)
         .map_err(|e| e.to_string())?;
