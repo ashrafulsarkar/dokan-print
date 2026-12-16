@@ -51,10 +51,37 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: SSH key
+        env:
+          HOST: ${{ secrets.SSH_HOST }}
+          PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USERNAME }}
+          HOST_KEY: ${{ secrets.SSH_HOST_KEY }}
         run: |
           install -m 700 -d ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
-          ssh-keyscan -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
+          # Connect only to the server whose public key is in SSH_HOST_KEY.
+          if [[ "$HOST_KEY" != ssh-ed25519\ * ]]; then
+            echo "The SSH_HOST_KEY secret is missing or wrong (see docs/deploy-hostinger.md)"
+            exit 1
+          fi
+          echo "[$HOST]:$PORT $HOST_KEY" > ~/.ssh/known_hosts
+          # Hostinger refuses many connections in a row: open one, and let every later ssh and
+          # rsync in this job go through it.
+          printf '%s\n' 'Host *' '  BatchMode yes' '  StrictHostKeyChecking yes' '  ConnectTimeout 20' '  ServerAliveInterval 30' \
+            '  ControlMaster auto' '  ControlPath ~/.ssh/cm-%C' '  ControlPersist 30m' > ~/.ssh/config
+          for wait in 15 30 60 120 0; do
+            if ssh -fN -i ~/.ssh/id_deploy -p "$PORT" "$SSH_USER@$HOST" > /dev/null 2> ~/ssh-error; then
+              exit 0
+            fi
+            cat ~/ssh-error
+            if grep -q 'Host key verification failed' ~/ssh-error; then
+              echo "This is not the server in SSH_HOST_KEY. Nothing was sent."
+              exit 1
+            fi
+            echo "No connection, next try in $wait s"
+            sleep "$wait"
+          done
+          exit 1
       - name: Compare with the released commit
         id: check
         env:
@@ -142,10 +169,37 @@ jobs:
           name: agent-installer
           path: release
       - name: SSH key
+        env:
+          HOST: ${{ secrets.SSH_HOST }}
+          PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USERNAME }}
+          HOST_KEY: ${{ secrets.SSH_HOST_KEY }}
         run: |
           install -m 700 -d ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
-          ssh-keyscan -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
+          # Connect only to the server whose public key is in SSH_HOST_KEY.
+          if [[ "$HOST_KEY" != ssh-ed25519\ * ]]; then
+            echo "The SSH_HOST_KEY secret is missing or wrong (see docs/deploy-hostinger.md)"
+            exit 1
+          fi
+          echo "[$HOST]:$PORT $HOST_KEY" > ~/.ssh/known_hosts
+          # Hostinger refuses many connections in a row: open one, and let every later ssh and
+          # rsync in this job go through it.
+          printf '%s\n' 'Host *' '  BatchMode yes' '  StrictHostKeyChecking yes' '  ConnectTimeout 20' '  ServerAliveInterval 30' \
+            '  ControlMaster auto' '  ControlPath ~/.ssh/cm-%C' '  ControlPersist 30m' > ~/.ssh/config
+          for wait in 15 30 60 120 0; do
+            if ssh -fN -i ~/.ssh/id_deploy -p "$PORT" "$SSH_USER@$HOST" > /dev/null 2> ~/ssh-error; then
+              exit 0
+            fi
+            cat ~/ssh-error
+            if grep -q 'Host key verification failed' ~/ssh-error; then
+              echo "This is not the server in SSH_HOST_KEY. Nothing was sent."
+              exit 1
+            fi
+            echo "No connection, next try in $wait s"
+            sleep "$wait"
+          done
+          exit 1
       - name: Upload to the site
         env:
           SSH: ssh -i ~/.ssh/id_deploy -p ${{ secrets.SSH_PORT }}

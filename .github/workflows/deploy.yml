@@ -3,7 +3,8 @@ name: deploy
 # Hostinger shared hosting (§18-8). The `tests` workflow builds the assets (the server has no
 # Node) and uploads them as an artifact; the server only runs composer + artisan over SSH.
 #
-# Repository secrets: SSH_HOST, SSH_PORT, SSH_USERNAME, SSH_PRIVATE_KEY, SSH_PATH
+# Repository secrets: SSH_HOST, SSH_PORT, SSH_USERNAME, SSH_PRIVATE_KEY, SSH_HOST_KEY,
+# SSH_PATH
 on:
   workflow_dispatch:
   workflow_run:
@@ -74,10 +75,37 @@ jobs:
           key: matting-model-${{ hashFiles('app/scripts/matting-model.mjs') }}
           fail-on-cache-miss: true
       - name: SSH key
+        env:
+          HOST: ${{ secrets.SSH_HOST }}
+          PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USERNAME }}
+          HOST_KEY: ${{ secrets.SSH_HOST_KEY }}
         run: |
           install -m 700 -d ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
-          ssh-keyscan -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
+          # Connect only to the server whose public key is in SSH_HOST_KEY.
+          if [[ "$HOST_KEY" != ssh-ed25519\ * ]]; then
+            echo "The SSH_HOST_KEY secret is missing or wrong (see docs/deploy-hostinger.md)"
+            exit 1
+          fi
+          echo "[$HOST]:$PORT $HOST_KEY" > ~/.ssh/known_hosts
+          # Hostinger refuses many connections in a row: open one, and let every later ssh and
+          # rsync in this job go through it.
+          printf '%s\n' 'Host *' '  BatchMode yes' '  StrictHostKeyChecking yes' '  ConnectTimeout 20' '  ServerAliveInterval 30' \
+            '  ControlMaster auto' '  ControlPath ~/.ssh/cm-%C' '  ControlPersist 30m' > ~/.ssh/config
+          for wait in 15 30 60 120 0; do
+            if ssh -fN -i ~/.ssh/id_deploy -p "$PORT" "$SSH_USER@$HOST" > /dev/null 2> ~/ssh-error; then
+              exit 0
+            fi
+            cat ~/ssh-error
+            if grep -q 'Host key verification failed' ~/ssh-error; then
+              echo "This is not the server in SSH_HOST_KEY. Nothing was sent."
+              exit 1
+            fi
+            echo "No connection, next try in $wait s"
+            sleep "$wait"
+          done
+          exit 1
       - name: Check that the folder is ours
         run: |
           # The upload deletes what is not in the repository. Go on only if the folder was

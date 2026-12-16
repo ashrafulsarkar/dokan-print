@@ -105,6 +105,7 @@ Scheduler-এ শুধু `Schedule::call()` ব্যবহার করা �
 | Secret | `SSH_PORT` | সাধারণত `65002` |
 | Secret | `SSH_USERNAME` | `u123456789` |
 | Secret | `SSH_PRIVATE_KEY` | ডিপ্লয়ের জন্য বানানো private key (public key hPanel-এ যোগ করুন) |
+| Secret | `SSH_HOST_KEY` | সার্ভারের public key, `ssh-ed25519 AAAA...`। সার্ভারটা আসলেই আমাদের কি না মেলাতে লাগে। Hostinger সাইট অন্য সার্ভারে সরালে বদলাতে হবে। নতুন মান: `ssh-keyscan -t ed25519 -p 65002 <SSH_HOST>`-এর লাইন থেকে `ssh-ed25519`-সহ বাকি অংশ |
 | Secret | `SSH_PATH` | সাইটের ফোল্ডারের পুরো পাথ: `/home/u123456789/domains/dokanprint.com/public_html` |
 | Secret | `TAURI_SIGNING_PRIVATE_KEY` | এজেন্টের আপডেট সাইন করার private key (ব্যাকআপ রাখুন) |
 | Variable | `DEPLOY_ENABLED` | `true` (সেট করলে `main`-এ push-এর পর `tests` পাস হলে ডিপ্লয়) |
