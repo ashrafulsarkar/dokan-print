@@ -34,6 +34,9 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Lint, types, Vitest, Pest
+        env:
+          # Vitest loads vite.config.ts, and the Laravel plugin takes that for a dev server in CI.
+          LARAVEL_BYPASS_ENV_CHECK: '1'
         run: composer ci:check
       # What `npm run build` generates and git does not have; deploy.yml downloads it.
       - name: Archive production assets
