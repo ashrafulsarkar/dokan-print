@@ -272,3 +272,12 @@ test('without an agent the shop marks the order ready by hand, then hands it ove
     // Already handed over: cannot be marked ready again.
     $this->post(route('dashboard.orders.ready', $order))->assertStatus(422);
 });
+
+it('reports the uploaded agent version, or the setting before the first upload', function () {
+    config(['dokanprint.agent_manifest' => $file = tempnam(sys_get_temp_dir(), 'agent')]);
+    file_put_contents($file, json_encode(['version' => '1.0.42']));
+    expect(app(DeviceService::class)->latestAgentVersion())->toBe('1.0.42');
+
+    unlink($file);
+    expect(app(DeviceService::class)->latestAgentVersion())->toBe('1.0.0');
+});

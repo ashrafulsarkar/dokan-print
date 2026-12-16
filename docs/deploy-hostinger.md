@@ -14,25 +14,28 @@
 ## ২. ফোল্ডার কাঠামো
 
 ```
-~/domains/<domain>/
-├── dokanprint/          ← Laravel অ্যাপ (ওয়েব থেকে দেখা যায় না)
-│   ├── .env             ← শুধু সার্ভারে, git-এ নয়
-│   └── storage/         ← আপলোড, লগ, ক্যাশ (ডিপ্লয়ে হাত দেওয়া হয় না)
-└── public_html/         ← app/public/-এর ভেতরের সব ফাইল
-    ├── index.php        ← app/deploy/hostinger/index.php (পাথ ঠিক করা)
-    ├── build/           ← Vite অ্যাসেট (GitHub Actions-এ বিল্ড)
+~/domains/<domain>/public_html/   ← পুরো Laravel অ্যাপ (app/ ফোল্ডারের ভেতরের সব)
+├── .htaccess        ← সব request public/-এ পাঠায়, তাই বাকি ফাইল বাইরে থেকে দেখা যায় না
+├── .env             ← শুধু সার্ভারে, git-এ নয়
+├── storage/         ← আপলোড, লগ, ক্যাশ (ডিপ্লয়ে হাত দেওয়া হয় না)
+└── public/
+    ├── build/       ← Vite অ্যাসেট (GitHub Actions-এ বিল্ড)
     ├── models/ mediapipe/  ← Photo Engine মডেল ও WASM
-    └── sig/             ← signal ফাইল — PHP শুধু এখানেই লেখে
+    └── sig/         ← signal ফাইল — PHP শুধু এখানেই লেখে
 ```
 
 `storage:link` লাগে না: লোগো, আপলোড, প্রিন্ট ফাইল `storage/app/private`-এ থাকে, আর দেওয়া হয় অনুমতি যাচাই করা route দিয়ে।
 
-## ৩. প্রথমবার সেটআপ (SSH)
+## ৩. প্রথমবার সেটআপ
+
+ডিপ্লয় শুধু `SSH_PATH` secret-এর ফোল্ডারে কাজ করে, একই অ্যাকাউন্টের অন্য সাইটে হাত দেয় না। পাথটা `/dokanprint.com/public_html` দিয়ে শেষ না হলে ডিপ্লয় শুরুই হয় না। ফোল্ডারে আগে থেকে অন্য ফাইল থাকলে ডিপ্লয় কিছু না মুছে থেমে যায়: ব্যাকআপ নিয়ে ফোল্ডার খালি করে আবার চালান। এই ফোল্ডারের ভেতরে হাতে অন্য কিছু (যেমন সাবডোমেইনের ফোল্ডার) রাখবেন না, পরের ডিপ্লয়ে মুছে যাবে।
+
+অন্য সাইটের PHP ভার্সনে হাত না দিতে hPanel-এ শুধু dokanprint.com-এর PHP 8.3 করুন। SSH-এ `php -v` পুরোনো দেখালে আগে চালান: `export PATH=/opt/alt/php83/usr/bin:$PATH`।
+
+প্রথমে GitHub Actions থেকে ডিপ্লয় চালান (নিচে ৫ দেখুন)। ফাইল আপলোড হয়ে "Create .env first" বলে থামবে। তারপর SSH-এ:
 
 ```bash
-mkdir -p ~/domains/<domain>/dokanprint
-# প্রথম ডিপ্লয় GitHub Actions করবে (নিচে ৫ দেখুন); অথবা হাতে rsync/scp করুন।
-cd ~/domains/<domain>/dokanprint
+cd ~/domains/<domain>/public_html
 cp .env.example .env
 nano .env
 ```
@@ -58,26 +61,36 @@ SESSION_DRIVER=database
 QUEUE_CONNECTION=database
 CACHE_STORE=database
 
-DOKANPRINT_SIGNAL_DIR=/home/<user>/domains/<domain>/public_html/sig
-DOKANPRINT_AGENT_URL=https://github.com/<owner>/<repo>/releases/latest
+# ইমেইল (hPanel → Emails থেকে SMTP তথ্য); না দিলে ইমেইল শুধু লগে লেখা হয়
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.hostinger.com
+MAIL_PORT=465
+MAIL_SCHEME=smtps
+MAIL_USERNAME=no-reply@<domain>
+MAIL_PASSWORD=...
+MAIL_FROM_ADDRESS=no-reply@<domain>
+
 ```
 
 তারপর:
 
 ```bash
+composer install --no-dev -o
 php artisan key:generate
-bash deploy/hostinger/remote-deploy.sh ~/domains/<domain>/dokanprint ~/domains/<domain>/public_html
-php artisan db:seed --force      # শুধু প্রথমবার: প্ল্যান, প্রিসেট, সুপার অ্যাডমিন
+bash deploy/hostinger/remote-deploy.sh ~/domains/<domain>/public_html
+php artisan db:seed --force      # শুধু প্রথমবার: প্ল্যান আর প্রিসেট
 php artisan dokanprint:doctor    # সব সবুজ কি না দেখুন (cron প্রথম মিনিট পর সবুজ হবে)
 ```
 
-> প্রোডাকশনে `DemoSeeder` চালাবেন না। শুধু `PlanSeeder` আর `PhotoPresetSeeder` চালান, সুপার অ্যাডমিন হাতে বানান, অথবা `DatabaseSeeder` চালিয়ে পরে ডেমো দোকান মুছে দিন।
+সুপার অ্যাডমিন: সাইটে রেজিস্টার করে phpMyAdmin-এ চালান `UPDATE users SET is_super_admin = 1 WHERE email = '...';`
+
+শেষে `https://<domain>/.env` খুলে দেখুন। 404 বা 403 আসতে হবে, ফাইলের লেখা নয়।
 
 ## ৪. Cron (hPanel → Advanced → Cron Jobs, প্রতি মিনিটে)
 
 ```
-/usr/bin/php /home/<user>/domains/<domain>/dokanprint/artisan schedule:run
-/usr/bin/php /home/<user>/domains/<domain>/dokanprint/artisan queue:work --stop-when-empty --max-time=50 --tries=3
+/opt/alt/php83/usr/bin/php /home/<user>/domains/<domain>/public_html/artisan schedule:run
+/opt/alt/php83/usr/bin/php /home/<user>/domains/<domain>/public_html/artisan queue:work --stop-when-empty --max-time=50 --tries=3
 ```
 
 Scheduler-এ শুধু `Schedule::call()` ব্যবহার করা হয়েছে (`Schedule::command()` ভেতরে `proc_open` চালায়): cron-heartbeat, আটকে থাকা প্রিন্ট job আবার লাইনে দেওয়া (প্রতি মিনিটে), ফাইল মোছা (প্রতি ঘণ্টায়)।
@@ -90,19 +103,21 @@ Scheduler-এ শুধু `Schedule::call()` ব্যবহার করা �
 |---|---|---|
 | Secret | `SSH_HOST` | hPanel → SSH Access-এর IP |
 | Secret | `SSH_PORT` | সাধারণত `65002` |
-| Secret | `SSH_USER` | `u123456789` |
-| Secret | `SSH_KEY` | ডিপ্লয়ের জন্য বানানো private key (public key hPanel-এ যোগ করুন) |
-| Secret | `DEPLOY_DOMAIN` | `dokanprint.com` |
-| Variable | `DEPLOY_ENABLED` | `true` (সেট করলে `main`-এ push করলেই ডিপ্লয়) |
+| Secret | `SSH_USERNAME` | `u123456789` |
+| Secret | `SSH_PRIVATE_KEY` | ডিপ্লয়ের জন্য বানানো private key (public key hPanel-এ যোগ করুন) |
+| Secret | `SSH_PATH` | সাইটের ফোল্ডারের পুরো পাথ: `/home/u123456789/domains/dokanprint.com/public_html` |
+| Secret | `TAURI_SIGNING_PRIVATE_KEY` | এজেন্টের আপডেট সাইন করার private key (ব্যাকআপ রাখুন) |
+| Variable | `DEPLOY_ENABLED` | `true` (সেট করলে `main`-এ push-এর পর `tests` পাস হলে ডিপ্লয়) |
 
 Workflow (`.github/workflows/deploy.yml`) যা করে:
 
-1. `npm ci && npm run build`। এতে `public/build` আর MediaPipe WASM তৈরি হয় (Wayfinder-এর জন্য composer-ও চলে)।
-2. `rsync` দিয়ে `app/` থেকে `dokanprint/`-এ পাঠায়। `.env`, `storage`, `vendor`, `public` বাদ যায়।
-3. `app/public/` থেকে `public_html/`-এ পাঠায়। `sig/` রেখে দেয়, `index.php` বদলে Hostinger সংস্করণ বসায়।
-4. SSH-এ `deploy/hostinger/remote-deploy.sh` চালায়: `artisan down`, `composer install --no-dev -o`, `migrate --force`, `config:cache`, `route:cache`, `view:cache`, তারপর `artisan up` আর `dokanprint:doctor`।
+1. `tests` workflow-এর বানানো `production-build` artifact নামায় (`public/build`, `mediapipe`, `vendor`, `models`)। এখানে নতুন করে বিল্ড হয় না। হাতে চালালে `main`-এর শেষ সফল `tests` রানের artifact নেয় (১৪ দিন রাখা হয়)।
+2. `rsync` দিয়ে পুরো `app/` ফোল্ডার `public_html/`-এ পাঠায়। সার্ভারের `.env`, `storage`, `vendor` আর signal ফাইল অক্ষত থাকে।
+3. SSH-এ `deploy/hostinger/remote-deploy.sh` চালায়: `artisan down`, `composer install --no-dev -o`, `migrate --force`, `config:cache`, `route:cache`, `view:cache`, তারপর `artisan up` আর `dokanprint:doctor`।
 
 হাতে চালাতে চাইলে: Actions → deploy → Run workflow।
+
+প্রিন্ট এজেন্টের ইনস্টলার আলাদা workflow (`agent-release`) দিয়ে `public_html/public/agent/`-এ যায়, এজেন্টের কোড বদলালে নিজে থেকেই। দোকানের এজেন্ট সেখান থেকে নিজে আপডেট হয়। সার্ভারের `.env`-এ `DOKANPRINT_AGENT_URL` দেওয়ার দরকার নেই। সাইট ডিপ্লয় এই ফাইল মোছে না।
 
 ## ৬. সমস্যা হলে
 

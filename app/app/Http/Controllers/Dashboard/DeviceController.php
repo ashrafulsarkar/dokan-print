@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Models\Counter;
 use App\Models\Device;
-use App\Models\Setting;
 use App\Services\Counters;
 use App\Services\Devices\DeviceService;
 use App\Support\CurrentShop;
@@ -45,7 +44,7 @@ class DeviceController extends Controller
             'counters' => app(Counters::class)->active($this->current->get())->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
             'pairing' => session('pairing'),
             'agent' => [
-                'version' => Setting::get('latest_agent_version'),
+                'version' => $this->devices->latestAgentVersion(),
                 'download_url' => config('dokanprint.agent_download_url'),
                 'server_url' => url('/'),
             ],

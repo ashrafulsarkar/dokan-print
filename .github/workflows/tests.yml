@@ -35,6 +35,18 @@ jobs:
       - run: npm run build
       - name: Lint, types, Vitest, Pest
         run: composer ci:check
+      # What `npm run build` generates and git does not have; deploy.yml downloads it.
+      - name: Archive production assets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: tar -czf ../production-build.tgz public/build public/mediapipe public/vendor public/models
+      - name: Upload production assets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-build
+          path: production-build.tgz
+          if-no-files-found: error
+          retention-days: 14
 
   agent:
     runs-on: ubuntu-latest

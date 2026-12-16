@@ -24,7 +24,8 @@ return [
     'max_print_attempts' => 3,
 
     // Agent download (§11.6) — overridable from settings.
-    'agent_download_url' => env('DOKANPRINT_AGENT_URL') ?: 'https://github.com/ashrafulsarkar/dokan-print/releases/latest',
+    'agent_manifest' => public_path('agent/latest.json'),
+    'agent_download_url' => env('DOKANPRINT_AGENT_URL') ?: rtrim((string) env('APP_URL', 'http://localhost'), '/').'/agent/DokanPrint-Setup.exe',
 
     // Cloudflare Turnstile (§15) — disabled when no secret is set.
     'turnstile' => [

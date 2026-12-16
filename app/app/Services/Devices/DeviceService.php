@@ -3,6 +3,7 @@
 namespace App\Services\Devices;
 
 use App\Models\Device;
+use App\Models\Setting;
 use App\Models\Shop;
 use App\Services\Billing\Entitlements;
 use Illuminate\Support\Str;
@@ -100,6 +101,18 @@ class DeviceService
     public function revoke(Device $device): void
     {
         $device->forceFill(['revoked_at' => now(), 'token_hash' => null, 'pairing_code_hash' => null])->save();
+    }
+
+    /**
+     * The agent version on this server: what the agent-release workflow uploaded next to the
+     * installer, or the admin's setting when nothing has been uploaded yet.
+     */
+    public function latestAgentVersion(): ?string
+    {
+        $file = (string) config('dokanprint.agent_manifest');
+        $manifest = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+
+        return $manifest['version'] ?? Setting::get('latest_agent_version');
     }
 
     public function hash(string $value): string

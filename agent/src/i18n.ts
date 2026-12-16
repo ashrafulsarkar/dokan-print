@@ -33,7 +33,7 @@ const bn = {
     counter_folder: 'কাউন্টার ফোল্ডার খুলুন',
     unpair: 'ডিসকানেক্ট',
     unpair_confirm: 'এই কম্পিউটার দোকান থেকে সরাবেন?',
-    update: 'নতুন ভার্সন {version} এসেছে',
+    update: 'নতুন ভার্সন {version} এসেছে, প্রিন্ট না চললে নিজে থেকেই বসে যাবে',
     download: 'ডাউনলোড',
     counter: {
         title: 'কাউন্টার অর্ডার',
@@ -89,7 +89,7 @@ const en: typeof bn = {
     counter_folder: 'Open counter folder',
     unpair: 'Disconnect',
     unpair_confirm: 'Remove this computer from the shop?',
-    update: 'Version {version} is available',
+    update: 'Version {version} is available and installs itself when nothing is printing',
     download: 'Download',
     counter: {
         title: 'Counter order',

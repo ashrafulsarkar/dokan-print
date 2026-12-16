@@ -1,0 +1,22 @@
+# Shared hosting, where the whole Laravel app sits in public_html (docs/deploy-hostinger.md).
+# Every request is served from public/, so .env, vendor/ and storage/ are not reachable.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # SSL certificate checks are answered from the real folder.
+    RewriteRule ^\.well-known/ - [L]
+
+    # Trailing slashes are removed here: public/.htaccess would redirect to /public/...
+    RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=308,NE]
+
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Second lock, in case the rewrite is ever switched off.
+<FilesMatch "^(\.env.*|artisan|composer\.(json|lock)|.*\.sqlite)$">
+    Require all denied
+</FilesMatch>

@@ -3,6 +3,7 @@
 
 mod testpage;
 mod tray;
+mod updater;
 
 use base64::Engine as _;
 use dokanprint_agent::api::{ApiClient, Extra};
@@ -396,8 +397,8 @@ fn on_event(app: &AppHandle, event: WorkerEvent) {
             }
         }
         WorkerEvent::Update { version, url } => {
+            // updater.rs installs it at a quiet moment.
             shared(app).update = Some((version.clone(), url.clone()));
-            let _ = app.notification().builder().title("DokanPrint").body(format!("নতুন ভার্সন {version} এসেছে")).show();
         }
         WorkerEvent::Unpaired => {
             TokenStore::default_store().clear();
@@ -447,6 +448,7 @@ pub fn run() {
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--minimized"])))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Mutex::new(Shared { state: AgentState { paused: config.paused, ..Default::default() }, config, ..Default::default() }))
         .invoke_handler(tauri::generate_handler![
             get_status,
@@ -482,6 +484,7 @@ pub fn run() {
                 show_main(&handle);
             }
             watch_counter(&handle);
+            updater::start(&handle);
             Ok(())
         })
         .on_window_event(|window, event| {

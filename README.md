@@ -6,7 +6,7 @@
 app/      Laravel 13 + Inertia 3 + Vue 3 (TypeScript) — ওয়েব অ্যাপ, API, Photo Engine
 agent/    প্রিন্ট এজেন্ট — core/ (Rust লাইব্রেরি + CLI), src-tauri/ (Tauri 2 tray app), src/ (Vue UI)
 docs/     স্পেসিফিকেশন, Hostinger ডিপ্লয় গাইড, সিদ্ধান্তের তালিকা
-.github/  CI (tests), Hostinger auto-deploy, এজেন্ট রিলিজ
+.github/  CI (tests), Hostinger auto-deploy, Windows এজেন্ট রিলিজ
 ```
 
 ## লোকাল সেটআপ (ওয়েব অ্যাপ)
@@ -122,18 +122,18 @@ npx tauri build --bundles nsis        # Windows ইনস্টলার (Window
 
 Windows ইনস্টলারে `SumatraPDF.exe` থাকে (`src-tauri/resources/`)। রিলিজ workflow নিজে ডাউনলোড করে বসায়। হাতে বানালে ফাইলটা সেখানে রাখুন।
 
-রিলিজ: `git tag agent-v0.1.0 && git push --tags`। এতে `.github/workflows/agent-release.yml` Windows/Linux/macOS ইনস্টলার বানিয়ে GitHub Release-এ দেবে। ড্যাশবোর্ডের ডাউনলোড লিংক (`DOKANPRINT_AGENT_URL`) সেখানে পয়েন্ট করে।
+রিলিজ নিজে থেকে হয়: `main`-এ push করার পর `tests` পাস করলে, আর এজেন্টের কোড বদলে থাকলে, `.github/workflows/agent-release.yml` Windows ইনস্টলার বানিয়ে সাইন করে সার্ভারে তোলে (`https://<domain>/agent/DokanPrint-Setup.exe`)। ভার্সন নম্বরও নিজে বাড়ে। দোকানের এজেন্ট `agent/latest.json` দেখে নতুন ভার্সন নামায়, আর প্রিন্ট না চললে নিজে ইনস্টল করে আবার চালু হয়। GitHub secret লাগে: deploy-এর SSH secrets আর `TAURI_SIGNING_PRIVATE_KEY`। এই key হারালে আগে ইনস্টল করা এজেন্ট আর অটো-আপডেট পাবে না, তাই ব্যাকআপ রাখুন।
 
 ## Hostinger-এ ডিপ্লয়
 
 বিস্তারিত: [`docs/deploy-hostinger.md`](docs/deploy-hostinger.md)। সংক্ষেপে:
 
-- Laravel থাকবে `~/domains/<domain>/dokanprint`-এ (public_html-এর বাইরে)। `public_html`-এ থাকবে শুধু `public/`-এর ভেতরের ফাইল, সাথে [`app/deploy/hostinger/index.php`](app/deploy/hostinger/index.php)।
+- পুরো Laravel অ্যাপ থাকবে `~/domains/<domain>/public_html`-এ। [`app/.htaccess`](app/.htaccess) সব request `public/`-এ পাঠায়, তাই `.env` আর কোড বাইরে থেকে দেখা যায় না।
 - অ্যাসেট (public/build, MediaPipe) GitHub Actions-এ বিল্ড হয়। সার্ভারে Node লাগে না।
-- সার্ভারে SSH দিয়ে চলে: `composer install --no-dev -o`, `migrate --force`, `config/route/view:cache`। `storage:link` লাগে না। PHP শুধু `public_html/sig` ফোল্ডারে লেখে।
+- সার্ভারে SSH দিয়ে চলে: `composer install --no-dev -o`, `migrate --force`, `config/route/view:cache`। `storage:link` লাগে না। PHP শুধু `public/sig` ফোল্ডারে লেখে।
 - hPanel → Cron Jobs-এ প্রতি মিনিটে দুই লাইন:
   ```
-  /usr/bin/php /home/<user>/domains/<domain>/dokanprint/artisan schedule:run
-  /usr/bin/php /home/<user>/domains/<domain>/dokanprint/artisan queue:work --stop-when-empty --max-time=50 --tries=3
+  /opt/alt/php83/usr/bin/php /home/<user>/domains/<domain>/public_html/artisan schedule:run
+  /opt/alt/php83/usr/bin/php /home/<user>/domains/<domain>/public_html/artisan queue:work --stop-when-empty --max-time=50 --tries=3
   ```
-- `main`-এ push করলে `.github/workflows/deploy.yml` অটো-ডিপ্লয় করে (secrets আর `DEPLOY_ENABLED` ভেরিয়েবল সেট করার পর)।
+- `main`-এ push করার পর `tests` পাস করলে `.github/workflows/deploy.yml` অটো-ডিপ্লয় করে (secrets আর `DEPLOY_ENABLED` ভেরিয়েবল সেট করার পর)।

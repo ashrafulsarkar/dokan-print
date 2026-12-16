@@ -1,69 +1,110 @@
 name: deploy
 
-# Hostinger shared hosting (§18-8). Assets are built here (the server has no Node);
-# the server only runs composer + artisan over SSH.
+# Hostinger shared hosting (§18-8). The `tests` workflow builds the assets (the server has no
+# Node) and uploads them as an artifact; the server only runs composer + artisan over SSH.
 #
-# Repository secrets: SSH_HOST, SSH_PORT, SSH_USER, SSH_KEY, DEPLOY_DOMAIN
+# Repository secrets: SSH_HOST, SSH_PORT, SSH_USERNAME, SSH_PRIVATE_KEY, SSH_PATH
 on:
   workflow_dispatch:
-  push:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
     branches: [main]
-    paths: ['app/**', '.github/workflows/deploy.yml']
 
 concurrency: deploy
 
 permissions:
   contents: read
+  actions: read
+
+# The server hosts other sites too. Everything is uploaded to SSH_PATH only, and SSH_PATH must
+# be this domain's public_html, so a typo cannot point the deploy at another site.
+env:
+  DOMAIN: dokanprint.com
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    if: ${{ vars.DEPLOY_ENABLED == 'true' || github.event_name == 'workflow_dispatch' }}
+    # Automatic runs: only after tests passed for a push to main.
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+      (vars.DEPLOY_ENABLED == 'true' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push') }}
     steps:
+      - name: Check SSH_PATH
+        env:
+          SSH_PATH: ${{ secrets.SSH_PATH }}
+        run: |
+          # Other sites live on the same server: accept only this site's own folder.
+          if [[ ! "$SSH_PATH" =~ ^/[A-Za-z0-9_./-]+/$DOMAIN/public_html/?$ ]] || [[ "$SSH_PATH" == *..* ]]; then
+            echo "The SSH_PATH secret must be the full path, like /home/u123456789/domains/$DOMAIN/public_html"
+            exit 1
+          fi
+      # The tests run whose build gets deployed: the one that triggered this, or for a
+      # manual run the latest successful one on main.
+      - name: Find the tested build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -z "$RUN_ID" ]; then
+            read -r RUN_ID RUN_SHA < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow tests.yml \
+              --branch main --event push --status success --limit 1 \
+              --json databaseId,headSha --jq '.[] | "\(.databaseId) \(.headSha)"')
+          fi
+          printf 'id=%s\nsha=%s\n' "$RUN_ID" "$RUN_SHA" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ steps.build.outputs.sha }}
           persist-credentials: false
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+      - uses: actions/download-artifact@v4
         with:
-          php-version: '8.3'
-          tools: composer:v2
-          coverage: none
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22'
-      - name: Build assets (public/build, MediaPipe runtime)
-        working-directory: app
-        run: |
-          # Wayfinder generates its TypeScript from the routes, so PHP deps are needed here too.
-          composer install --no-interaction --no-progress
-          cp .env.example .env && php artisan key:generate
-          npm ci
-          npm run build
-          rm .env
+          name: production-build
+          run-id: ${{ steps.build.outputs.id }}
+          github-token: ${{ github.token }}
+      - name: Extract assets
+        run: tar -xzf production-build.tgz -C app
       - name: SSH key
         run: |
           install -m 700 -d ~/.ssh
-          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
           ssh-keyscan -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
-      - name: Upload app and public files
+      - name: Check that the folder is ours
+        run: |
+          # The upload deletes what is not in the repository. Go on only if the folder was
+          # deployed to before (marker file) or holds nothing but Hostinger's defaults.
+          ssh -i ~/.ssh/id_deploy -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}" \
+            "bash -s -- '${{ secrets.SSH_PATH }}'" <<'REMOTE'
+          set -eu
+          cd "$1"
+          [ -f .dokanprint-site ] && exit 0
+          other=$(ls -A | grep -vxE 'default\.php|\.htaccess|\.well-known|\.private|cgi-bin|public' || true)
+          if [ -n "$other" ]; then
+            echo "Stopped, nothing was changed. $1 has files that are not DokanPrint's:"
+            echo "$other"
+            echo "Back them up and empty the folder, then run the deploy again."
+            exit 1
+          fi
+          touch .dokanprint-site
+          REMOTE
+      - name: Upload the app
         env:
           SSH: ssh -i ~/.ssh/id_deploy -p ${{ secrets.SSH_PORT }}
-          TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
-          BASE: domains/${{ secrets.DEPLOY_DOMAIN }}
+          TARGET: ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}
+          DIR: ${{ secrets.SSH_PATH }}
         run: |
-          # The Laravel app, outside public_html. .env and storage stay on the server.
-          rsync -az --delete -e "$SSH" \
+          # The whole Laravel app goes into public_html; app/.htaccess serves it from public/.
+          # .env, storage, vendor, the signal files and the agent installer stay as they are on the server.
+          rsync -az --delete-after -e "$SSH" \
             --exclude .env --exclude /storage --exclude /vendor --exclude /node_modules \
-            --exclude /tests --exclude /public --exclude database/database.sqlite \
-            app/ "$TARGET:$BASE/dokanprint/"
-          rsync -az -e "$SSH" --ignore-existing app/storage/ "$TARGET:$BASE/dokanprint/storage/"
-          # public_html: only the contents of public/, with the patched index.php.
-          # sig/ (signal files) is written by PHP and must survive deploys.
-          rsync -az --delete -e "$SSH" --exclude /sig --exclude /index.php \
-            app/public/ "$TARGET:$BASE/public_html/"
-          rsync -az -e "$SSH" app/deploy/hostinger/index.php "$TARGET:$BASE/public_html/index.php"
+            --exclude /tests --exclude database/database.sqlite --exclude /.well-known --exclude /.dokanprint-site \
+            --filter='protect /public/sig/**' --filter='protect /public/agent/***' \
+            app/ "$TARGET:$DIR/"
+          rsync -az -e "$SSH" --ignore-existing app/storage/ "$TARGET:$DIR/storage/"
       - name: composer, migrate, cache
         run: |
-          ssh -i ~/.ssh/id_deploy -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
-            "bash ~/domains/${{ secrets.DEPLOY_DOMAIN }}/dokanprint/deploy/hostinger/remote-deploy.sh \
-              ~/domains/${{ secrets.DEPLOY_DOMAIN }}/dokanprint ~/domains/${{ secrets.DEPLOY_DOMAIN }}/public_html"
+          ssh -i ~/.ssh/id_deploy -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}" \
+            "bash '${{ secrets.SSH_PATH }}/deploy/hostinger/remote-deploy.sh' '${{ secrets.SSH_PATH }}'"

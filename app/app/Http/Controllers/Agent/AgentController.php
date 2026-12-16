@@ -12,7 +12,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Device;
 use App\Models\PhotoPreset;
 use App\Models\PrintJob;
-use App\Models\Setting;
 use App\Models\Upload;
 use App\Services\Devices\DeviceService;
 use App\Services\Files\FileStore;
@@ -27,7 +26,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Desktop agent API, prefix /api/agent (§13.1). */
 class AgentController extends Controller
 {
-    public function __construct(private PrintService $printing, private SignalService $signals) {}
+    public function __construct(private PrintService $printing, private SignalService $signals, private DeviceService $devices) {}
 
     public function pair(Request $request, DeviceService $devices): JsonResponse
     {
@@ -87,7 +86,7 @@ class AgentController extends Controller
             ],
             'shop' => ['id' => $device->shop->id, 'name' => $device->shop->name],
             'signal_url' => $this->signals->absoluteUrl($device->shop),
-            'latest_version' => Setting::get('latest_agent_version'),
+            'latest_version' => $this->devices->latestAgentVersion(),
             'download_url' => config('dokanprint.agent_download_url'),
         ]);
     }
