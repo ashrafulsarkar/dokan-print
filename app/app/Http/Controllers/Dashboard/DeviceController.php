@@ -44,8 +44,8 @@ class DeviceController extends Controller
             'counters' => app(Counters::class)->active($this->current->get())->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
             'pairing' => session('pairing'),
             'agent' => [
-                'version' => $this->devices->latestAgentVersion(),
-                'download_url' => config('dokanprint.agent_download_url'),
+                'version' => $this->devices->uploadedAgentVersion(),
+                'download_url' => $this->devices->installerUrl(),
                 'server_url' => url('/'),
             ],
         ]);

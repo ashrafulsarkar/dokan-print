@@ -109,10 +109,25 @@ class DeviceService
      */
     public function latestAgentVersion(): ?string
     {
+        return $this->uploadedAgentVersion() ?? Setting::get('latest_agent_version');
+    }
+
+    /** For the download button: the version in the link keeps the CDN from serving an old file. */
+    public function installerUrl(): string
+    {
+        $url = (string) config('dokanprint.agent_download_url');
+        $version = $this->uploadedAgentVersion();
+
+        return $version && ! str_contains($url, '?') ? $url.'?v='.$version : $url;
+    }
+
+    /** Null when no installer has been uploaded to this server (e.g. a development PC). */
+    public function uploadedAgentVersion(): ?string
+    {
         $file = (string) config('dokanprint.agent_manifest');
         $manifest = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
 
-        return $manifest['version'] ?? Setting::get('latest_agent_version');
+        return $manifest['version'] ?? null;
     }
 
     public function hash(string $value): string
