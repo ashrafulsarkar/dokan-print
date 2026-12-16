@@ -111,7 +111,7 @@ Scheduler-এ শুধু `Schedule::call()` ব্যবহার করা �
 
 Workflow (`.github/workflows/deploy.yml`) যা করে:
 
-1. `tests` workflow-এর বানানো `production-build` artifact নামায় (`public/build`, `mediapipe`, `vendor`, `models`)। এখানে নতুন করে বিল্ড হয় না। হাতে চালালে `main`-এর শেষ সফল `tests` রানের artifact নেয় (১৪ দিন রাখা হয়)।
+1. `tests` workflow-এর বানানো `production-build` artifact নামায় (`public/build`, `mediapipe`, `vendor`), আর বড় ছবির মডেলটা cache থেকে নেয়। এখানে নতুন করে বিল্ড হয় না। হাতে চালালে `main`-এর শেষ সফল `tests` রানের artifact নেয় (৩ দিন রাখা হয়; পুরোনো হলে আগে `tests` আবার চালান)।
 2. `rsync` দিয়ে পুরো `app/` ফোল্ডার `public_html/`-এ পাঠায়। সার্ভারের `.env`, `storage`, `vendor` আর signal ফাইল অক্ষত থাকে।
 3. SSH-এ `deploy/hostinger/remote-deploy.sh` চালায়: `artisan down`, `composer install --no-dev -o`, `migrate --force`, `config:cache`, `route:cache`, `view:cache`, তারপর `artisan up` আর `dokanprint:doctor`।
 

@@ -297,15 +297,17 @@ try {
     const due = await sp.locator('[data-test="credit-total-due"]').innerText();
     await sp.locator('[data-test^="credit-row-"] a').first().click();
     await sp.locator('[data-test="customer-balance"]').waitFor();
-    const before = asciiDigits(
-        await sp.locator('[data-test="customer-balance"]').innerText(),
-    );
+    const balance = sp.locator('[data-test="customer-balance"]');
+    const shown = await balance.innerText();
+    const before = asciiDigits(shown);
     await sp.fill('[data-test="payment-amount"]', '50');
     await sp.click('[data-test="payment-save"]');
-    await sp.waitForTimeout(800);
-    const after = asciiDigits(
-        await sp.locator('[data-test="customer-balance"]').innerText(),
-    );
+    // Wait for the new balance; if it never comes, the check below reports it.
+    await balance
+        .filter({ hasNotText: shown.trim() })
+        .waitFor({ timeout: 10_000 })
+        .catch(() => {});
+    const after = asciiDigits(await balance.innerText());
     const num = (s) => Number(s.replace(/[^0-9.]/g, ''));
     step(
         'payment lowers the balance by ৳50',

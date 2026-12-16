@@ -65,21 +65,28 @@ try {
     await shop.goto(`${BASE}/dashboard`);
     const card = shop.locator(`[data-test="order-${c.token}"]`);
     await card.waitFor();
+    // The photo can be printed only after this open board has processed it.
+    await card
+        .filter({ hasNotText: 'অটো ঠিক করা হচ্ছে' })
+        .waitFor({ timeout: 120_000 });
     const buttons = card.locator(
         '[data-test^="print-"]:not([data-test="print-all"])',
     );
     for (let i = 0; i < (await buttons.count()); i++) {
         if (await buttons.nth(i).isEnabled()) {
-            await buttons.nth(i).click();
+            // The job is queued once the server has answered.
+            await Promise.all([
+                shop.waitForResponse((r) => r.request().method() === 'POST'),
+                buttons.nth(i).click(),
+            ]);
             await shop.waitForLoadState('networkidle');
         }
     }
-    step(
-        'order moved to "প্রিন্ট হচ্ছে"',
-        (
-            await shop.locator('[data-test="column-printing"]').innerText()
-        ).includes('form.pdf'),
-    );
+    await shop
+        .locator('[data-test="column-printing"]')
+        .filter({ hasText: 'form.pdf' })
+        .waitFor({ timeout: 10_000 });
+    step('order moved to "প্রিন্ট হচ্ছে"', true);
 
     // The agent claims and "prints" both jobs into the dry-run folder.
     const log = agent('run', '--once', '--dry-run', out);

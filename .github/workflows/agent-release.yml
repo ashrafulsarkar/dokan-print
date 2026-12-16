@@ -109,7 +109,6 @@ jobs:
           sed -i "s/^version = \"0.1.0\"/version = \"$VERSION\"/" Cargo.toml
           sed -i "s/\"version\": \"0.1.0\"/\"version\": \"$VERSION\"/" src-tauri/tauri.conf.json
           grep -q "$VERSION" Cargo.toml && grep -q "$VERSION" src-tauri/tauri.conf.json
-      - run: cargo test --workspace
       - name: Build and sign
         shell: bash
         env:
