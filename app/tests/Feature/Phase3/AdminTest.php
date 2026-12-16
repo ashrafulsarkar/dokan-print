@@ -6,6 +6,7 @@ use App\Enums\SubscriptionPaymentStatus;
 use App\Models\AuditLog;
 use App\Models\Coupon;
 use App\Models\Payment;
+use App\Models\PhotoPreset;
 use App\Models\Plan;
 use App\Models\Setting;
 use App\Models\User;
@@ -205,4 +206,38 @@ test('system settings save and are audited', function () {
     expect(Setting::get('grace_days'))->toBe(5)
         ->and(Setting::get('referral_enabled'))->toBeFalse()
         ->and(AuditLog::query()->where('action', 'settings.updated')->exists())->toBeTrue();
+});
+
+test('the admin adds a photo size; new shops get it', function () {
+    $size = [
+        'name' => ['bn' => 'ভারতের ভিসা', 'en' => 'Passport'], 'width_mm' => 51, 'height_mm' => 51, 'width_px' => 602, 'height_px' => 602,
+        'dpi' => 300, 'head_height_ratio' => 0.6, 'eye_line_ratio' => 0.4, 'max_kb' => null, 'output' => 'print', 'subject' => 'face',
+        'default_copies' => 4, 'sort_order' => 8, 'is_active' => true, 'background' => '#dbeafe',
+    ];
+
+    $this->actingAs($this->owner)->post(route('admin.system.presets.store'), $size)->assertNotFound();
+
+    $this->actingAs($this->admin)->post(route('admin.system.presets.store'), ['width_mm' => null] + $size)->assertSessionHasErrors('width_mm');
+    $this->post(route('admin.system.presets.store'), $size)->assertSessionHasNoErrors();
+    $this->post(route('admin.system.presets.store'), $size)->assertSessionHasNoErrors(); // same name: its own slug
+
+    $preset = PhotoPreset::query()->where('slug', 'passport')->sole();
+    expect($preset->engineRules())->toMatchArray(['background' => '#dbeafe', 'width_px' => 602, 'subject' => 'face'])
+        ->and(PhotoPreset::query()->where('slug', 'passport-2')->exists())->toBeTrue()
+        ->and(AuditLog::query()->where('action', 'preset.created')->count())->toBe(2);
+
+    [$new] = makeShop();
+    expect($new->photoPresets()->whereKey($preset->id)->exists())->toBeTrue()
+        ->and($this->shop->photoPresets()->whereKey($preset->id)->exists())->toBeFalse();
+});
+
+test('a digital size without mm can be saved, and keeps its other backgrounds', function () {
+    $preset = PhotoPreset::query()->where('slug', 'teletalk-photo')->sole();
+    $preset->update(['backgrounds' => ['#ffffff', '#2f80ed']]);
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.system.presets.update', $preset), ['max_kb' => 90, 'background' => '#eeeeee'] + $preset->toArray())
+        ->assertSessionHasNoErrors();
+
+    expect($preset->fresh())->max_kb->toBe(90)->width_mm->toBeNull()->backgrounds->toBe(['#eeeeee', '#2f80ed']);
 });

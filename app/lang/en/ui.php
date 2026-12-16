@@ -731,6 +731,9 @@ return [
             'contact_facebook' => 'Facebook page link (https://)', 'contact_address' => 'Address', 'contact_hours' => 'Contact hours (e.g. Sat–Thu, 10am–8pm)',
         ],
         'system' => [
+            'add_preset' => 'Add a size', 'background' => 'Background',
+            'subject' => 'Photo of', 'subject_face' => 'A person', 'subject_signature' => 'A signature',
+            'new_hint' => 'Pixels are worked out from mm and DPI. New shops get the size automatically; existing shops switch it on under "Prices & defaults".',
             'presets' => 'Photo sizes', 'size' => 'Size', 'pixels' => 'Pixels', 'dpi' => 'DPI', 'head' => 'Head height ratio', 'eye' => 'Eye line ratio',
             'max_kb' => 'Max KB', 'output' => 'Output', 'copies' => 'Default copies', 'order' => 'Order',
             'failed_jobs' => 'Failed jobs', 'no_failed' => 'No failed jobs.', 'retry' => 'Retry', 'forget' => 'Remove',

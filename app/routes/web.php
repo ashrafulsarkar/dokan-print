@@ -285,6 +285,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::post('referrals/{referral}/reject', [AdminReferralController::class, 'reject'])->name('referrals.reject');
 
     Route::get('system', [AdminSystemController::class, 'index'])->name('system');
+    Route::post('system/presets', [AdminSystemController::class, 'storePreset'])->name('system.presets.store');
     Route::put('system/presets/{preset}', [AdminSystemController::class, 'updatePreset'])->name('system.presets.update');
     Route::post('system/jobs/{uuid}/retry', [AdminSystemController::class, 'retry'])->name('system.jobs.retry');
     Route::delete('system/jobs/{uuid}', [AdminSystemController::class, 'forget'])->name('system.jobs.forget');

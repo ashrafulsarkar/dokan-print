@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -38,24 +39,30 @@ class SystemController extends Controller
         ]);
     }
 
+    /** A new photo size. New shops get it at once; existing shops switch it on themselves. */
+    public function storePreset(Request $request): RedirectResponse
+    {
+        $data = $this->presetData($request);
+        $data += $request->validate(['subject' => ['required', 'in:face,signature']]);
+        $data['slug'] = $this->presetSlug($data['name']['en']);
+        $data['backgrounds'] = [$data['background'] ?? '#ffffff'];
+        unset($data['background']);
+
+        $preset = PhotoPreset::query()->create($data);
+        $this->audit->log('preset.created', $preset, null, ['slug' => $preset->slug], $request->user());
+
+        return back();
+    }
+
     public function updatePreset(Request $request, PhotoPreset $preset): RedirectResponse
     {
-        $data = $request->validate([
-            'name.bn' => ['required', 'string', 'max:60'],
-            'name.en' => ['required', 'string', 'max:60'],
-            'width_mm' => ['required', 'numeric', 'min:5', 'max:300'],
-            'height_mm' => ['required', 'numeric', 'min:5', 'max:300'],
-            'width_px' => ['required', 'integer', 'min:50', 'max:6000'],
-            'height_px' => ['required', 'integer', 'min:50', 'max:6000'],
-            'dpi' => ['required', 'integer', 'min:72', 'max:1200'],
-            'head_height_ratio' => ['required', 'numeric', 'min:0.1', 'max:0.95'],
-            'eye_line_ratio' => ['required', 'numeric', 'min:0.1', 'max:0.9'],
-            'max_kb' => ['nullable', 'integer', 'min:10', 'max:10000'],
-            'output' => ['required', Rule::enum(PhotoOutput::class)],
-            'default_copies' => ['required', 'integer', 'min:1', 'max:48'],
-            'sort_order' => ['required', 'integer', 'min:0'],
-            'is_active' => ['boolean'],
-        ]);
+        $data = $this->presetData($request);
+
+        // The first background is the one used; the others stay as choices in the editor.
+        if ($background = $data['background'] ?? null) {
+            $data['backgrounds'] = array_values(array_unique([$background, ...array_slice($preset->backgrounds, 1)]));
+        }
+        unset($data['background']);
 
         $before = $preset->toArray();
         $preset->update($data);
@@ -66,6 +73,41 @@ class SystemController extends Controller
         }
 
         return back();
+    }
+
+    private function presetSlug(string $name): string
+    {
+        $base = Str::slug($name) ?: 'photo';
+        $slug = $base;
+
+        for ($n = 2; PhotoPreset::query()->where('slug', $slug)->exists(); $n++) {
+            $slug = $base.'-'.$n;
+        }
+
+        return $slug;
+    }
+
+    /** @return array<string, mixed> */
+    private function presetData(Request $request): array
+    {
+        return $request->validate([
+            'name.bn' => ['required', 'string', 'max:60'],
+            'name.en' => ['required', 'string', 'max:60'],
+            // Digital-only sizes (Teletalk) are never printed and have no size in mm.
+            'width_mm' => ['nullable', 'required_unless:output,digital', 'numeric', 'min:5', 'max:300'],
+            'height_mm' => ['nullable', 'required_unless:output,digital', 'numeric', 'min:5', 'max:300'],
+            'width_px' => ['required', 'integer', 'min:50', 'max:6000'],
+            'height_px' => ['required', 'integer', 'min:50', 'max:6000'],
+            'dpi' => ['required', 'integer', 'min:72', 'max:1200'],
+            'head_height_ratio' => ['required', 'numeric', 'min:0.1', 'max:0.95'],
+            'eye_line_ratio' => ['required', 'numeric', 'min:0.1', 'max:0.9'],
+            'max_kb' => ['nullable', 'integer', 'min:10', 'max:10000'],
+            'output' => ['required', Rule::enum(PhotoOutput::class)],
+            'default_copies' => ['required', 'integer', 'min:1', 'max:48'],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:60000'],
+            'is_active' => ['boolean'],
+            'background' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+        ]);
     }
 
     /** Run a failed job again (in this process: no shell, §3.1). */
