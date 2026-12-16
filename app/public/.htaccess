@@ -5,6 +5,10 @@
 
     RewriteEngine On
 
+    # On shared hosting the whole app is in public_html; /public/... is not an address there.
+    RewriteCond %{THE_REQUEST} "^[A-Z]+ /public[/? ]"
+    RewriteRule ^ - [R=404,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -18,8 +22,7 @@
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [L,R=308,NE]
 
-    # Send Requests To Front Controller...
-    RewriteCond %{REQUEST_FILENAME} !-d
+    # Send Requests To Front Controller... (folders too: "not found" instead of "forbidden")
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
