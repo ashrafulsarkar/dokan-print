@@ -8,6 +8,7 @@ import {
     Plus,
     RotateCw,
     ScanSearch,
+    SendHorizontal,
     Sparkles,
     Trash2,
     X,
@@ -23,6 +24,7 @@ import {
     triggerRef,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { localDigits } from '@/i18n';
 import { findCard } from '@/lib/cardFind';
 import type { Pt } from '@/lib/cardGeometry';
 import { clampPoint } from '@/lib/cardGeometry';
@@ -362,8 +364,8 @@ const loupe = computed(() => {
                     ·
                     {{
                         t('scan.page_of', {
-                            n: current + 1,
-                            total: pages.length,
+                            n: localDigits(current + 1),
+                            total: localDigits(pages.length),
                         })
                     }}
                 </span>
@@ -376,7 +378,8 @@ const loupe = computed(() => {
                 @click="make"
             >
                 <Loader2 v-if="making" class="size-4 animate-spin" />
-                {{ t('scan.done') }}
+                <SendHorizontal v-else class="size-4" />
+                {{ t('scan.done', { n: localDigits(pages.length) }) }}
             </button>
         </header>
 

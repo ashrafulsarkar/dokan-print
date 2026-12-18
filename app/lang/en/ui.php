@@ -301,7 +301,7 @@ return [
     'scan' => [
         'title' => 'Scan paper',
         'page_of' => 'Page {n} of {total}',
-        'done' => 'Make PDF',
+        'done' => 'Send ({n} pages)',
         'cancel' => 'Cancel',
         'loading' => 'Opening the photo…',
         'empty' => 'No pages. Tap + below to add photos.',
