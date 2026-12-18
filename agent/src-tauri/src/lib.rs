@@ -9,7 +9,7 @@ use base64::Engine as _;
 use dokanprint_agent::api::{ApiClient, Extra};
 use dokanprint_agent::config::{Config, TokenStore};
 use dokanprint_agent::counter;
-use dokanprint_agent::print::{Job, JobKind, JobType, Printer};
+use dokanprint_agent::print::{self, Job, JobKind, JobType, Printer};
 use dokanprint_agent::worker::{AgentState, JobLog, Worker, WorkerEvent};
 use dokanprint_agent::{convert, VERSION};
 use serde::{Deserialize, Serialize};
@@ -168,6 +168,20 @@ async fn print_test_page(app: AppHandle, printer: Option<String>) -> Result<(), 
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Printing preferences of a printer, to set paper type and quality (Glossy / High for photos).
+#[tauri::command]
+async fn open_printer_preferences(printer: Option<String>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || print::open_printer_preferences(printer.as_deref()))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Windows printer settings, to add the same printer again as a separate photo printer.
+#[tauri::command]
+fn open_printer_settings() -> Result<(), String> {
+    print::open_printer_settings()
 }
 
 #[tauri::command]
@@ -459,6 +473,8 @@ pub fn run() {
             unpair,
             set_paused,
             print_test_page,
+            open_printer_preferences,
+            open_printer_settings,
             open_counter_folder,
             counter_files,
             read_counter_file,

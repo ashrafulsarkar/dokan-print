@@ -24,4 +24,6 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; }
 td, th { padding: 6px 4px; border-bottom: 1px solid #f1f5f9; text-align: left; }
 .error { color: #b91c1c; font-size: 13px; }
 .ok { color: #15803d; font-size: 13px; }
+.warn { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 10px; font-size: 13px; display: grid; gap: 8px; justify-items: start; }
+.warn p { margin: 0; }
 .thumb { width: 44px; height: 56px; object-fit: cover; border-radius: 4px; background: #f1f5f9; }

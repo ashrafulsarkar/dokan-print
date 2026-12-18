@@ -73,6 +73,32 @@ async function testPage() {
     }
 }
 
+const roles = computed(() => [
+    { key: 'photo', printer: status.value?.state.photo_printer ?? null },
+    { key: 'document', printer: status.value?.state.document_printer ?? null },
+]);
+
+// One printer for both: Glossy / High would make every document glossy too.
+const samePrinter = computed(() => status.value?.state.photo_printer === status.value?.state.document_printer);
+
+async function openPreferences(name: string | null) {
+    error.value = '';
+    try {
+        await api.openPrinterPreferences(name);
+    } catch (e) {
+        error.value = String(e);
+    }
+}
+
+async function openPrinterSettings() {
+    error.value = '';
+    try {
+        await api.openPrinterSettings();
+    } catch (e) {
+        error.value = String(e);
+    }
+}
+
 async function unpair() {
     if (confirm(t('unpair_confirm'))) {
         await api.unpair();
@@ -134,6 +160,22 @@ onUnmounted(() => unlisten?.());
                 <p v-else class="muted">{{ t('no_printers') }} <button @click="testPage">{{ t('test_page') }}</button></p>
                 <p v-if="message" class="ok">{{ message }}</p>
                 <p v-if="error" class="error">{{ error }}</p>
+            </div>
+
+            <!-- SumatraPDF cannot choose paper type or quality: the printer's own preferences do. -->
+            <div class="card" style="display: grid; gap: 10px">
+                <h2>{{ t('quality.heading') }}</h2>
+                <div v-for="role in roles" :key="role.key" class="row">
+                    <div class="grow">
+                        <strong>{{ t(`quality.${role.key}`) }}:</strong> {{ role.printer ?? t('quality.default') }}
+                        <div class="muted">{{ t(`quality.${role.key}_hint`) }}</div>
+                    </div>
+                    <button @click="openPreferences(role.printer)">{{ t('quality.open') }}</button>
+                </div>
+                <div v-if="samePrinter" class="warn">
+                    <p>{{ t('quality.same') }}</p>
+                    <button @click="openPrinterSettings">{{ t('quality.add') }}</button>
+                </div>
             </div>
 
             <div class="card">

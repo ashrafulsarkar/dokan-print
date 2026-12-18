@@ -5,31 +5,40 @@ namespace App\Services\Photos;
 use App\Enums\Paper;
 
 /**
- * Works out how many photos fit on a sheet (§6.4): tries portrait and landscape and keeps
- * whichever fits more. A 35×45 mm passport photo fits 8 on a 4R sheet.
+ * Works out how many photos fit on a sheet (§6.4). The page is always upright, as the paper
+ * sits in the printer: a landscape page gets turned on the way out and its photos land at
+ * the bottom edge. Photos stand upright, or lie on their side when that needs fewer sheets
+ * (a 35×45 mm passport photo fits 8 to a 4R sheet lying down, 6 standing). The grid starts
+ * at the top of the page, centred across it.
  */
 class SheetLayout
 {
+    private const TOP_MM = 5.0;
+
     /**
-     * @return array{paper: string, orientation: string, page_w: float, page_h: float, cols: int, rows: int,
+     * @return array{paper: string, orientation: string, rotated: bool, page_w: float, page_h: float, cols: int, rows: int,
      *     per_sheet: int, sheets: int, copies: int, cell_w: float, cell_h: float, gap: float,
      *     offset_x: float, offset_y: float}
+     *
+     * cell_w × cell_h is the space one photo takes on the page: photoH × photoW when rotated.
      */
     public function compute(float $photoW, float $photoH, Paper $paper, int $copies, ?float $margin = null, ?float $gap = null): array
     {
         $margin ??= (float) config('dokanprint.sheet_margin_mm');
         $gap ??= (float) config('dokanprint.sheet_gap_mm');
         [$pw, $ph] = $paper->sizeMm();
-
+        $copies = max(1, $copies);
         $best = null;
 
-        foreach (['P' => [$pw, $ph], 'L' => [$ph, $pw]] as $orientation => [$w, $h]) {
-            $cols = (int) floor(($w - 2 * $margin + $gap) / ($photoW + $gap));
-            $rows = (int) floor(($h - 2 * $margin + $gap) / ($photoH + $gap));
+        // Upright first; lying down only wins when it saves a sheet.
+        foreach ([false => [$photoW, $photoH], true => [$photoH, $photoW]] as $rotated => [$cw, $ch]) {
+            $cols = (int) floor(($pw - 2 * $margin + $gap) / ($cw + $gap));
+            $rows = (int) floor(($ph - 2 * $margin + $gap) / ($ch + $gap));
             $count = max(0, $cols) * max(0, $rows);
+            $sheets = $count > 0 ? (int) ceil($copies / $count) : PHP_INT_MAX;
 
-            if ($best === null || $count > $best['per_sheet']) {
-                $best = ['orientation' => $orientation, 'page_w' => $w, 'page_h' => $h, 'cols' => $cols, 'rows' => $rows, 'per_sheet' => $count];
+            if ($best === null || $sheets < $best['sheets']) {
+                $best = ['rotated' => (bool) $rotated, 'cols' => $cols, 'rows' => $rows, 'per_sheet' => $count, 'sheets' => $sheets, 'cell_w' => $cw, 'cell_h' => $ch];
             }
         }
 
@@ -37,20 +46,20 @@ class SheetLayout
             throw new \InvalidArgumentException('Photo does not fit on this paper.');
         }
 
-        $copies = max(1, $copies);
-        $gridW = $best['cols'] * $photoW + ($best['cols'] - 1) * $gap;
-        $gridH = $best['rows'] * $photoH + ($best['rows'] - 1) * $gap;
+        $gridW = $best['cols'] * $best['cell_w'] + ($best['cols'] - 1) * $gap;
+        $gridH = $best['rows'] * $best['cell_h'] + ($best['rows'] - 1) * $gap;
+        // Most printers cannot reach the first few mm of the paper: start 5 mm down when there is room.
+        $top = min(($ph - $gridH) / 2, max($margin, self::TOP_MM));
 
         return $best + [
             'paper' => $paper->value,
-            'sheets' => (int) ceil($copies / $best['per_sheet']),
+            'orientation' => 'P',
+            'page_w' => $pw,
+            'page_h' => $ph,
             'copies' => $copies,
-            'cell_w' => $photoW,
-            'cell_h' => $photoH,
             'gap' => $gap,
-            // Centre the grid on the page.
-            'offset_x' => round(($best['page_w'] - $gridW) / 2, 2),
-            'offset_y' => round(($best['page_h'] - $gridH) / 2, 2),
+            'offset_x' => round(($pw - $gridW) / 2, 2),
+            'offset_y' => round($top, 2),
         ];
     }
 }

@@ -31,6 +31,7 @@ import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
+import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { useFeature } from '@/composables/useFeature';
 import { usePwa } from '@/lib/pwa';
 import {
@@ -59,6 +60,9 @@ const channelsOn = computed(() =>
         (page.props.channels as Record<string, boolean> | undefined) ?? {},
     ).some(Boolean),
 );
+
+const { isCurrentUrl } = useCurrentUrl();
+const isOwner = computed(() => shop.value?.role === 'owner');
 
 const isAdmin = computed(
     () =>
@@ -121,11 +125,6 @@ const shopNavItems = computed<NavItem[]>(() => [
                         },
                     ]
                   : []),
-              {
-                  title: t('nav.devices'),
-                  href: shopRoutes.devices(),
-                  icon: Printer,
-              },
               {
                   title: t('nav.staff'),
                   href: shopRoutes.staff(),
@@ -225,6 +224,21 @@ const footerNavItems = computed<NavItem[]>(() =>
             >
                 {{ t('pwa.install_ios') }}
             </p>
+            <!-- প্রিন্ট এজেন্ট sits under "install app": both are about setting up a device. -->
+            <SidebarMenu v-if="isOwner && !onAdmin">
+                <SidebarMenuItem>
+                    <SidebarMenuButton
+                        as-child
+                        :is-active="isCurrentUrl(shopRoutes.devices())"
+                        :tooltip="t('nav.devices')"
+                    >
+                        <Link :href="shopRoutes.devices()">
+                            <Printer />
+                            <span>{{ t('nav.devices') }}</span>
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            </SidebarMenu>
             <NavFooter :items="footerNavItems" />
             <NavUser />
         </SidebarFooter>

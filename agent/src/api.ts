@@ -7,6 +7,10 @@ export interface AgentState {
     shop_name: string | null;
     last_error: string | null;
     printers: string[];
+    /** From the dashboard; null means the Windows default printer. */
+    document_printer: string | null;
+    /** Already falls back to the document printer. */
+    photo_printer: string | null;
 }
 
 export interface JobLog {
@@ -45,6 +49,8 @@ export const api = {
     unpair: () => invoke<void>('unpair'),
     setPaused: (paused: boolean) => invoke<void>('set_paused', { paused }),
     testPage: (printer: string | null) => invoke<void>('print_test_page', { printer }),
+    openPrinterPreferences: (printer: string | null) => invoke<void>('open_printer_preferences', { printer }),
+    openPrinterSettings: () => invoke<void>('open_printer_settings'),
     openCounterFolder: () => invoke<void>('open_counter_folder'),
     counterFiles: () => invoke<CounterFile[]>('counter_files'),
     counterDefaults: () => invoke<Record<string, unknown>>('counter_defaults'),

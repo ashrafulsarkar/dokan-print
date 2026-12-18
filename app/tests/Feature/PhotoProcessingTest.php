@@ -210,8 +210,8 @@ test('a passport photo gets a white edge inside the cut line, a visa photo does 
     $builder = app(SheetBuilder::class);
     $plain = $builder->build([['path' => $path, 'copies' => 8]], 35, 45, Paper::R4);
     $edged = $builder->build([['path' => $path, 'copies' => 8]], 35, 45, Paper::R4, 1.5);
-    $a4 = fn (float $border) => $builder->build([['path' => $path, 'copies' => 1]], 35, 45, Paper::A4, $border)['layout']['per_sheet'];
-    expect($a4(0))->toBe(30)->and($a4(1.5))->toBe(32);
+    $a4 = fn (float $border, int $copies) => $builder->build([['path' => $path, 'copies' => $copies]], 35, 45, Paper::A4, $border)['layout']['per_sheet'];
+    expect($a4(0, 30))->toBe(30)->and($a4(1.5, 32))->toBe(32);
     unlink($path);
 
     // Same cut size, but photos with an edge share one cut line instead of having a gap.

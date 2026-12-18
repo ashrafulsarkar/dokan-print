@@ -24,7 +24,9 @@ class SheetBuilder
         // With a white edge the photos stand side by side: one cut parts two of them.
         $layout = $this->layout->compute($photoW, $photoH, $paper, $total, gap: $border > 0 ? 0.0 : null);
 
-        $pdf = new FPDF($layout['orientation'], 'mm', [$paper->sizeMm()[0], $paper->sizeMm()[1]]);
+        // Always an upright page, so the printer never turns it (see SheetLayout).
+        $pdf = new SheetPdf('P', 'mm', [$paper->sizeMm()[0], $paper->sizeMm()[1]]);
+        [$cellW, $cellH, $rotated] = [$layout['cell_w'], $layout['cell_h'], $layout['rotated']];
         $pdf->SetAutoPageBreak(false);
         $pdf->SetMargins(0, 0, 0);
         $pdf->SetCreator('DokanPrint');
@@ -44,13 +46,13 @@ class SheetBuilder
             foreach ($sheet as $index => $path) {
                 $col = $index % $layout['cols'];
                 $row = intdiv($index, $layout['cols']);
-                $x = $layout['offset_x'] + $col * ($photoW + $layout['gap']);
-                $y = $layout['offset_y'] + $row * ($photoH + $layout['gap']);
+                $x = $layout['offset_x'] + $col * ($cellW + $layout['gap']);
+                $y = $layout['offset_y'] + $row * ($cellH + $layout['gap']);
 
-                $this->photo($pdf, $path, $x, $y, $photoW, $photoH, $border);
+                $this->photo($pdf, $path, $x, $y, $photoW, $photoH, $border, $rotated);
 
                 if ($border <= 0) {
-                    $this->cutMarks($pdf, $x, $y, $photoW, $photoH);
+                    $this->cutMarks($pdf, $x, $y, $cellW, $cellH);
                 }
             }
 
@@ -59,10 +61,10 @@ class SheetBuilder
                 foreach (array_keys($sheet) as $index) {
                     $this->cornerCrosses(
                         $pdf,
-                        $layout['offset_x'] + ($index % $layout['cols']) * $photoW,
-                        $layout['offset_y'] + intdiv($index, $layout['cols']) * $photoH,
-                        $photoW,
-                        $photoH,
+                        $layout['offset_x'] + ($index % $layout['cols']) * $cellW,
+                        $layout['offset_y'] + intdiv($index, $layout['cols']) * $cellH,
+                        $cellW,
+                        $cellH,
                         $border * 2 / 3,
                     );
                 }
@@ -76,17 +78,22 @@ class SheetBuilder
      * The picture inside its white edge. The space left has a slightly other shape than the
      * photo, so the photo covers it (never stretched) and the edge hides the sliver over it.
      */
-    private function photo(FPDF $pdf, string $path, float $x, float $y, float $w, float $h, float $border): void
+    private function photo(SheetPdf $pdf, string $path, float $x, float $y, float $w, float $h, float $border, bool $rotated = false): void
     {
-        if ($border <= 0) {
-            $pdf->Image($path, $x, $y, $w, $h, 'JPG');
+        $scale = $border > 0 ? max(($w - 2 * $border) / $w, ($h - 2 * $border) / $h) : 1.0;
+        [$iw, $ih] = [$w * $scale, $h * $scale];
 
-            return;
+        // Lying on its side, the photo takes h × w on the page.
+        if ($rotated) {
+            $pdf->rotatedImage($path, $x + $h / 2, $y + $w / 2, $iw, $ih);
+            [$w, $h] = [$h, $w];
+        } else {
+            $pdf->Image($path, $x + ($w - $iw) / 2, $y + ($h - $ih) / 2, $iw, $ih, 'JPG');
         }
 
-        $scale = max(($w - 2 * $border) / $w, ($h - 2 * $border) / $h);
-        [$iw, $ih] = [$w * $scale, $h * $scale];
-        $pdf->Image($path, $x + ($w - $iw) / 2, $y + ($h - $ih) / 2, $iw, $ih, 'JPG');
+        if ($border <= 0) {
+            return;
+        }
 
         $pdf->SetFillColor(255, 255, 255);
         $pdf->Rect($x, $y, $w, $border, 'F');

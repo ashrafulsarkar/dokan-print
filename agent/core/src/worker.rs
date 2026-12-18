@@ -24,6 +24,10 @@ pub struct AgentState {
     pub shop_name: Option<String>,
     pub last_error: Option<String>,
     pub printers: Vec<String>,
+    /// Chosen on the dashboard (heartbeat); `None` means the Windows default printer.
+    pub document_printer: Option<String>,
+    /// Photos fall back to the document printer, as on the server.
+    pub photo_printer: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -170,11 +174,16 @@ impl Worker {
             }
         }
         let paused = self.paused.load(Ordering::Relaxed);
+        let named = |p: &Option<String>| p.clone().filter(|p| !p.trim().is_empty());
+        let document = named(&hb.config.document_printer);
+        let photo = named(&hb.config.photo_printer).or_else(|| document.clone());
         self.set(|s| {
             s.online = true;
             s.paused = paused;
             s.shop_name = Some(hb.shop.name.clone());
             s.last_error = None;
+            s.document_printer = document;
+            s.photo_printer = photo;
         });
         Ok(())
     }

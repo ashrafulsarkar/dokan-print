@@ -266,6 +266,49 @@ pub fn default_sumatra_path() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("SumatraPDF.exe"))
 }
 
+/// The Windows "Printing preferences" dialog of a printer (`None`: the default printer),
+/// where the shop picks paper type and quality: SumatraPDF cannot set those itself, so a
+/// photo printer keeps Glossy / High there and a document printer Plain / Normal.
+/// Returns at once; the dialog stays open on its own.
+pub fn open_printer_preferences(printer: Option<&str>) -> Result<(), String> {
+    if !cfg!(windows) {
+        return Err("Only on Windows".into());
+    }
+    let name = match printer.map(str::trim).filter(|p| !p.is_empty()) {
+        Some(name) => name.to_string(),
+        None => default_printer().ok_or("No default printer")?,
+    };
+    let mut cmd = Command::new("rundll32");
+    cmd.args(printui_args(&name));
+    cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// `printui.dll` arguments: `/e` opens Printing preferences, `/n` names the printer.
+pub fn printui_args(printer: &str) -> Vec<String> {
+    vec!["printui.dll,PrintUIEntry".into(), "/e".into(), "/n".into(), printer.to_string()]
+}
+
+/// Windows settings page where a printer can be added again under another name.
+pub fn open_printer_settings() -> Result<(), String> {
+    if !cfg!(windows) {
+        return Err("Only on Windows".into());
+    }
+    Command::new("explorer").arg("ms-settings:printers").spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+fn default_printer() -> Option<String> {
+    let mut cmd = Command::new("powershell");
+    cmd.args([
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "(Get-CimInstance Win32_Printer -Filter 'Default=TRUE').Name",
+    ]);
+    hide_window(&mut cmd);
+    let out = cmd.output().ok().filter(|o| o.status.success())?;
+    parse_printer_list(&String::from_utf8_lossy(&out.stdout)).into_iter().next()
+}
+
 /// Installed printer names, for the heartbeat and the settings window.
 pub fn list_printers() -> Vec<String> {
     let output = if cfg!(windows) {
@@ -475,6 +518,11 @@ mod tests {
         let job: Job = serde_json::from_str(convert).unwrap();
         assert_eq!(job.job_type, JobType::Convert);
         assert_eq!(job.copies, 1);
+    }
+
+    #[test]
+    fn printui_gets_the_printer_name_as_one_argument() {
+        assert_eq!(printui_args("Epson L3250 (Photo)"), vec!["printui.dll,PrintUIEntry", "/e", "/n", "Epson L3250 (Photo)"]);
     }
 
     #[test]

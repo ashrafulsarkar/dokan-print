@@ -26,11 +26,28 @@ test('page ranges are parsed, clamped and normalised', function () {
 });
 
 test('passport photos fit 8 to a 4R sheet; extra copies make more sheets', function () {
-    $layout = app(SheetLayout::class)->compute(35, 45, Paper::R4, 10);
+    $layout = app(SheetLayout::class)->compute(35, 45, Paper::R4, 8);
 
     expect($layout['per_sheet'])->toBe(8)
-        ->and($layout['orientation'])->toBe('L')
+        ->and($layout['rotated'])->toBeTrue()
+        ->and($layout['sheets'])->toBe(1);
+
+    // Two sheets either way: the photos stand upright.
+    $layout = app(SheetLayout::class)->compute(35, 45, Paper::R4, 10);
+
+    expect($layout['rotated'])->toBeFalse()
         ->and($layout['sheets'])->toBe(2);
+});
+
+test('photos stand upright side by side from the top unless lying down saves a sheet', function () {
+    foreach ([[20, 25], [40, 60], [35, 50], [35, 45]] as [$w, $h]) {
+        $layout = app(SheetLayout::class)->compute($w, $h, Paper::A4, 8);
+
+        expect($layout['rotated'])->toBeFalse()
+            ->and($layout['orientation'])->toBe('P')
+            ->and($layout['offset_y'])->toBe(5.0)
+            ->and($layout['sheets'])->toBe(1);
+    }
 });
 
 test('stamp photos fit more per sheet than passport photos', function () {

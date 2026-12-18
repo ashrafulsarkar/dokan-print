@@ -21,6 +21,18 @@ class ProfileUpdateTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_profile_page_shares_the_current_shop_for_the_sidebar()
+    {
+        [$shop, $owner] = makeShop();
+
+        $this->actingAs($owner)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('shop.id', $shop->id)
+                ->where('shop.role', 'owner'));
+    }
+
     public function test_profile_name_can_be_updated()
     {
         $user = User::factory()->create();

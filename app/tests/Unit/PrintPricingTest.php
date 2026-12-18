@@ -67,8 +67,8 @@ test('photos are charged per sheet or per copy, with preset override', function 
     $order = placeOrder($this->shop, [['upload_id' => processedPhotoUpload($this->shop)->id, 'copies' => 12]]);
     $item = $order->items->first();
 
-    expect($item->paper_layout['per_sheet'])->toBe(8)
-        ->and($item->paper_layout['sheets'])->toBe(2)
+    // 2 sheets either way (6 portrait or 8 landscape a sheet), so portrait.
+    expect($item->paper_layout['sheets'])->toBe(2)
         ->and($item->line_total)->toBe(8000); // 2 sheets × ৳40
 
     $this->shop->forceFill(['settings' => array_merge($this->shop->settings, ['photo_pricing_mode' => 'per_copy'])])->save();

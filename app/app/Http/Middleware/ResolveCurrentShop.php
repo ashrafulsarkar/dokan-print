@@ -17,18 +17,23 @@ class ResolveCurrentShop
 {
     public function __construct(private CurrentShop $current) {}
 
-    public function handle(Request $request, Closure $next): Response
+    /**
+     * `$mode = 'optional'` (account settings): nobody is redirected; the shop is set only
+     * when there is one, so the sidebar still shows the full shop menu.
+     */
+    public function handle(Request $request, Closure $next, ?string $mode = null): Response
     {
         $user = $request->user();
+        $optional = $mode === 'optional';
 
         if ($user->is_super_admin) {
-            return redirect()->route('admin.dashboard');
+            return $optional ? $next($request) : redirect()->route('admin.dashboard');
         }
 
         $shops = $user->shops()->orderBy('shops.id')->get();
 
         if ($shops->isEmpty()) {
-            return redirect()->route('onboarding.shop');
+            return $optional ? $next($request) : redirect()->route('onboarding.shop');
         }
 
         /** @var Shop $shop */
