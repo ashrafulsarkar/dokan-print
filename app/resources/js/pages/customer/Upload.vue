@@ -4,6 +4,7 @@ import { useDocumentVisibility, useIntervalFn } from '@vueuse/core';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CustomerShell from '@/components/customer/CustomerShell.vue';
+import ScanEditor from '@/components/scan/ScanEditor.vue';
 import { postJson, useUploadQueue } from '@/composables/useUploadQueue';
 import type { QueueKind } from '@/composables/useUploadQueue';
 import { localDigits } from '@/i18n';
@@ -111,6 +112,14 @@ function pick(kind: QueueKind) {
     }
 }
 
+/** Paper photos waiting in the scanner editor. */
+const scanFiles = ref<File[] | null>(null);
+
+function scanned(files: File[]) {
+    scanFiles.value = null;
+    void queue.addPaperPages(files);
+}
+
 function onFiles(kind: QueueKind, e: Event) {
     const input = e.target as HTMLInputElement;
     const files = Array.from(input.files ?? []);
@@ -123,7 +132,8 @@ function onFiles(kind: QueueKind, e: Event) {
     if (kind === 'photo') {
         queue.addPhotos(files);
     } else if (kind === 'paper') {
-        void queue.addPaperPages(files);
+        // Corners, look and page order first; the PDF is made when the customer is happy.
+        scanFiles.value = files.filter((f) => f.type.startsWith('image/'));
     } else {
         void queue.addDocuments(files);
     }
@@ -487,9 +497,9 @@ onMounted(() => {
                 />
                 <input
                     ref="paperInput"
+                    data-test="paper-input"
                     type="file"
                     accept="image/*"
-                    capture="environment"
                     multiple
                     class="hidden"
                     @change="onFiles('paper', $event)"
@@ -800,5 +810,11 @@ onMounted(() => {
                 }}
             </button>
         </div>
+        <ScanEditor
+            v-if="scanFiles?.length"
+            :files="scanFiles"
+            @done="scanned"
+            @cancel="scanFiles = null"
+        />
     </CustomerShell>
 </template>
