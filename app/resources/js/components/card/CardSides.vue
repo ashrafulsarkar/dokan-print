@@ -312,7 +312,6 @@ defineExpose({ files, reset, ready, sides });
                     <input
                         type="file"
                         accept="image/*"
-                        capture="environment"
                         class="sr-only"
                         :data-test="'card-file-' + i"
                         @change="pick(i, $event)"

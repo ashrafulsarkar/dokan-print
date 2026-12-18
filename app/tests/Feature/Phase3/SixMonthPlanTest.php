@@ -72,7 +72,9 @@ test('a paid six-month cycle adds six months and carries the right price', funct
     $sub = $this->shop->fresh()->subscription;
     expect($sub->billing_cycle)->toBe(BillingCycle::SixMonths)
         ->and($sub->price_paid)->toBe(323000)
-        ->and($sub->current_period_end->diffInMinutes($trialEnd->addMonthsNoOverflow(6), true))->toBeLessThan(5);
+        // Six months from now, plus the trial days that were left (not trial end + six months:
+        // those differ by a day when the months in between have different lengths).
+        ->and($sub->current_period_end->diffInMinutes(now()->addMonthsNoOverflow(6)->addSeconds((int) now()->diffInSeconds($trialEnd)), true))->toBeLessThan(5);
 });
 
 test('a plan can have its own six-month discount or a fixed six-month price', function () {
