@@ -8,7 +8,10 @@ pub mod api;
 pub mod config;
 pub mod convert;
 pub mod counter;
+pub mod local_api;
 pub mod print;
+pub mod store;
+pub mod sync;
 pub mod worker;
 
 pub use api::{ApiClient, ApiError};

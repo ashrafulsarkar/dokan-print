@@ -5,6 +5,7 @@ use crate::api::{ApiClient, ApiError};
 use crate::config::Config;
 use crate::convert;
 use crate::print::{list_printers, Job, JobKind, JobType, Printer};
+use crate::store::Store;
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -60,9 +61,33 @@ pub struct Worker {
     signal_url: Option<String>,
     poll: Duration,
     announced_update: Option<String>,
+    /// Local-first (decision 99): the local database kept in step with the server.
+    store: Option<Arc<Store>>,
 }
 
 impl Worker {
+    /// Keep this local database in step with the server (decision 99).
+    pub fn with_store(mut self, store: Arc<Store>) -> Self {
+        self.store = Some(store);
+        self
+    }
+
+    /// Send the changes made offline (decision 100), then pull what changed on the server
+    /// into the local database. Only a lost connection or a revoked token stops the round;
+    /// a local database error is logged, printing goes on.
+    fn sync(&mut self) -> Result<(), ApiError> {
+        let Some(store) = self.store.clone() else { return Ok(()) };
+        let result = crate::sync::push(&self.api, &store).and_then(|_| crate::sync::pull(&self.api, &store));
+        match result {
+            Err(e) if e.is_network() || matches!(e, ApiError::Unauthorized) => Err(e),
+            Err(e) => {
+                log::warn!("sync: {e}");
+                Ok(())
+            }
+            Ok(_) => Ok(()),
+        }
+    }
+
     pub fn new(config: &Config, token: String, on_event: impl Fn(WorkerEvent) + Send + 'static) -> Self {
         let temp = std::env::temp_dir().join("dokanprint-agent");
         Worker {
@@ -76,6 +101,7 @@ impl Worker {
             signal_url: None,
             poll: Duration::from_secs(3),
             announced_update: None,
+            store: None,
         }
     }
 
@@ -109,16 +135,27 @@ impl Worker {
                     }
                     self.heartbeat()?;
                     last_heartbeat = Some(Instant::now());
-                }
-
-                if self.paused.load(Ordering::Relaxed) {
-                    return Ok(());
+                    if let Some(store) = &self.store {
+                        if let Err(e) = crate::sync::pull_reference(&self.api, store) {
+                            log::warn!("sync reference: {e}");
+                        }
+                    }
                 }
 
                 let current = self.signal_url.as_deref().and_then(|u| self.api.signal(u).ok());
-                if current != signal || last_direct.elapsed() >= DIRECT_POLL_EVERY {
-                    signal = current;
-                    last_direct = Instant::now();
+                let changed = current != signal || last_direct.elapsed() >= DIRECT_POLL_EVERY;
+                // The local copy keeps up even while printing is paused; changes made offline
+                // are retried every round until they are sent.
+                let queued = self.store.as_ref().is_some_and(|s| s.outbox_len() > 0);
+                if changed || queued {
+                    self.sync()?;
+                }
+                if !changed {
+                    return Ok(());
+                }
+                signal = current;
+                last_direct = Instant::now();
+                if !self.paused.load(Ordering::Relaxed) {
                     self.drain()?;
                 }
                 Ok(())

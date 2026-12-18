@@ -287,3 +287,99 @@ it('reports the uploaded agent version, or the setting before the first upload',
         ->and(app(DeviceService::class)->uploadedAgentVersion())->toBeNull()
         ->and(app(DeviceService::class)->installerUrl())->toEndWith('/agent/DokanPrint-Setup.exe');
 });
+
+/** A one-page PDF uploaded from the counter folder, as the agent does it. */
+function counterPdf(string $token): string
+{
+    $pdf = pdfBytes(1);
+
+    return test()->withToken($token)->post('/api/agent/counter-uploads', [
+        'kind' => 'document', 'name' => 'pendrive.pdf', 'size' => strlen($pdf), 'total_chunks' => 1, 'chunk_index' => 0,
+        'chunk' => UploadedFile::fake()->createWithContent('blob', $pdf), 'page_count' => 1,
+    ], ['Accept' => 'application/json'])->assertOk()->json('upload_id');
+}
+
+test('the heartbeat tells the agent today\'s last token, so it can count on offline', function () {
+    [, $token] = pairDevice($this->shop);
+    docOrder($this->shop);
+    docOrder($this->shop);
+
+    $this->withToken($token)->postJson('/api/agent/heartbeat', [])
+        ->assertJsonPath('token.last', 2)
+        ->assertJsonPath('token.date', today()->toDateString());
+});
+
+test('an offline counter order keeps its token and time, is not printed again, and a resend makes no second order', function () {
+    $this->travelTo(today()->setTime(14, 0));
+    [$device, $token] = pairDevice($this->shop);
+    $uploadId = counterPdf($token);
+    $madeAt = now()->subHours(2)->startOfMinute();
+    $body = [
+        'items' => [['upload_id' => $uploadId]],
+        'client_ref' => '01JFOFFLINE000000000000001',
+        'token_no' => 5,
+        'created_at' => $madeAt->toIso8601String(),
+        'printed' => [$uploadId],
+    ];
+
+    $this->withToken($token)->postJson('/api/agent/counter-orders', $body)
+        ->assertCreated()->assertJsonPath('token_no', 5)->assertJsonPath('offline_token_no', null);
+
+    $order = Order::withoutGlobalScopes()->firstOrFail();
+    $job = PrintJob::withoutGlobalScopes()->sole();
+    expect($order->created_at->equalTo($madeAt))->toBeTrue()
+        ->and($job->status)->toBe(PrintJobStatus::Printed)
+        ->and($job->device_id)->toBe($device->id)
+        ->and($order->fresh()->status)->toBe(OrderStatus::Ready);
+
+    // Today's counter moved past it: the next online order does not get 5 again.
+    expect(docOrder($this->shop)->token_no)->toBe(6);
+
+    // The answer got lost and the agent sends it again.
+    $this->withToken($token)->postJson('/api/agent/counter-orders', $body)
+        ->assertOk()->assertJsonPath('order_id', $order->id);
+    expect(Order::withoutGlobalScopes()->count())->toBe(2)
+        ->and(PrintJob::withoutGlobalScopes()->count())->toBe(1);
+});
+
+test('when a customer took the offline token meanwhile, the offline order gets the next free one', function () {
+    $this->travelTo(today()->setTime(14, 0));
+    [, $token] = pairDevice($this->shop);
+    docOrder($this->shop); // token 1, online, while the shop was offline
+    $uploadId = counterPdf($token);
+
+    $this->withToken($token)->postJson('/api/agent/counter-orders', [
+        'items' => [['upload_id' => $uploadId]],
+        'client_ref' => '01JFOFFLINE000000000000002',
+        'token_no' => 1,
+        'created_at' => now()->subMinutes(30)->toIso8601String(),
+    ])->assertCreated()->assertJsonPath('token_no', 2)->assertJsonPath('offline_token_no', 1);
+});
+
+test('an offline order older than three days is refused', function () {
+    [, $token] = pairDevice($this->shop);
+
+    $this->withToken($token)->postJson('/api/agent/counter-orders', [
+        'items' => [['upload_id' => counterPdf($token)]],
+        'client_ref' => '01JFOFFLINE000000000000003',
+        'token_no' => 1,
+        'created_at' => now()->subDays(4)->toIso8601String(),
+    ])->assertJsonValidationErrors('created_at');
+});
+
+test('an offline order from before midnight keeps yesterday\'s token and leaves today\'s count alone', function () {
+    $this->travelTo(today()->setTime(0, 30));
+    [, $token] = pairDevice($this->shop);
+
+    $this->withToken($token)->postJson('/api/agent/counter-orders', [
+        'items' => [['upload_id' => counterPdf($token)]],
+        'client_ref' => '01JFOFFLINE000000000000004',
+        'token_no' => 9,
+        'created_at' => now()->subHour()->utc()->toIso8601String(), // the agent sends UTC
+    ])->assertCreated()->assertJsonPath('token_no', 9);
+
+    $order = Order::withoutGlobalScopes()->sole();
+    expect($order->token_date->isSameDay(today()->subDay()))->toBeTrue()
+        ->and($order->created_at->format('H:i'))->toBe(now()->subHour()->format('H:i'))
+        ->and(docOrder($this->shop)->token_no)->toBe(1);
+});

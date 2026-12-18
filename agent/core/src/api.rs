@@ -217,6 +217,22 @@ impl ApiClient {
         Ok(upload_id.unwrap_or_default())
     }
 
+    /// Local-first pull (decision 99): orders changed after sync number `after`.
+    pub fn sync_orders(&self, after: u64, limit: u32) -> Result<Value> {
+        let url = format!("{}?after={after}&limit={limit}", self.url("sync/orders"));
+        parse(self.auth(self.agent.get(&url)).call())
+    }
+
+    /// Push (decision 100): one status change the shop made without internet.
+    pub fn sync_action(&self, body: &Value) -> Result<Value> {
+        parse(self.auth(self.agent.post(&self.url("sync/actions"))).send_json(body.clone()))
+    }
+
+    /// Presets, services, counters and papers for the order board.
+    pub fn sync_reference(&self) -> Result<Value> {
+        parse(self.auth(self.agent.get(&self.url("sync/reference"))).call())
+    }
+
     /// Create the counter order (source = counter).
     pub fn counter_order(&self, body: &Value) -> Result<Value> {
         parse(self.auth(self.agent.post(&self.url("counter-orders"))).send_json(body.clone()))

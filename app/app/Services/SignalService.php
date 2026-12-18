@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\Shop;
+use App\Services\Sync\SyncSequence;
 
 /**
  * Realtime via static "signal files" (§3.1-4).
@@ -86,8 +87,10 @@ class SignalService
     }
 
     /** Bump both the order and its shop — the usual case when an order changes. */
+    /** Every change to an order comes through here: live update and local-first sync number. */
     public function bumpOrder(Order $order): void
     {
+        app(SyncSequence::class)->stamp($order);
         $this->bump($order);
         $this->bump($order->shop);
     }

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { IdCard } from '@lucide/vue';
 import { router } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useFeature } from '@/composables/useFeature';
 import { localDigits } from '@/i18n';
+import { statusChangeKey } from '@/lib/localAgent';
+import type { StatusAction } from '@/lib/localAgent';
 import dashboard from '@/routes/dashboard';
 import type {
     BoardItem,
@@ -167,6 +169,17 @@ function rejectPayment() {
     }
 }
 
+// From the order board: online straight to the server, offline into the agent's queue
+// (decision 100). Without a board around (tests, other pages) straight to the server.
+const statusChange = inject(statusChangeKey, null);
+function changeStatus(action: Extract<StatusAction, 'ready' | 'delivered'>) {
+    if (statusChange) {
+        statusChange(props.order.id, action);
+    } else {
+        post(dashboard.orders[action](props.order.id).url);
+    }
+}
+
 function post(
     url: string,
     data: Record<string, unknown> = {},
@@ -286,6 +299,12 @@ defineExpose({ printAll, firstItem: () => props.order.items[0] });
                     · {{ t('board.source.' + order.source) }}
                 </p>
             </div>
+            <span
+                v-if="order.offline_pending"
+                class="rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-800"
+                data-test="offline-pending-badge"
+                >⏳ {{ t('board.offline_badge') }}</span
+            >
             <span
                 v-if="order.keep_photos"
                 class="rounded bg-violet-100 px-1.5 py-0.5 text-xs text-violet-800"
@@ -936,7 +955,7 @@ defineExpose({ printAll, firstItem: () => props.order.items[0] });
                 class="rounded border border-teal-600 px-2 py-1 text-teal-700 hover:bg-teal-50"
                 :title="t('board.mark_ready_hint')"
                 data-test="mark-ready"
-                @click.stop="post(dashboard.orders.ready(order.id).url)"
+                @click.stop="changeStatus('ready')"
             >
                 {{ t('board.mark_ready') }}
             </button>
@@ -945,7 +964,7 @@ defineExpose({ printAll, firstItem: () => props.order.items[0] });
                 type="button"
                 class="rounded bg-slate-800 px-3 py-1 text-white"
                 data-test="delivered"
-                @click.stop="post(dashboard.orders.delivered(order.id).url)"
+                @click.stop="changeStatus('delivered')"
             >
                 {{ t('board.delivered') }}
             </button>

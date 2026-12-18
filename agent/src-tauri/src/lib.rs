@@ -10,6 +10,8 @@ use dokanprint_agent::api::{ApiClient, Extra};
 use dokanprint_agent::config::{Config, TokenStore};
 use dokanprint_agent::counter;
 use dokanprint_agent::print::{self, Job, JobKind, JobType, Printer};
+use dokanprint_agent::local_api::{self, LocalApi};
+use dokanprint_agent::store::Store;
 use dokanprint_agent::worker::{AgentState, JobLog, Worker, WorkerEvent};
 use dokanprint_agent::{convert, VERSION};
 use serde::{Deserialize, Serialize};
@@ -30,6 +32,9 @@ struct Shared {
     stop: Option<Arc<AtomicBool>>,
     update: Option<(String, Option<String>)>,
     watcher: Option<Box<dyn std::any::Any + Send>>,
+    /// Local-first (decision 99): the agent's own copy of the shop's orders.
+    store: Option<Arc<Store>>,
+    local_api: Option<LocalApi>,
 }
 
 type AppState = Mutex<Shared>;
@@ -110,6 +115,13 @@ fn unpair(app: AppHandle) -> Result<(), String> {
     stop_worker(&app);
     TokenStore::default_store().clear();
     let mut s = shared(&app);
+    // Another shop may pair next: none of this shop's orders stay behind.
+    s.local_api = None;
+    if let Some(store) = &s.store {
+        if let Err(e) = store.clear() {
+            log::warn!("local db clear: {e}");
+        }
+    }
     s.config.shop_name = None;
     s.state = AgentState::default();
     s.config.save().map_err(|e| e.to_string())?;
@@ -376,12 +388,38 @@ pub(crate) fn stop_worker(app: &AppHandle) {
     }
 }
 
+/// Open the local database and serve it on 127.0.0.1 to the shop's own website only
+/// (decision 99). Restarted on every pairing, since the allowed origin follows the server.
+/// A failure here leaves printing working, just without the local copy.
+fn start_local(app: &AppHandle, server_url: &str) -> Option<Arc<Store>> {
+    let mut s = shared(app);
+    s.local_api = None; // stops the old listener before the port is taken again
+    if s.store.is_none() {
+        match Store::open(&Config::dir()) {
+            Ok(store) => s.store = Some(Arc::new(store)),
+            Err(e) => {
+                log::warn!("local db: {e}");
+                return None;
+            }
+        }
+    }
+    let store = s.store.clone()?;
+    match LocalApi::start(local_api::PORT, store.clone(), vec![local_api::origin_of(server_url)]) {
+        Ok(api) => s.local_api = Some(api),
+        Err(e) => log::warn!("local api on port {}: {e}", local_api::PORT),
+    }
+    Some(store)
+}
+
 fn start_worker(app: &AppHandle) {
     stop_worker(app);
     let Some(t) = token() else { return };
     let config = shared(app).config.clone();
     let handle = app.clone();
     let mut worker = Worker::new(&config, t, move |event| on_event(&handle, event));
+    if let Some(store) = start_local(app, &config.server_url) {
+        worker = worker.with_store(store);
+    }
     {
         let mut s = shared(app);
         s.paused = Some(worker.paused_flag());
@@ -419,7 +457,11 @@ fn on_event(app: &AppHandle, event: WorkerEvent) {
         }
         WorkerEvent::Unpaired => {
             TokenStore::default_store().clear();
-            let s = shared(app);
+            let mut s = shared(app);
+            s.local_api = None;
+            if let Some(store) = &s.store {
+                let _ = store.clear();
+            }
             tray::update(app, false, &s.state);
             drop(s);
             show_main(app);

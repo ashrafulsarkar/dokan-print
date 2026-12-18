@@ -132,6 +132,8 @@ export interface BoardItem {
 
 export interface BoardOrder {
     id: number;
+    /** Changed on this computer without internet; the agent sends it later (decision 100). */
+    offline_pending?: boolean;
     public_id: string;
     token_no: number;
     created_at: string;

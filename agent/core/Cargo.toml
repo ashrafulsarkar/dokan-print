@@ -26,6 +26,9 @@ lopdf = "0.36"
 notify = "8"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 rand = "0.9"
+# Local-first (decision 99): the shop's orders in a local database, served to the dashboard.
+rusqlite = { version = "0.37", features = ["bundled"] }
+tiny_http = "0.12"
 keyring = { version = "3", optional = true, features = ["windows-native", "apple-native", "linux-native"] }
 
 [features]

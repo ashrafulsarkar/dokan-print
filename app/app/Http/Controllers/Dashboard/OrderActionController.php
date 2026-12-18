@@ -4,15 +4,14 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
-use App\Enums\PrintJobStatus;
 use App\Enums\ProcessingStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Credit\OrderCreditRequest;
 use App\Models\CreditCustomer;
 use App\Models\Order;
-use App\Models\OrderItem;
 use App\Services\Counters;
 use App\Services\Credit\CreditLedger;
+use App\Services\Orders\OrderStatusActions;
 use App\Services\Photos\SavedPhotoService;
 use App\Services\Printing\PrintPricing;
 use App\Services\Printing\PrintService;
@@ -32,6 +31,7 @@ class OrderActionController extends Controller
         private SignalService $signals,
         private CreditLedger $ledger,
         private SavedPhotoService $savedPhotos,
+        private OrderStatusActions $statuses,
     ) {}
 
     public function printAll(Request $request, Order $order): RedirectResponse
@@ -48,8 +48,7 @@ class OrderActionController extends Controller
         $this->authorize('update', $order);
         $data = $request->validate(['message' => ['required', 'string', 'max:500']]);
 
-        $order->forceFill(['status' => OrderStatus::NeedsCustomer, 'problem_message' => $data['message']])->save();
-        $this->signals->bumpOrder($order);
+        $this->statuses->problem($order, $data['message']);
 
         return back();
     }
@@ -95,10 +94,7 @@ class OrderActionController extends Controller
         $this->authorize('update', $order);
         abort_unless(in_array($order->status, OrderStatus::open(), true) && $order->status !== OrderStatus::Ready, 422);
 
-        $order->items->each(fn (OrderItem $i) => $i->printJobs()->where('status', PrintJobStatus::Queued)->delete());
-        $order->forceFill(['status' => OrderStatus::Ready, 'problem_message' => null])->save();
-        $this->savedPhotos->capture($order);
-        $this->signals->bumpOrder($order);
+        $this->statuses->ready($order);
 
         return back();
     }
@@ -107,10 +103,7 @@ class OrderActionController extends Controller
     {
         $this->authorize('update', $order);
 
-        $order->forceFill(['status' => OrderStatus::Delivered, 'delivered_at' => now()])->save();
-        // Digital-only photos (Teletalk) are never "printed"; keep them once handed over.
-        $this->savedPhotos->capture($order);
-        $this->signals->bumpOrder($order);
+        $this->statuses->delivered($order);
 
         return back();
     }
@@ -120,10 +113,7 @@ class OrderActionController extends Controller
         $this->authorize('update', $order);
         $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
 
-        $order->forceFill(['status' => OrderStatus::Cancelled, 'cancel_reason' => $data['reason']])->save();
-        $this->ledger->removeOrderCharge($order);
-        $order->items->each(fn (OrderItem $i) => $i->printJobs()->where('status', 'queued')->delete());
-        $this->signals->bumpOrder($order);
+        $this->statuses->cancel($order, $data['reason']);
 
         return back();
     }

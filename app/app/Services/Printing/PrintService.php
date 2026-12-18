@@ -11,11 +11,13 @@ use App\Models\Device;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PrintJob;
+use App\Models\Upload;
 use App\Models\User;
 use App\Services\Counters;
 use App\Services\Files\FileStore;
 use App\Services\Photos\SavedPhotoService;
 use App\Services\SignalService;
+use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -83,6 +85,36 @@ class PrintService
     }
 
     /** @return int number of items queued */
+    /**
+     * Items the agent already printed while offline (decision 98): recorded as printed jobs of
+     * that device at that time, so they are not printed again and the order moves on.
+     *
+     * @param  list<string>  $uploadIds
+     */
+    public function printedOffline(Order $order, array $uploadIds, Device $device, CarbonInterface $at): void
+    {
+        $itemIds = Upload::query()->whereIn('id', $uploadIds)->whereNotNull('order_item_id')->pluck('order_item_id');
+        $items = $order->items()->whereIn('id', $itemIds)->get();
+
+        foreach ($items as $item) {
+            PrintJob::create([
+                'shop_id' => $item->shop_id,
+                'order_item_id' => $item->id,
+                'device_id' => $device->id,
+                'type' => PrintJobType::Print,
+                'status' => PrintJobStatus::Printed,
+                'attempts' => 1,
+                'claimed_at' => $at,
+                'finished_at' => $at,
+            ]);
+        }
+
+        if ($items->isNotEmpty()) {
+            $this->refreshOrderStatus($order->fresh());
+            $this->signals->bumpOrder($order);
+        }
+    }
+
     public function printAll(Order $order, User $by): int
     {
         $count = 0;

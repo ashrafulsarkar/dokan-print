@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue';
+import {
+    computed,
+    onBeforeUnmount,
+    onMounted,
+    provide,
+    ref,
+    toRef,
+    watch,
+} from 'vue';
+import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 import CardCopyDialog from '@/components/dashboard/CardCopyDialog.vue';
 import CreditDialog from '@/components/dashboard/CreditDialog.vue';
@@ -13,8 +22,17 @@ import PhotoModelProgress from '@/components/dashboard/PhotoModelProgress.vue';
 import PromptDialog from '@/components/dashboard/PromptDialog.vue';
 import ServiceDialog from '@/components/dashboard/ServiceDialog.vue';
 import { useAutoProcess } from '@/composables/useAutoProcess';
+import { useLocalBoard } from '@/composables/useLocalBoard';
 import { useSignal } from '@/composables/useSignal';
 import { localDigits } from '@/i18n';
+import { formatDate } from '@/lib/dates';
+import {
+    localAgent,
+    pickBoard,
+    statusChangeKey,
+    viaAgent,
+} from '@/lib/localAgent';
+import type { StatusChange } from '@/lib/localAgent';
 import dashboard from '@/routes/dashboard';
 import shopRoutes from '@/routes/shop';
 import { notify } from '@/lib/pwa';
@@ -30,6 +48,7 @@ import type {
 const props = defineProps<{
     orders: BoardOrder[];
     signal: { url: string; version: number };
+    sync: { seq: number };
     agent: { paired: boolean; online: boolean };
     presets: PresetRules[];
     papers: { document: string[]; photo: string[] };
@@ -47,6 +66,14 @@ const problemPresets = computed(() =>
 const page = usePage();
 const shop = computed(() => page.props.shop as CurrentShopProp | null);
 
+// Local-first (decision 99): the print agent on this computer keeps its own copy of the
+// orders. Whichever copy is newer is shown, so the board keeps working without internet.
+const { board: localBoard, refresh: refreshLocal } = useLocalBoard();
+const picked = computed(() =>
+    pickBoard({ orders: props.orders, seq: props.sync.seq }, localBoard.value),
+);
+const orders = computed(() => picked.value.orders);
+
 // Counter filter (Phase 5): remembered per computer, so each counter's screen keeps its view.
 const counterFilter = ref<number | null>(
     Number(localStorage.getItem('dp-counter-filter')) || null,
@@ -57,10 +84,10 @@ watch(counterFilter, (v) =>
 const visibleOrders = computed(() =>
     counterFilter.value &&
     props.counters.some((c) => c.id === counterFilter.value)
-        ? props.orders.filter(
+        ? orders.value.filter(
               (o) => !o.counter || o.counter.id === counterFilter.value,
           )
-        : props.orders,
+        : orders.value,
 );
 
 const columns = ['new', 'printing', 'ready'] as const;
@@ -107,38 +134,35 @@ const dialogOpen = computed(
 const cards = ref<Record<number, InstanceType<typeof OrderCard>>>({});
 
 // Live updates: reload orders when the signal file changes (§3.1-4).
-useSignal(
+const { unreachable: serverUnreachable } = useSignal(
     () => props.signal.url,
     props.signal.version,
-    () => router.reload({ only: ['orders', 'agent'] }),
+    () => router.reload({ only: ['orders', 'agent', 'sync'] }),
 );
-useAutoProcess(toRef(props, 'orders'), toRef(props, 'presets'));
+useAutoProcess(orders, toRef(props, 'presets'));
 
 // New-order sound and browser notification (§8.1).
-const seen = new Set(props.orders.map((o) => o.id));
-watch(
-    () => props.orders,
-    (orders) => {
-        const fresh = orders.filter((o) => !seen.has(o.id));
-        fresh.forEach((o) => seen.add(o.id));
-        if (fresh.length) {
-            chime();
-            if (
-                'Notification' in window &&
-                Notification.permission === 'granted' &&
-                document.hidden
-            ) {
-                void notify(t('board.new_order_title'), {
-                    body: t('board.new_order_body', {
-                        token: localDigits(fresh[0].token_no),
-                    }),
-                    tag: 'new-order',
-                    icon: '/icons/icon-192.png',
-                });
-            }
+const seen = new Set(orders.value.map((o) => o.id));
+watch(orders, (list) => {
+    const fresh = list.filter((o) => !seen.has(o.id));
+    fresh.forEach((o) => seen.add(o.id));
+    if (fresh.length) {
+        chime();
+        if (
+            'Notification' in window &&
+            Notification.permission === 'granted' &&
+            document.hidden
+        ) {
+            void notify(t('board.new_order_title'), {
+                body: t('board.new_order_body', {
+                    token: localDigits(fresh[0].token_no),
+                }),
+                tag: 'new-order',
+                icon: '/icons/icon-192.png',
+            });
         }
-    },
-);
+    }
+});
 
 function chime() {
     try {
@@ -161,20 +185,54 @@ function chime() {
     }
 }
 
+// Status changes work without internet too (decision 100): then they wait in the agent's
+// queue and the board shows them at once.
+const statusRoutes = {
+    problem: dashboard.orders.problem,
+    ready: dashboard.orders.ready,
+    delivered: dashboard.orders.delivered,
+    cancel: dashboard.orders.cancel,
+};
+const changeStatus: StatusChange = (orderId, action, data = {}, onDone) => {
+    if (!viaAgent(localBoard.value, serverUnreachable.value)) {
+        router.post(statusRoutes[action](orderId).url, data, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => onDone?.(),
+        });
+
+        return;
+    }
+    localAgent
+        .act(orderId, action, data)
+        .then(() => {
+            onDone?.();
+            void refreshLocal();
+        })
+        .catch(() => toast.error(t('board.offline_failed')));
+};
+provide(statusChangeKey, changeStatus);
+
 function sendProblem(message: string) {
-    router.post(
-        dashboard.orders.problem(problemOrder.value!.id).url,
+    changeStatus(
+        problemOrder.value!.id,
+        'problem',
         { message },
-        { preserveScroll: true, onSuccess: () => (problemOrder.value = null) },
+        () => (problemOrder.value = null),
     );
 }
 
 function sendCancel(reason: string) {
-    router.post(
-        dashboard.orders.cancel(cancelOrder.value!.id).url,
+    changeStatus(
+        cancelOrder.value!.id,
+        'cancel',
         { reason },
-        { preserveScroll: true, onSuccess: () => (cancelOrder.value = null) },
+        () => (cancelOrder.value = null),
     );
+}
+
+function dismissSkipped() {
+    void localAgent.clearSkipped().then(refreshLocal);
 }
 
 function toggleOpen() {
@@ -221,11 +279,7 @@ function onKey(e: KeyboardEvent) {
             }
         }
     } else if ((e.key === 'd' || e.key === 'D') && current.column === 'ready') {
-        router.post(
-            dashboard.orders.delivered(current.id).url,
-            {},
-            { preserveScroll: true },
-        );
+        changeStatus(current.id, 'delivered');
     }
 }
 
@@ -270,6 +324,67 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         </div>
 
         <div
+            v-if="serverUnreachable"
+            class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900"
+            data-test="server-offline"
+        >
+            ⚠
+            {{
+                localBoard
+                    ? t('board.offline_local', {
+                          time: formatDate(localBoard.syncedAt, true),
+                      })
+                    : t('board.offline_stale')
+            }}
+        </div>
+        <div
+            v-if="localBoard?.pending"
+            class="rounded-lg bg-sky-50 p-3 text-sm text-sky-900"
+            data-test="offline-pending"
+        >
+            ⏳
+            {{
+                t('board.offline_pending', {
+                    n: localDigits(localBoard.pending),
+                })
+            }}
+        </div>
+        <div
+            v-if="localBoard?.skipped.length"
+            class="flex flex-wrap items-start gap-3 rounded-lg bg-red-50 p-3 text-sm text-red-900"
+            data-test="offline-skipped"
+        >
+            <ul class="min-w-0 flex-1 space-y-1">
+                <li v-for="s in localBoard.skipped" :key="s.client_ref">
+                    ⚠
+                    {{
+                        t('board.offline_skipped', {
+                            token: s.token_no ? localDigits(s.token_no) : '?',
+                            action: t('board.offline_action.' + s.action),
+                            reason: t(
+                                'board.offline_reason.' +
+                                    ([
+                                        'closed',
+                                        'cancelled',
+                                        'delivered',
+                                        'missing',
+                                    ].includes(s.reason)
+                                        ? s.reason
+                                        : 'other'),
+                            ),
+                        })
+                    }}
+                </li>
+            </ul>
+            <button
+                type="button"
+                class="rounded border border-red-300 px-2 py-1"
+                @click="dismissSkipped"
+            >
+                {{ t('board.offline_dismiss') }}
+            </button>
+        </div>
+        <div
             v-if="!agent.paired"
             class="flex items-center gap-3 rounded-lg bg-sky-50 p-3 text-sm text-sky-900"
         >
@@ -281,7 +396,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
             >
         </div>
         <div
-            v-else-if="!agent.online"
+            v-else-if="!agent.online && !serverUnreachable"
             class="rounded-lg bg-red-50 p-3 text-sm text-red-900"
             data-test="agent-offline"
         >

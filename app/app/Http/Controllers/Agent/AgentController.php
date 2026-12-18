@@ -15,6 +15,7 @@ use App\Models\PrintJob;
 use App\Models\Upload;
 use App\Services\Devices\DeviceService;
 use App\Services\Files\FileStore;
+use App\Services\Orders\TokenService;
 use App\Services\Printing\PrintService;
 use App\Services\SignalService;
 use App\Services\Uploads\ChunkedUploadService;
@@ -85,6 +86,8 @@ class AgentController extends Controller
                 'poll_seconds' => (int) config('dokanprint.signal_poll_seconds'),
             ],
             'shop' => ['id' => $device->shop->id, 'name' => $device->shop->name],
+            // Offline the agent counts on from here (decision 98).
+            'token' => ['date' => today()->toDateString(), 'last' => app(TokenService::class)->current($device->shop)],
             'signal_url' => $this->signals->absoluteUrl($device->shop),
             'latest_version' => $this->devices->latestAgentVersion(),
             'download_url' => config('dokanprint.agent_download_url'),
@@ -219,12 +222,25 @@ class AgentController extends Controller
             'phone' => ['nullable', 'string', 'max:20'],
             'note' => ['nullable', 'string', 'max:1000'],
             'print' => ['nullable', 'boolean'],
+            // Made offline and sent later (decision 98): the agent's own id, the token and time
+            // it gave, and which uploads it already printed itself.
+            'client_ref' => ['nullable', 'string', 'size:26', 'alpha_num'],
+            'token_no' => ['nullable', 'required_with:created_at', 'integer', 'min:1', 'max:100000'],
+            'created_at' => ['nullable', 'required_with:token_no', 'date', 'after:-3 days', 'before:+10 minutes'],
+            'printed' => ['nullable', 'array', 'max:50'],
+            'printed.*' => ['string', 'size:26'],
         ]);
 
+        $clientRef = $data['client_ref'] ?? null;
+        $existed = $clientRef !== null && $device->shop->orders()->where('client_ref', $clientRef)->exists();
         $order = $create->handle($device->shop, $data, OrderSource::Counter);
 
+        if (! $existed && ! empty($data['printed'])) {
+            $this->printing->printedOffline($order, $data['printed'], $device, $order->created_at);
+        }
+
         // "অর্ডার বানান ও প্রিন্ট": documents print straight away; photos still need review.
-        if ($request->boolean('print')) {
+        if (! $existed && empty($data['printed']) && $request->boolean('print')) {
             foreach ($order->items as $item) {
                 if (! $item->isPhoto() && $item->processing_status->value === 'ready' && $item->print_path) {
                     $this->printing->queue($item, null);
@@ -236,7 +252,9 @@ class AgentController extends Controller
             'order_id' => $order->id,
             'public_id' => $order->public_id,
             'token_no' => $order->token_no,
-        ], 201);
+            // Set when the offline token was taken meanwhile: "টোকেন ১৩ → ১৬".
+            'offline_token_no' => $order->offline_token_no,
+        ], $existed ? 200 : 201);
     }
 
     private function device(Request $request): Device

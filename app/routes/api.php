@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Agent\AgentController;
+use App\Http\Controllers\Agent\SyncController;
 use App\Http\Middleware\AuthenticateDevice;
 use Illuminate\Support\Facades\Route;
 
@@ -19,5 +20,10 @@ Route::prefix('agent')->name('agent.')->group(function () {
         Route::get('defaults', [AgentController::class, 'defaults'])->name('defaults');
         Route::post('counter-uploads', [AgentController::class, 'counterUpload'])->name('counter-uploads');
         Route::post('counter-orders', [AgentController::class, 'counterOrder'])->name('counter-orders');
+
+        // Local-first sync (decision 99): the agent's own copy of the shop's orders.
+        Route::get('sync/orders', [SyncController::class, 'orders'])->name('sync.orders');
+        Route::get('sync/reference', [SyncController::class, 'reference'])->name('sync.reference');
+        Route::post('sync/actions', [SyncController::class, 'action'])->name('sync.actions');
     });
 });

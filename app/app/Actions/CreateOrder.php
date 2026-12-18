@@ -27,6 +27,7 @@ use App\Services\Printing\PrintService;
 use App\Services\SignalService;
 use App\Support\ImageSize;
 use App\Support\PageRange;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -49,16 +50,34 @@ class CreateOrder
     ) {}
 
     /**
-     * @param  array{items: list<array<string, mixed>>, note?: string|null, name?: string|null, phone?: string|null, keep_photos?: bool, counter_id?: int|null}  $data
+     * Offline counter orders (decision 98) also carry client_ref (sent twice → one order),
+     * token_no and created_at: the token and time the shop gave while offline.
+     *
+     * @param  array{items: list<array<string, mixed>>, note?: string|null, name?: string|null, phone?: string|null, keep_photos?: bool, counter_id?: int|null, client_ref?: string|null, token_no?: int|null, created_at?: string|null}  $data
      */
     public function handle(Shop $shop, array $data, OrderSource $source = OrderSource::Web): Order
     {
+        $clientRef = $data['client_ref'] ?? null;
+
+        if ($clientRef && ($existing = $shop->orders()->where('client_ref', $clientRef)->first())) {
+            return $existing->fresh(['items']);
+        }
+
         $uploads = $this->loadUploads($shop, $data['items']);
+        // The agent may send UTC: store it as the app's own wall-clock time.
+        $madeAt = isset($data['created_at']) ? Carbon::parse($data['created_at'])->timezone(config('app.timezone')) : null;
 
-        $order = DB::transaction(function () use ($shop, $data, $source) {
-            [$tokenNo, $tokenDate] = $this->tokens->next($shop);
+        $order = DB::transaction(function () use ($shop, $data, $source, $clientRef, $madeAt) {
+            $offline = $clientRef && $madeAt && ! empty($data['token_no']);
+            [$tokenNo, $tokenDate] = $offline
+                ? $this->tokens->claim($shop, (int) $data['token_no'], $madeAt)
+                : $this->tokens->next($shop);
 
-            return Order::create([
+            return tap((new Order)->forceFill(array_filter([
+                'client_ref' => $clientRef,
+                'offline_token_no' => $offline && $tokenNo !== (int) $data['token_no'] ? (int) $data['token_no'] : null,
+                'created_at' => $madeAt,
+            ], fn ($v) => $v !== null))->fill([
                 'shop_id' => $shop->id,
                 'token_no' => $tokenNo,
                 'token_date' => $tokenDate,
@@ -71,7 +90,7 @@ class CreateOrder
                 'source' => $source,
                 'keep_photos' => (bool) ($data['keep_photos'] ?? false) && ! empty($data['phone']),
                 'counter_id' => $data['counter_id'] ?? null,
-            ]);
+            ]))->save();
         });
 
         foreach ($data['items'] as $options) {

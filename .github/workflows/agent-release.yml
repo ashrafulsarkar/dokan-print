@@ -36,69 +36,28 @@ jobs:
     outputs:
       build: ${{ steps.check.outputs.build }}
     steps:
-      - name: Check SSH_PATH
-        env:
-          SSH_PATH: ${{ secrets.SSH_PATH }}
-        run: |
-          # Other sites live on the same server: accept only this site's own folder.
-          if [[ ! "$SSH_PATH" =~ ^/[A-Za-z0-9_./-]+/$DOMAIN/public_html/?$ ]] || [[ "$SSH_PATH" == *..* ]]; then
-            echo "The SSH_PATH secret must be the full path, like /home/u123456789/domains/$DOMAIN/public_html"
-            exit 1
-          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.SHA }}
           fetch-depth: 0
           persist-credentials: false
-      - name: SSH key
-        env:
-          HOST: ${{ secrets.SSH_HOST }}
-          PORT: ${{ secrets.SSH_PORT }}
-          SSH_USER: ${{ secrets.SSH_USERNAME }}
-          HOST_KEY: ${{ secrets.SSH_HOST_KEY }}
-        run: |
-          install -m 700 -d ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
-          # Connect only to the server whose public key is in SSH_HOST_KEY.
-          if [[ "$HOST_KEY" != ssh-ed25519\ * ]]; then
-            echo "The SSH_HOST_KEY secret is missing or wrong (see docs/deploy-hostinger.md)"
-            exit 1
-          fi
-          echo "[$HOST]:$PORT $HOST_KEY" > ~/.ssh/known_hosts
-          # Hostinger refuses many connections in a row: open one, and let every later ssh and
-          # rsync in this job go through it.
-          printf '%s\n' 'Host *' '  BatchMode yes' '  StrictHostKeyChecking yes' '  ConnectTimeout 20' '  ServerAliveInterval 30' \
-            '  ControlMaster auto' '  ControlPath ~/.ssh/cm-%C' '  ControlPersist 30m' > ~/.ssh/config
-          for wait in 15 30 60 120 0; do
-            if ssh -fN -i ~/.ssh/id_deploy -p "$PORT" "$SSH_USER@$HOST" > /dev/null 2> ~/ssh-error; then
-              exit 0
-            fi
-            cat ~/ssh-error
-            if grep -q 'Host key verification failed' ~/ssh-error; then
-              echo "This is not the server in SSH_HOST_KEY. Nothing was sent."
-              exit 1
-            fi
-            echo "No connection, next try in $wait s"
-            sleep "$wait"
-          done
-          exit 1
       - name: Compare with the released commit
         id: check
-        env:
-          SSH: ssh -i ~/.ssh/id_deploy -p ${{ secrets.SSH_PORT }}
-          TARGET: ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}
-          FILE: ${{ secrets.SSH_PATH }}/public/agent/latest.json
         run: |
-          # latest.json names the commit it was built from; no file = nothing released yet.
-          # If the server cannot be reached this step fails and the old installer stays; the
-          # next push compares with the released commit again, so no change is lost.
-          manifest=$($SSH "$TARGET" "if [ -f $FILE ]; then cat $FILE; fi")
-          released=$(jq -r '.commit // empty' <<< "$manifest")
+          # latest.json is public: read it over HTTPS, not SSH. deploy.yml starts at the same
+          # moment and Hostinger blocks a runner that opens SSH connections side by side, so
+          # this job keeps off SSH; only `publish` uses it, after the build, once deploy is done.
+          # Not found = nothing released yet. Not reachable = build anyway: a second build of
+          # the same commit is harmless, a missed one is not.
+          manifest=$(curl -fsS --retry 3 --retry-all-errors -m 20 "https://$DOMAIN/agent/latest.json?t=$(date +%s)" || true)
+          released=$(jq -r '.commit // empty' <<< "$manifest" 2>/dev/null || true)
           build=true
           if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] && [ -n "$released" ] &&
+            git cat-file -e "$released^{commit}" 2>/dev/null &&
             git diff --quiet "$released" HEAD -- agent app/resources/js/photo-engine; then
             build=false
           fi
+          echo "released=${released:-none} build=$build"
           echo "build=$build" >> "$GITHUB_OUTPUT"
 
   build:
@@ -169,6 +128,15 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - name: Check SSH_PATH
+        env:
+          SSH_PATH: ${{ secrets.SSH_PATH }}
+        run: |
+          # Other sites live on the same server: accept only this site's own folder.
+          if [[ ! "$SSH_PATH" =~ ^/[A-Za-z0-9_./-]+/$DOMAIN/public_html/?$ ]] || [[ "$SSH_PATH" == *..* ]]; then
+            echo "The SSH_PATH secret must be the full path, like /home/u123456789/domains/$DOMAIN/public_html"
+            exit 1
+          fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: agent-installer

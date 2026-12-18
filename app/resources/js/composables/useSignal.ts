@@ -11,6 +11,9 @@ export function useSignal(
     intervalMs = 3000,
 ) {
     const version = ref(initial);
+    /** True after two misses in a row: the server cannot be reached from here. */
+    const unreachable = ref(false);
+    let misses = 0;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let stopped = false;
 
@@ -22,6 +25,8 @@ export function useSignal(
                 const res = await fetch(`${target}?t=${Date.now()}`, {
                     cache: 'no-store',
                 });
+                misses = 0;
+                unreachable.value = false;
                 if (res.ok) {
                     const v = Number((await res.json()).v ?? 0);
                     if (v !== version.value) {
@@ -30,7 +35,9 @@ export function useSignal(
                     }
                 }
             } catch {
-                /* offline for a moment — try again next tick */
+                // Offline for a moment: try again next tick.
+                misses++;
+                unreachable.value = misses >= 2;
             }
         }
 
@@ -50,5 +57,5 @@ export function useSignal(
         }
     });
 
-    return { version };
+    return { version, unreachable };
 }
