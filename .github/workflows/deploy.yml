@@ -138,7 +138,43 @@ jobs:
             --filter='protect /public/sig/**' --filter='protect /public/agent/***' \
             app/ "$TARGET:$DIR/"
           rsync -az -e "$SSH" --ignore-existing app/storage/ "$TARGET:$DIR/storage/"
+      # Pure PHP steps only: no exec()/queue workers/storage:link are needed (§3.1).
       - name: composer, migrate, cache
         run: |
           ssh -i ~/.ssh/id_deploy -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}" \
-            "bash '${{ secrets.SSH_PATH }}/deploy/hostinger/remote-deploy.sh' '${{ secrets.SSH_PATH }}'"
+            "bash -s -- '${{ secrets.SSH_PATH }}'" <<'REMOTE'
+          set -euo pipefail
+          # PHP 8.3 for this run only; the account's default PHP serves the other sites.
+          if [ -x /opt/alt/php83/usr/bin/php ]; then
+            export PATH="/opt/alt/php83/usr/bin:$PATH"
+          fi
+          cd "$1"
+          test -f .env || { echo "Create $1/.env first (see docs/deploy-hostinger.md)"; exit 1; }
+          chmod 600 .env   # passwords and keys: only this account may read it
+
+          # The site keeps serving the print agents while this runs, and Hostinger answers 429
+          # once the account's CPU/process limit is reached: run everything at the lowest
+          # priority, skip what has not changed, and stay in maintenance mode only briefly.
+          run() { nice -n 19 "$@"; }
+
+          # Signal files: the only folder under public/ PHP writes to.
+          mkdir -p public/sig
+          chmod 755 public/sig
+
+          # composer only when composer.lock changed (or vendor is missing).
+          lock_hash=$(sha256sum composer.lock | cut -d' ' -f1)
+          if [ -f vendor/autoload.php ] && [ "$(cat vendor/.lock-hash 2>/dev/null)" = "$lock_hash" ]; then
+            echo "composer.lock unchanged: composer install skipped"
+          else
+            # New packages and old code must not meet: down while vendor changes.
+            php artisan down --retry=15 || true
+            run composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+            echo "$lock_hash" > vendor/.lock-hash
+          fi
+
+          php artisan down --retry=15 || true
+          run php artisan migrate --force
+          run php artisan optimize        # config, events, routes, views in one process
+          php artisan up
+          run php artisan dokanprint:doctor || true
+          REMOTE

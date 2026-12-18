@@ -32,8 +32,8 @@ class PrintService
     ) {}
 
     /**
-     * Send an item to the agent. Photos only ever reach here from a person pressing
-     * "Print" (review) — auto-print skips them (§8.1).
+     * Send an item to the agent. Photos reach here from a person pressing "Print"
+     * (review), or from auto-print when the shop turned it on for photos (§8.1).
      */
     public function queue(OrderItem $item, ?User $by): PrintJob
     {
@@ -45,7 +45,9 @@ class PrintService
             throw ValidationException::withMessages(['item' => __('orders.errors.on_shared_sheet')]);
         }
 
-        if ($by === null && ! in_array($item->type, [ItemType::Document, ItemType::NidCopy], true)) {
+        $autoPhoto = $item->type === ItemType::PhotoSheet && $item->order->shop->setting('auto_print_photos');
+
+        if ($by === null && ! $autoPhoto && ! in_array($item->type, [ItemType::Document, ItemType::NidCopy], true)) {
             throw ValidationException::withMessages(['item' => 'Photos must be reviewed before printing.']);
         }
 

@@ -179,7 +179,7 @@ return [
         'default_doc_color' => 'Documents in colour', 'default_doc_paper' => 'Document paper',
         'settings' => 'Other', 'accept_photos' => 'Accept photos', 'accept_documents' => 'Accept documents', 'accept_cv' => 'CV builder for customers', 'accept_card' => 'Customers can send NID/card copies from the phone',
         'phone_required' => 'Require customer phone', 'auto_print' => 'Print documents automatically',
-        'auto_print_max' => 'Max pages', 'auto_print_color' => 'Colour too', 'photo_mode' => 'Photo pricing',
+        'auto_print_max' => 'Max pages', 'auto_print_color' => 'Colour too', 'auto_print_photos' => 'Print photos automatically (except ones with a warning)', 'photo_mode' => 'Photo pricing',
         'per_sheet' => 'Per sheet', 'per_copy' => 'Per copy', 'upload_original' => 'Also keep the original photo',
         'min_total' => 'Minimum order',
     ],

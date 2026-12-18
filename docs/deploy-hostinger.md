@@ -84,9 +84,14 @@ SSLCOMMERZ_SANDBOX=false
 তারপর:
 
 ```bash
+export PATH="/opt/alt/php83/usr/bin:$PATH"   # এই সেশনে PHP 8.3
+cd ~/domains/<domain>/public_html
+chmod 600 .env
 composer install --no-dev -o
 php artisan key:generate
-bash deploy/hostinger/remote-deploy.sh ~/domains/<domain>/public_html
+php artisan migrate --force
+php artisan config:cache && php artisan route:cache && php artisan view:cache
+mkdir -p public/sig && chmod 755 public/sig
 php artisan db:seed --force      # শুধু প্রথমবার: প্ল্যান আর প্রিসেট
 php artisan dokanprint:doctor    # সব সবুজ কি না দেখুন (cron প্রথম মিনিট পর সবুজ হবে)
 ```
@@ -125,7 +130,9 @@ Workflow (`.github/workflows/deploy.yml`) যা করে:
 
 1. `tests` workflow-এর বানানো `production-build` artifact নামায় (`public/build`, `mediapipe`, `vendor`), আর বড় ছবির মডেলটা cache থেকে নেয়। এখানে নতুন করে বিল্ড হয় না। হাতে চালালে `main`-এর শেষ সফল `tests` রানের artifact নেয় (৩ দিন রাখা হয়; পুরোনো হলে আগে `tests` আবার চালান)।
 2. `rsync` দিয়ে পুরো `app/` ফোল্ডার `public_html/`-এ পাঠায়। সার্ভারের `.env`, `storage`, `vendor` আর signal ফাইল অক্ষত থাকে।
-3. SSH-এ `deploy/hostinger/remote-deploy.sh` চালায়: `artisan down`, `composer install --no-dev -o`, `migrate --force`, `config:cache`, `route:cache`, `view:cache`, তারপর `artisan up` আর `dokanprint:doctor`।
+3. SSH-এ (কমান্ডগুলো `deploy.yml`-এর ভেতরেই লেখা) চালায়। সব কমান্ড `nice -n 19` দিয়ে চলে, যাতে চলমান সাইট আর এজেন্ট আগে CPU পায়। ভারী কাজে অ্যাকাউন্টের CPU বা প্রসেস সীমা পার হলে Hostinger 429 দেয়।
+   - `composer install --no-dev -o` চলে শুধু `composer.lock` বদলালে। শেষ লকের hash থাকে `vendor/.lock-hash`-এ।
+   - তারপর `artisan down`, `migrate --force`, `optimize` (config, event, route, view cache একসাথে), `artisan up`, শেষে `dokanprint:doctor`। সাইট মাত্র কয়েক সেকেন্ড ৫০৩ দেয়।
 
 হাতে চালাতে চাইলে: Actions → deploy → Run workflow।
 

@@ -38,6 +38,7 @@ class Shop extends Model
         'auto_print_documents' => false,
         'auto_print_max_pages' => 10,
         'auto_print_color' => false,
+        'auto_print_photos' => false,
         'phone_required' => false,
         'accept_photos' => true,
         'accept_documents' => true,

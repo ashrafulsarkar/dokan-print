@@ -40,6 +40,7 @@ const props = defineProps<{
         auto_print_documents: boolean;
         auto_print_max_pages: number;
         auto_print_color: boolean;
+        auto_print_photos: boolean;
         photo_pricing_mode: string;
         upload_original_photo: boolean;
         min_order_total: number;
@@ -66,6 +67,7 @@ const form = useForm({
         auto_print_documents: props.settings.auto_print_documents,
         auto_print_max_pages: props.settings.auto_print_max_pages,
         auto_print_color: props.settings.auto_print_color,
+        auto_print_photos: props.settings.auto_print_photos,
         photo_pricing_mode: props.settings.photo_pricing_mode,
         upload_original_photo: props.settings.upload_original_photo,
         min_order_total: props.settings.min_order_total,
@@ -97,6 +99,7 @@ const toggles = [
     'phone_required',
     'auto_print_documents',
     'auto_print_color',
+    'auto_print_photos',
     'upload_original_photo',
 ] as const;
 const toggleLabel: Record<string, string> = {
@@ -107,6 +110,7 @@ const toggleLabel: Record<string, string> = {
     phone_required: 'pricing.phone_required',
     auto_print_documents: 'pricing.auto_print',
     auto_print_color: 'pricing.auto_print_color',
+    auto_print_photos: 'pricing.auto_print_photos',
     upload_original_photo: 'pricing.upload_original',
 };
 </script>

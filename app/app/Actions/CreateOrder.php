@@ -313,21 +313,37 @@ class CreateOrder
     }
 
     /**
-     * Auto-print (§8.1): only documents, never photos, and only within the shop's page
-     * and colour limits. Off by default.
+     * Auto-print (§8.1), off by default. Documents within the shop's page and colour limits;
+     * photo sheets only when the shop also turned that on, and never a photo with a warning
+     * (no face found, blurry, …): those wait for the shop to look.
      */
     private function autoPrint(Order $order): void
     {
         $shop = $order->shop;
+        $documents = (bool) $shop->setting('auto_print_documents');
+        $photos = (bool) $shop->setting('auto_print_photos');
 
-        if (! $shop->setting('auto_print_documents')) {
+        if (! $documents && ! $photos) {
             return;
         }
 
         $printed = false;
 
         foreach ($order->items as $item) {
-            if (! in_array($item->type, [ItemType::Document, ItemType::NidCopy], true) || $item->processing_status !== ProcessingStatus::Ready || ! $item->print_path) {
+            if ($item->processing_status !== ProcessingStatus::Ready || ! $item->print_path) {
+                continue;
+            }
+
+            if ($item->type === ItemType::PhotoSheet) {
+                if ($photos && empty($item->warnings) && ! $item->isCombinedMember() && ! $item->printJobs()->exists()) {
+                    $this->printing->queue($item, null);
+                    $printed = true;
+                }
+
+                continue;
+            }
+
+            if (! $documents || ! in_array($item->type, [ItemType::Document, ItemType::NidCopy], true)) {
                 continue;
             }
 

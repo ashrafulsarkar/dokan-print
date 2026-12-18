@@ -161,6 +161,7 @@ class ShopSettingsController extends Controller
             'settings.auto_print_documents' => ['required', 'boolean'],
             'settings.auto_print_max_pages' => ['required', 'integer', 'min:1', 'max:500'],
             'settings.auto_print_color' => ['required', 'boolean'],
+            'settings.auto_print_photos' => ['sometimes', 'boolean'],
             'settings.photo_pricing_mode' => ['required', 'in:per_sheet,per_copy'],
             'settings.upload_original_photo' => ['required', 'boolean'],
             'settings.min_order_total' => ['nullable', 'numeric', 'min:0', 'max:100000'],

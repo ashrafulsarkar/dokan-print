@@ -47,6 +47,21 @@ test('photos never go to print without review, even with auto-print on', functio
         ->toThrow(ValidationException::class);
 });
 
+test('with photo auto-print on, a photo without warnings prints by itself; one with a warning waits', function () {
+    $this->shop->forceFill(['settings' => array_merge($this->shop->settings, ['auto_print_photos' => true])])->save();
+    $clean = processedPhotoUpload($this->shop);
+    $clean->forceFill(['meta' => array_merge($clean->meta, ['warnings' => []])])->save();
+
+    $order = placeOrder($this->shop->fresh(), [
+        ['upload_id' => $clean->id],
+        ['upload_id' => processedPhotoUpload($this->shop)->id], // "blurry"
+    ]);
+
+    $jobs = PrintJob::all();
+    expect($jobs)->toHaveCount(1)
+        ->and($jobs->first()->order_item_id)->toBe($order->items->first(fn ($i) => empty($i->warnings))->id);
+});
+
 test('auto-print respects the page limit and colour setting', function () {
     $this->shop->forceFill(['settings' => array_merge($this->shop->settings, ['auto_print_max_pages' => 5, 'auto_print_color' => false])])->save();
 
