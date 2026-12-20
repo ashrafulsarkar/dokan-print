@@ -276,16 +276,16 @@ test('without an agent the shop marks the order ready by hand, then hands it ove
 it('reports the uploaded agent version, or the setting before the first upload', function () {
     config([
         'dokanprint.agent_manifest' => $file = tempnam(sys_get_temp_dir(), 'agent'),
-        'dokanprint.agent_download_url' => 'https://example.test/agent/DokanPrint-Setup.exe',
+        'dokanprint.agent_download_url' => 'https://example.test/agent/DokanPrint-Agent-Setup.exe',
     ]);
     file_put_contents($file, json_encode(['version' => '1.0.42']));
     expect(app(DeviceService::class)->latestAgentVersion())->toBe('1.0.42')
-        ->and(app(DeviceService::class)->installerUrl())->toEndWith('/agent/DokanPrint-Setup.exe?v=1.0.42');
+        ->and(app(DeviceService::class)->installerUrl())->toEndWith('/agent/DokanPrint-Agent-Setup.exe?v=1.0.42');
 
     unlink($file);
     expect(app(DeviceService::class)->latestAgentVersion())->toBe('1.0.0')
         ->and(app(DeviceService::class)->uploadedAgentVersion())->toBeNull()
-        ->and(app(DeviceService::class)->installerUrl())->toEndWith('/agent/DokanPrint-Setup.exe');
+        ->and(app(DeviceService::class)->installerUrl())->toEndWith('/agent/DokanPrint-Agent-Setup.exe');
 });
 
 /** A one-page PDF uploaded from the counter folder, as the agent does it. */

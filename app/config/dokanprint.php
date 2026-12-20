@@ -28,7 +28,7 @@ return [
 
     // Agent download (§11.6) — overridable from settings.
     'agent_manifest' => public_path('agent/latest.json'),
-    'agent_download_url' => env('DOKANPRINT_AGENT_URL') ?: rtrim((string) env('APP_URL', 'http://localhost'), '/').'/agent/DokanPrint-Setup.exe',
+    'agent_download_url' => env('DOKANPRINT_AGENT_URL') ?: rtrim((string) env('APP_URL', 'http://localhost'), '/').'/agent/DokanPrint-Agent-Setup.exe',
 
     // Cloudflare Turnstile (§15) — disabled when no secret is set.
     'turnstile' => [

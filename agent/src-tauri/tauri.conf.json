@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "DokanPrint",
+        "title": "DokanPrint Agent",
         "url": "index.html",
         "width": 560,
         "height": 680,
@@ -38,7 +38,7 @@
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "resources": { "resources/*": "./" },
     "windows": {
-      "nsis": { "installMode": "currentUser", "languages": ["English"] }
+      "nsis": { "installMode": "currentUser", "languages": ["English"], "installerIcon": "icons/icon.ico" }
     },
     "shortDescription": "Prints DokanPrint orders automatically",
     "longDescription": "DokanPrint print agent: receives print jobs from your DokanPrint shop and prints them on this computer."

@@ -2,7 +2,7 @@ name: agent-release
 
 # Fully automatic: when tests pass on main and the print agent changed since the last release,
 # builds the signed Windows installer and copies it to the site:
-#   https://<domain>/agent/DokanPrint-Setup.exe   first install (the repository is private)
+#   https://<domain>/agent/DokanPrint-Agent-Setup.exe   first install (the repository is private)
 #   https://<domain>/agent/latest.json            installed agents update themselves from this
 #
 # Repository secrets: the SSH_* that deploy.yml uses, and
@@ -112,9 +112,9 @@ jobs:
         shell: bash
         run: |
           mkdir release
-          cp target/release/bundle/nsis/*-setup.exe release/DokanPrint-Setup.exe
+          cp target/release/bundle/nsis/*-setup.exe release/DokanPrint-Agent-Setup.exe
           jq -n --arg version "$VERSION" --arg commit "$SHA" \
-            --arg url "https://$DOMAIN/agent/DokanPrint-Setup.exe?v=$VERSION" \
+            --arg url "https://$DOMAIN/agent/DokanPrint-Agent-Setup.exe?v=$VERSION" \
             --arg signature "$(cat target/release/bundle/nsis/*-setup.exe.sig)" \
             '{version: $version, commit: $commit, platforms: {"windows-x86_64": {url: $url, signature: $signature}}}' \
             > release/latest.json
@@ -183,5 +183,5 @@ jobs:
           printf '<IfModule mod_headers.c>\n    Header set Cache-Control "no-store"\n</IfModule>\n' > release/.htaccess
           # rsync swaps each file in when it is complete. latest.json goes last: it announces the rest.
           $SSH "$TARGET" "mkdir -p $DIR"
-          rsync -az -e "$SSH" release/.htaccess release/DokanPrint-Setup.exe "$TARGET:$DIR/"
+          rsync -az -e "$SSH" release/.htaccess release/DokanPrint-Agent-Setup.exe "$TARGET:$DIR/"
           rsync -az -e "$SSH" release/latest.json "$TARGET:$DIR/"

@@ -122,7 +122,7 @@ npx tauri build --bundles nsis        # Windows ইনস্টলার (Window
 
 Windows ইনস্টলারে `SumatraPDF.exe` থাকে (`src-tauri/resources/`)। রিলিজ workflow নিজে ডাউনলোড করে বসায়। হাতে বানালে ফাইলটা সেখানে রাখুন।
 
-রিলিজ নিজে থেকে হয়: `main`-এ push করার পর `tests` পাস করলে, আর এজেন্টের কোড বদলে থাকলে, `.github/workflows/agent-release.yml` Windows ইনস্টলার বানিয়ে সাইন করে সার্ভারে তোলে (`https://<domain>/agent/DokanPrint-Setup.exe`)। ভার্সন নম্বরও নিজে বাড়ে। দোকানের এজেন্ট `agent/latest.json` দেখে নতুন ভার্সন নামায়, আর প্রিন্ট না চললে নিজে ইনস্টল করে আবার চালু হয়। GitHub secret লাগে: deploy-এর SSH secrets আর `TAURI_SIGNING_PRIVATE_KEY`। এই key হারালে আগে ইনস্টল করা এজেন্ট আর অটো-আপডেট পাবে না, তাই ব্যাকআপ রাখুন।
+রিলিজ নিজে থেকে হয়: `main`-এ push করার পর `tests` পাস করলে, আর এজেন্টের কোড বদলে থাকলে, `.github/workflows/agent-release.yml` Windows ইনস্টলার বানিয়ে সাইন করে সার্ভারে তোলে (`https://<domain>/agent/DokanPrint-Agent-Setup.exe`)। ভার্সন নম্বরও নিজে বাড়ে। দোকানের এজেন্ট `agent/latest.json` দেখে নতুন ভার্সন নামায়, আর প্রিন্ট না চললে নিজে ইনস্টল করে আবার চালু হয়। GitHub secret লাগে: deploy-এর SSH secrets আর `TAURI_SIGNING_PRIVATE_KEY`। এই key হারালে আগে ইনস্টল করা এজেন্ট আর অটো-আপডেট পাবে না, তাই ব্যাকআপ রাখুন।
 
 ## Hostinger-এ ডিপ্লয়
 
