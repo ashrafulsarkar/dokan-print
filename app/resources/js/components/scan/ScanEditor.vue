@@ -12,7 +12,7 @@ import {
     Sparkles,
     Trash2,
     X,
-} from '@lucide/vue';
+} from "@lucide/vue";
 import {
     computed,
     markRaw,
@@ -22,15 +22,15 @@ import {
     ref,
     shallowRef,
     triggerRef,
-} from 'vue';
-import { useI18n } from 'vue-i18n';
-import { localDigits } from '@/i18n';
-import { findCard } from '@/lib/cardFind';
-import type { Pt } from '@/lib/cardGeometry';
-import { clampPoint } from '@/lib/cardGeometry';
-import { warpCanvas } from '@/lib/cardWarp';
-import type { ScanFilter } from '@/lib/scanFilters';
-import { applyFilter, pageSize, SCAN_FILTERS } from '@/lib/scanFilters';
+} from "vue";
+import { useI18n } from "vue-i18n";
+import { localDigits } from "@/i18n";
+import type { Pt } from "@/lib/cardGeometry";
+import { clampPoint } from "@/lib/cardGeometry";
+import { warpCanvas } from "@/lib/cardWarp";
+import { findPage } from "@/lib/pageFind";
+import type { ScanFilter } from "@/lib/scanFilters";
+import { applyFilter, pageSize, SCAN_FILTERS } from "@/lib/scanFilters";
 
 /**
  * A phone scanner for paper (like CamScanner): each photo gets its four corners (found by
@@ -44,7 +44,10 @@ const { t } = useI18n();
 
 interface Page {
     id: number;
+    /** The photo at up to 2400 px, for the final pages. */
     source: HTMLCanvasElement;
+    /** A smaller copy, for the quick previews while editing. */
+    view: HTMLCanvasElement;
     url: string;
     corners: [Pt, Pt, Pt, Pt];
     turn: number;
@@ -54,7 +57,7 @@ interface Page {
 
 const pages = shallowRef<Page[]>([]);
 const current = ref(0);
-const view = ref<'crop' | 'look'>('look');
+const view = ref<"crop" | "look">("look");
 const loading = ref(0);
 const making = ref(false);
 const failed = ref(false);
@@ -67,14 +70,14 @@ onMounted(() => void addFiles(props.files));
 
 async function toCanvas(file: File): Promise<HTMLCanvasElement> {
     const bitmap = await createImageBitmap(file, {
-        imageOrientation: 'from-image',
+        imageOrientation: "from-image",
     });
     const k = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement('canvas');
+    const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width * k);
     canvas.height = Math.round(bitmap.height * k);
     canvas
-        .getContext('2d', { willReadFrequently: true })!
+        .getContext("2d", { willReadFrequently: true })!
         .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
 
@@ -93,11 +96,61 @@ function wholePicture(c: HTMLCanvasElement): [Pt, Pt, Pt, Pt] {
     ];
 }
 
-function detect(c: HTMLCanvasElement): [Pt, Pt, Pt, Pt] | null {
-    const ctx = c.getContext('2d', { willReadFrequently: true });
+/** A copy of `c` at most `max` px long (the browser does the averaging). */
+function shrunk(c: HTMLCanvasElement, max: number): HTMLCanvasElement {
+    const k = Math.min(1, max / Math.max(c.width, c.height));
 
-    return ctx ? findCard(ctx.getImageData(0, 0, c.width, c.height)) : null;
+    if (k === 1) {
+        return c;
+    }
+
+    const out = document.createElement("canvas");
+    out.width = Math.max(1, Math.round(c.width * k));
+    out.height = Math.max(1, Math.round(c.height * k));
+    const g = out.getContext("2d", { willReadFrequently: true })!;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(c, 0, 0, out.width, out.height);
+
+    return out;
 }
+
+/** The page's corners, looked for in a small copy and scaled back to `c`. */
+function detect(c: HTMLCanvasElement): [Pt, Pt, Pt, Pt] | null {
+    const small = shrunk(c, 400);
+    const ctx = small.getContext("2d", { willReadFrequently: true });
+    const found = ctx
+        ? findPage(ctx.getImageData(0, 0, small.width, small.height))
+        : null;
+    const k = c.width / small.width;
+
+    return found
+        ? (found.map((p) => ({ x: p.x * k, y: p.y * k })) as [Pt, Pt, Pt, Pt])
+        : null;
+}
+
+/** JPEG encoding off the main thread (toBlob), as an object URL. */
+function jpegUrl(c: HTMLCanvasElement, quality: number): Promise<string> {
+    return new Promise((resolve, reject) =>
+        c.toBlob(
+            (b) =>
+                b
+                    ? resolve(URL.createObjectURL(b))
+                    : reject(new Error("encode")),
+            "image/jpeg",
+            quality,
+        ),
+    );
+}
+
+function forget(url: string) {
+    if (url.startsWith("blob:")) {
+        URL.revokeObjectURL(url);
+    }
+}
+
+/** Let the browser paint (the spinner) before a heavy step. */
+const breathe = () =>
+    new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
 async function addFiles(files: File[]) {
     failed.value = false;
@@ -106,22 +159,25 @@ async function addFiles(files: File[]) {
         loading.value++;
 
         try {
+            await breathe();
             const source = markRaw(await toCanvas(file));
+            const view = markRaw(shrunk(source, 1400));
             const corners = detect(source) ?? wholePicture(source);
             const p: Page = {
                 id: nextId++,
                 source,
-                url: source.toDataURL('image/jpeg', 0.6),
+                view,
+                url: await jpegUrl(view, 0.7),
                 corners,
                 turn: 0,
-                filter: 'magic',
-                preview: '',
+                filter: "magic",
+                preview: "",
             };
-            p.preview = render(p, 900).toDataURL('image/jpeg', 0.8);
+            p.preview = await jpegUrl(render(p, 900), 0.8);
             pages.value = [...pages.value, p];
             current.value = pages.value.length - 1;
         } catch (e) {
-            console.warn('[scan]', e);
+            console.warn("[scan]", e);
             failed.value = true;
         } finally {
             loading.value--;
@@ -129,13 +185,24 @@ async function addFiles(files: File[]) {
     }
 }
 
-/** The page cut out, straightened, given its look and turn. */
-function render(p: Page, maxLong: number): HTMLCanvasElement {
-    const size = pageSize(p.corners, maxLong);
-    const flat = warpCanvas(p.source, p.corners, size.w, size.h);
-    const ctx = flat.getContext('2d', { willReadFrequently: true })!;
+/**
+ * The page cut out, straightened, given its look and turn. Previews come from the small
+ * copy; the final pages (`full`) from the whole photo.
+ */
+function render(p: Page, maxLong: number, full = false): HTMLCanvasElement {
+    const from = full ? p.source : p.view;
+    const k = from.width / p.source.width;
+    const corners = p.corners.map((c) => ({ x: c.x * k, y: c.y * k })) as [
+        Pt,
+        Pt,
+        Pt,
+        Pt,
+    ];
+    const size = pageSize(corners, maxLong);
+    const flat = warpCanvas(from, corners, size.w, size.h);
+    const ctx = flat.getContext("2d", { willReadFrequently: true })!;
 
-    if (p.filter !== 'original') {
+    if (p.filter !== "original") {
         const img = ctx.getImageData(0, 0, size.w, size.h);
         img.data.set(applyFilter(img, p.filter));
         ctx.putImageData(img, 0, 0);
@@ -145,11 +212,11 @@ function render(p: Page, maxLong: number): HTMLCanvasElement {
         return flat;
     }
 
-    const turned = document.createElement('canvas');
+    const turned = document.createElement("canvas");
     const sideways = p.turn % 2 === 1;
     turned.width = sideways ? size.h : size.w;
     turned.height = sideways ? size.w : size.h;
-    const g = turned.getContext('2d')!;
+    const g = turned.getContext("2d")!;
     g.translate(turned.width / 2, turned.height / 2);
     g.rotate((p.turn * Math.PI) / 2);
     g.drawImage(flat, -size.w / 2, -size.h / 2);
@@ -157,15 +224,29 @@ function render(p: Page, maxLong: number): HTMLCanvasElement {
     return turned;
 }
 
-function refresh(p: Page) {
-    p.preview = render(p, 900).toDataURL('image/jpeg', 0.8);
+/** Newest preview asked for, per page: an older one finishing late is dropped. */
+const asked = new Map<number, number>();
+
+async function refresh(p: Page) {
+    const n = (asked.get(p.id) ?? 0) + 1;
+    asked.set(p.id, n);
+    const url = await jpegUrl(render(p, 900), 0.8);
+
+    if (asked.get(p.id) !== n) {
+        forget(url);
+
+        return;
+    }
+
+    forget(p.preview);
+    p.preview = url;
     changed();
 }
 
 function setFilter(f: ScanFilter) {
     if (page.value) {
         page.value.filter = f;
-        refresh(page.value);
+        void refresh(page.value);
     }
 }
 
@@ -176,7 +257,7 @@ function filterAll() {
         pages.value.forEach((p) => {
             if (p.filter !== f) {
                 p.filter = f;
-                refresh(p);
+                void refresh(p);
             }
         });
     }
@@ -185,11 +266,18 @@ function filterAll() {
 function turn() {
     if (page.value) {
         page.value.turn = (page.value.turn + 1) % 4;
-        refresh(page.value);
+        void refresh(page.value);
     }
 }
 
 function remove() {
+    const gone = pages.value[current.value];
+
+    if (gone) {
+        forget(gone.url);
+        forget(gone.preview);
+    }
+
     pages.value = pages.value.filter((_, i) => i !== current.value);
     current.value = Math.min(current.value, pages.value.length - 1);
     current.value = Math.max(0, current.value);
@@ -212,16 +300,16 @@ function move(by: -1 | 1) {
 function setCorners(c: [Pt, Pt, Pt, Pt]) {
     if (page.value) {
         page.value.corners = c;
-        refresh(page.value);
+        void refresh(page.value);
     }
 }
 
 function onAdd(e: Event) {
     const input = e.target as HTMLInputElement;
     const files = Array.from(input.files ?? []).filter((f) =>
-        f.type.startsWith('image/'),
+        f.type.startsWith("image/"),
     );
-    input.value = '';
+    input.value = "";
     void addFiles(files);
 }
 
@@ -233,22 +321,23 @@ async function make() {
         const out: File[] = [];
 
         for (const [i, p] of pages.value.entries()) {
-            const canvas = render(p, 2000);
+            await breathe();
+            const canvas = render(p, 2000, true);
             const blob = await new Promise<Blob>((resolve, reject) =>
                 canvas.toBlob(
-                    (b) => (b ? resolve(b) : reject(new Error('encode'))),
-                    'image/jpeg',
-                    p.filter === 'bw' ? 0.8 : 0.85,
+                    (b) => (b ? resolve(b) : reject(new Error("encode"))),
+                    "image/jpeg",
+                    p.filter === "bw" ? 0.8 : 0.85,
                 ),
             );
             out.push(
-                new File([blob], `page-${i + 1}.jpg`, { type: 'image/jpeg' }),
+                new File([blob], `page-${i + 1}.jpg`, { type: "image/jpeg" }),
             );
         }
 
-        emit('done', out);
+        emit("done", out);
     } catch (e) {
-        console.warn('[scan]', e);
+        console.warn("[scan]", e);
         failed.value = true;
     } finally {
         making.value = false;
@@ -266,7 +355,13 @@ const observer = new ResizeObserver((entries) => {
 });
 
 onMounted(() => area.value && observer.observe(area.value));
-onBeforeUnmount(() => observer.disconnect());
+onBeforeUnmount(() => {
+    observer.disconnect();
+    pages.value.forEach((p) => {
+        forget(p.url);
+        forget(p.preview);
+    });
+});
 
 const boxWidth = computed(() => {
     const p = page.value;
@@ -310,7 +405,7 @@ function onMove(e: PointerEvent) {
 
 function onUp() {
     if (dragging.value !== null && page.value) {
-        refresh(page.value);
+        void refresh(page.value);
     }
 
     dragging.value = null;
@@ -359,11 +454,11 @@ const loupe = computed(() => {
                 <X class="size-5" />
             </button>
             <p class="flex-1 text-sm font-semibold">
-                {{ t('scan.title') }}
+                {{ t("scan.title") }}
                 <span v-if="pages.length" class="font-normal text-white/60">
                     ·
                     {{
-                        t('scan.page_of', {
+                        t("scan.page_of", {
                             n: localDigits(current + 1),
                             total: localDigits(pages.length),
                         })
@@ -379,7 +474,7 @@ const loupe = computed(() => {
             >
                 <Loader2 v-if="making" class="size-4 animate-spin" />
                 <SendHorizontal v-else class="size-4" />
-                {{ t('scan.done', { n: localDigits(pages.length) }) }}
+                {{ t("scan.done", { n: localDigits(pages.length) }) }}
             </button>
         </header>
 
@@ -393,7 +488,7 @@ const loupe = computed(() => {
                 class="flex flex-col items-center gap-2 text-white/70"
             >
                 <Loader2 v-if="loading" class="size-8 animate-spin" />
-                <p>{{ loading ? t('scan.loading') : t('scan.empty') }}</p>
+                <p>{{ loading ? t("scan.loading") : t("scan.empty") }}</p>
             </div>
 
             <template v-else-if="view === 'crop'">
@@ -479,7 +574,7 @@ const loupe = computed(() => {
                     data-test="scan-tab-crop"
                     @click="view = 'crop'"
                 >
-                    <Crop class="size-4" /> {{ t('scan.corners') }}
+                    <Crop class="size-4" /> {{ t("scan.corners") }}
                 </button>
                 <button
                     type="button"
@@ -492,7 +587,7 @@ const loupe = computed(() => {
                     data-test="scan-tab-look"
                     @click="view = 'look'"
                 >
-                    <Sparkles class="size-4" /> {{ t('scan.result') }}
+                    <Sparkles class="size-4" /> {{ t("scan.result") }}
                 </button>
                 <span class="mx-1 h-6 w-px bg-white/20" />
                 <button
@@ -501,7 +596,7 @@ const loupe = computed(() => {
                     data-test="scan-rotate"
                     @click="turn"
                 >
-                    <RotateCw class="size-4" /> {{ t('scan.rotate') }}
+                    <RotateCw class="size-4" /> {{ t("scan.rotate") }}
                 </button>
                 <button
                     type="button"
@@ -509,7 +604,7 @@ const loupe = computed(() => {
                     data-test="scan-delete"
                     @click="remove"
                 >
-                    <Trash2 class="size-4" /> {{ t('scan.delete') }}
+                    <Trash2 class="size-4" /> {{ t("scan.delete") }}
                 </button>
             </div>
 
@@ -517,7 +612,7 @@ const loupe = computed(() => {
                 v-if="view === 'crop'"
                 class="flex flex-wrap items-center gap-2 text-xs"
             >
-                <span class="text-white/60">{{ t('scan.crop_hint') }}</span>
+                <span class="text-white/60">{{ t("scan.crop_hint") }}</span>
                 <button
                     type="button"
                     class="flex items-center gap-1 rounded-full bg-white/10 px-3 py-2"
@@ -528,7 +623,7 @@ const loupe = computed(() => {
                         )
                     "
                 >
-                    <ScanSearch class="size-4" /> {{ t('scan.auto') }}
+                    <ScanSearch class="size-4" /> {{ t("scan.auto") }}
                 </button>
                 <button
                     type="button"
@@ -536,7 +631,7 @@ const loupe = computed(() => {
                     data-test="scan-whole"
                     @click="setCorners(wholePicture(page.source))"
                 >
-                    <Maximize class="size-4" /> {{ t('scan.whole') }}
+                    <Maximize class="size-4" /> {{ t("scan.whole") }}
                 </button>
             </div>
 
@@ -554,7 +649,7 @@ const loupe = computed(() => {
                     :data-test="`scan-filter-${f}`"
                     @click="setFilter(f)"
                 >
-                    {{ t('scan.filters.' + f) }}
+                    {{ t("scan.filters." + f) }}
                 </button>
                 <button
                     v-if="pages.length > 1"
@@ -563,7 +658,7 @@ const loupe = computed(() => {
                     data-test="scan-filter-all"
                     @click="filterAll"
                 >
-                    {{ t('scan.filter_all') }}
+                    {{ t("scan.filter_all") }}
                 </button>
             </div>
         </section>
@@ -607,7 +702,7 @@ const loupe = computed(() => {
             >
                 <Loader2 v-if="loading" class="size-5 animate-spin" />
                 <Plus v-else class="size-5" />
-                {{ t('scan.add') }}
+                {{ t("scan.add") }}
                 <input
                     type="file"
                     accept="image/*"
@@ -630,7 +725,7 @@ const loupe = computed(() => {
             </button>
         </footer>
         <p v-if="failed" class="bg-red-900 p-2 text-center text-sm">
-            {{ t('scan.failed') }}
+            {{ t("scan.failed") }}
         </p>
     </div>
 </template>

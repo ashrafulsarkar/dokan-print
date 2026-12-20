@@ -1,5 +1,6 @@
 //! The polling loop (§9.2): heartbeat every 60 s, the shop's static signal file every
-//! 3 s, `jobs/next` when it changes (and once a minute anyway), one job at a time.
+//! 3 s (no PHP), and the server's API only when that file changes: a new order, a status
+//! change. A safety net asks anyway every 10 minutes, one job at a time.
 
 use crate::api::{ApiClient, ApiError};
 use crate::config::Config;
@@ -13,7 +14,13 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const HEARTBEAT_EVERY: Duration = Duration::from_secs(60);
-const DIRECT_POLL_EVERY: Duration = Duration::from_secs(60);
+/// The safety net when the signal file says nothing changed (a missed bump).
+const DIRECT_POLL_EVERY: Duration = Duration::from_secs(600);
+/// Board reference data (presets, services, counters) changes rarely.
+const REFERENCE_EVERY: Duration = Duration::from_secs(600);
+/// Changes made offline that the server would not take yet are retried this often, not
+/// every round (that hammered the server with push + pull every 3 s).
+const OUTBOX_RETRY_EVERY: Duration = Duration::from_secs(30);
 const PRINTERS_EVERY: Duration = Duration::from_secs(300);
 const MAX_BACKOFF: Duration = Duration::from_secs(60);
 
@@ -123,6 +130,9 @@ impl Worker {
         let mut last_heartbeat: Option<Instant> = None;
         let mut last_printers: Option<Instant> = None;
         let mut last_direct = Instant::now() - DIRECT_POLL_EVERY;
+        let mut last_reference: Option<Instant> = None;
+        // When a round left the outbox as it was (the server would not take it yet).
+        let mut outbox_stuck: Option<Instant> = None;
         let mut signal: Option<u64> = None;
         let mut backoff = self.poll;
 
@@ -135,20 +145,30 @@ impl Worker {
                     }
                     self.heartbeat()?;
                     last_heartbeat = Some(Instant::now());
-                    if let Some(store) = &self.store {
-                        if let Err(e) = crate::sync::pull_reference(&self.api, store) {
-                            log::warn!("sync reference: {e}");
-                        }
-                    }
                 }
 
                 let current = self.signal_url.as_deref().and_then(|u| self.api.signal(u).ok());
                 let changed = current != signal || last_direct.elapsed() >= DIRECT_POLL_EVERY;
                 // The local copy keeps up even while printing is paused; changes made offline
                 // are retried every round until they are sent.
-                let queued = self.store.as_ref().is_some_and(|s| s.outbox_len() > 0);
+                let waiting = self.store.as_ref().map_or(0, |s| s.outbox_len());
+                let queued = waiting > 0 && outbox_stuck.is_none_or(|t| t.elapsed() >= OUTBOX_RETRY_EVERY);
                 if changed || queued {
                     self.sync()?;
+                    let left = self.store.as_ref().map_or(0, |s| s.outbox_len());
+                    outbox_stuck = (left > 0 && left >= waiting).then(Instant::now);
+                }
+                if let Some(store) = &self.store {
+                    let due = last_reference.is_none_or(|t| t.elapsed() >= REFERENCE_EVERY);
+                    let soon = changed && last_reference.is_none_or(|t| t.elapsed() >= HEARTBEAT_EVERY);
+                    if due || soon {
+                        match crate::sync::pull_reference(&self.api, store) {
+                            Err(e) if e.is_network() || matches!(e, ApiError::Unauthorized) => return Err(e),
+                            Err(e) => log::warn!("sync reference: {e}"),
+                            Ok(()) => {}
+                        }
+                        last_reference = Some(Instant::now());
+                    }
                 }
                 if !changed {
                     return Ok(());

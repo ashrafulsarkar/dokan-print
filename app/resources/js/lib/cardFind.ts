@@ -1,6 +1,6 @@
-import type { Pt } from './cardGeometry';
-import { orderCorners, plausibleCard } from './cardGeometry';
-import type { Pixels } from './cardWarp';
+import type { Pt } from "./cardGeometry";
+import { orderCorners, plausibleCard } from "./cardGeometry";
+import type { Pixels } from "./cardWarp";
 
 /**
  * Finds a card lying on a plain table without OpenCV, so it is cheap enough for the
@@ -56,7 +56,11 @@ export function findCard(src: Pixels, maxSide = 320): [Pt, Pt, Pt, Pt] | null {
 }
 
 /** Per-channel median of the outermost pixels: the table. */
-function borderColour(rgb: Float32Array, w: number, h: number): number[] {
+export function borderColour(
+    rgb: Float32Array,
+    w: number,
+    h: number,
+): number[] {
     const channels: number[][] = [[], [], []];
     const push = (x: number, y: number) => {
         for (let c = 0; c < 3; c++) {
@@ -81,7 +85,7 @@ function borderColour(rgb: Float32Array, w: number, h: number): number[] {
     });
 }
 
-function otsu(values: Uint8Array): number {
+export function otsu(values: Uint8Array): number {
     const hist = new Uint32Array(256);
     values.forEach((v) => hist[v]++);
     const total = values.length;
@@ -122,7 +126,7 @@ function otsu(values: Uint8Array): number {
 }
 
 /** Pixels of the biggest 4-connected region above the threshold. */
-function largestRegion(
+export function largestRegion(
     dist: Uint8Array,
     w: number,
     h: number,
@@ -175,7 +179,7 @@ function largestRegion(
  * Four extreme points of the region along diagonal directions, tried at several turns;
  * the turn giving the biggest quadrilateral wins (it hugs a turned card's corners).
  */
-function bestQuad(points: Pt[]): Pt[] {
+export function bestQuad(points: Pt[]): Pt[] {
     let best: Pt[] = [];
     let bestArea = -1;
 
