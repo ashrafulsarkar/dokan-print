@@ -1,6 +1,6 @@
-import type { Pt } from "./cardGeometry";
-import { orderCorners, plausibleCard } from "./cardGeometry";
-import type { Pixels } from "./cardWarp";
+import type { Pt } from './cardGeometry';
+import { orderCorners, plausibleCard } from './cardGeometry';
+import type { Pixels } from './cardWarp';
 
 /**
  * Finds a card lying on a plain table without OpenCV, so it is cheap enough for the

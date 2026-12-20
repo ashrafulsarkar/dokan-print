@@ -1,7 +1,7 @@
-import { bestQuad, borderColour, largestRegion, otsu } from "./cardFind";
-import type { Pt } from "./cardGeometry";
-import { orderCorners, quadArea } from "./cardGeometry";
-import type { Pixels } from "./cardWarp";
+import { bestQuad, borderColour, largestRegion, otsu } from './cardFind';
+import type { Pt } from './cardGeometry';
+import { orderCorners, quadArea } from './cardGeometry';
+import type { Pixels } from './cardWarp';
 
 /**
  * Finds a sheet of paper in a photo, without OpenCV (cheap enough for a phone). Unlike a
