@@ -36,7 +36,7 @@ class OrderBoardController extends Controller
 
         return Inertia::render('dashboard/Orders', [
             'orders' => $orders->map(fn (Order $o) => $presenter->order($o))->values(),
-            'signal' => ['url' => $signals->url($shop), 'version' => $signals->current($shop)],
+            'signal' => ['url' => $signals->url($shop), 'version' => $signals->current($shop), 'push' => $signals->pushUrl($shop)],
             'sync' => ['seq' => $seq],
             'agent' => [
                 'paired' => $devices->isNotEmpty(),

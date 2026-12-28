@@ -5,6 +5,7 @@
 ```
 app/      Laravel 13 + Inertia 3 + Vue 3 (TypeScript) — ওয়েব অ্যাপ, API, Photo Engine
 agent/    প্রিন্ট এজেন্ট — core/ (Rust লাইব্রেরি + CLI), src-tauri/ (Tauri 2 tray app), src/ (Vue UI)
+push/     Cloudflare Worker: নতুন অর্ডারের খবর সাথে সাথে (docs/push-cloudflare.md)
 docs/     স্পেসিফিকেশন, Hostinger ডিপ্লয় গাইড, সিদ্ধান্তের তালিকা
 .github/  CI (tests), Hostinger auto-deploy, Windows এজেন্ট রিলিজ
 ```

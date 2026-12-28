@@ -89,6 +89,7 @@ class AgentController extends Controller
             // Offline the agent counts on from here (decision 98).
             'token' => ['date' => today()->toDateString(), 'last' => app(TokenService::class)->current($device->shop)],
             'signal_url' => $this->signals->absoluteUrl($device->shop),
+            'push_url' => $this->signals->pushUrl($device->shop),
             'latest_version' => $this->devices->latestAgentVersion(),
             'download_url' => config('dokanprint.agent_download_url'),
         ]);

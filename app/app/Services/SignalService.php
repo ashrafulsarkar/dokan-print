@@ -15,6 +15,8 @@ use App\Services\Sync\SyncSequence;
  */
 class SignalService
 {
+    public function __construct(private PushService $push) {}
+
     public function tokenFor(Shop|Order $subject): string
     {
         $prefix = $subject instanceof Shop ? 'shop' : 'order';
@@ -25,6 +27,12 @@ class SignalService
     public function url(Shop|Order $subject): string
     {
         return rtrim((string) config('dokanprint.signal_url'), '/').'/'.$this->tokenFor($subject).'.json';
+    }
+
+    /** WebSocket that says when the shop's file changed; null when push is not set up. */
+    public function pushUrl(Shop $shop): ?string
+    {
+        return $this->push->socketUrl($this->tokenFor($shop));
     }
 
     public function absoluteUrl(Shop|Order $subject): string
@@ -76,6 +84,11 @@ class SignalService
             file_put_contents($tmp, json_encode(['v' => $value]));
             @chmod($tmp, 0644);
             rename($tmp, $path);
+
+            // Order pages are short visits and keep polling; agents and boards stay open.
+            if ($subject instanceof Shop) {
+                $this->push->wake($this->tokenFor($subject));
+            }
 
             return $value;
         } finally {

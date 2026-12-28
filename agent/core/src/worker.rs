@@ -1,10 +1,14 @@
 //! The polling loop (§9.2): heartbeat every 60 s, the shop's static signal file every
 //! 3 s (no PHP), and the server's API only when that file changes: a new order, a status
 //! change. A safety net asks anyway every 10 minutes, one job at a time.
+//!
+//! While the push connection (`push.rs`) is open the signal file is read only when it says
+//! so, and every 5 minutes in case a message was lost.
 
 use crate::api::{ApiClient, ApiError};
 use crate::config::Config;
 use crate::convert;
+use crate::push::Push;
 use crate::print::{list_printers, Job, JobKind, JobType, Printer};
 use crate::store::Store;
 use serde::Serialize;
@@ -21,6 +25,8 @@ const REFERENCE_EVERY: Duration = Duration::from_secs(600);
 /// Changes made offline that the server would not take yet are retried this often, not
 /// every round (that hammered the server with push + pull every 3 s).
 const OUTBOX_RETRY_EVERY: Duration = Duration::from_secs(30);
+/// How often the signal file is read anyway while push is connected.
+const PUSH_SAFETY_EVERY: Duration = Duration::from_secs(300);
 const PRINTERS_EVERY: Duration = Duration::from_secs(300);
 const MAX_BACKOFF: Duration = Duration::from_secs(60);
 
@@ -66,6 +72,7 @@ pub struct Worker {
     on_event: Box<dyn Fn(WorkerEvent) + Send>,
     state: AgentState,
     signal_url: Option<String>,
+    push: Option<Push>,
     poll: Duration,
     announced_update: Option<String>,
     /// Local-first (decision 99): the local database kept in step with the server.
@@ -106,6 +113,7 @@ impl Worker {
             on_event: Box::new(on_event),
             state: AgentState { paused: config.paused, shop_name: config.shop_name.clone(), ..Default::default() },
             signal_url: None,
+            push: None,
             poll: Duration::from_secs(3),
             announced_update: None,
             store: None,
@@ -134,6 +142,7 @@ impl Worker {
         // When a round left the outbox as it was (the server would not take it yet).
         let mut outbox_stuck: Option<Instant> = None;
         let mut signal: Option<u64> = None;
+        let mut last_signal: Option<Instant> = None;
         let mut backoff = self.poll;
 
         while !self.stop.load(Ordering::Relaxed) {
@@ -147,7 +156,14 @@ impl Worker {
                     last_heartbeat = Some(Instant::now());
                 }
 
-                let current = self.signal_url.as_deref().and_then(|u| self.api.signal(u).ok());
+                let idle = self.push.as_ref().is_some_and(|p| !p.take_changed() && p.connected())
+                    && last_signal.is_some_and(|t| t.elapsed() < PUSH_SAFETY_EVERY);
+                let current = if idle {
+                    signal
+                } else {
+                    last_signal = Some(Instant::now());
+                    self.signal_url.as_deref().and_then(|u| self.api.signal(u).ok())
+                };
                 let changed = current != signal || last_direct.elapsed() >= DIRECT_POLL_EVERY;
                 // The local copy keeps up even while printing is paused; changes made offline
                 // are retried every round until they are sent.
@@ -200,6 +216,7 @@ impl Worker {
                     });
                     if network {
                         last_heartbeat = None; // re-announce as soon as we are back
+                        last_signal = None;
                     }
                     let wait = backoff;
                     backoff = (backoff * 2).min(MAX_BACKOFF);
@@ -223,6 +240,9 @@ impl Worker {
     fn heartbeat(&mut self) -> Result<(), ApiError> {
         let hb = self.api.heartbeat(&self.state.printers, self.paused.load(Ordering::Relaxed))?;
         self.signal_url = Some(hb.signal_url.clone());
+        if self.push.as_ref().map(Push::url) != hb.push_url.as_deref() {
+            self.push = hb.push_url.clone().map(Push::connect);
+        }
         self.poll = Duration::from_secs(hb.config.poll_seconds.clamp(2, 30));
         if let Some(latest) = hb.latest_version.filter(|v| newer(v, crate::VERSION)) {
             if self.announced_update.as_deref() != Some(&latest) {
@@ -340,7 +360,9 @@ impl Worker {
     fn sleep(&self, total: Duration) {
         let step = Duration::from_millis(200);
         let start = Instant::now();
-        while start.elapsed() < total && !self.stop.load(Ordering::Relaxed) {
+        // A push message ends an ordinary wait, not the back-off after an error.
+        let pushed = || total <= self.poll && self.push.as_ref().is_some_and(Push::changed);
+        while start.elapsed() < total && !self.stop.load(Ordering::Relaxed) && !pushed() {
             std::thread::sleep(step);
         }
     }

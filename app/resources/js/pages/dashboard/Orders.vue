@@ -47,7 +47,7 @@ import type {
 /** The order screen (§8.1): three columns, live via the shop's signal file. */
 const props = defineProps<{
     orders: BoardOrder[];
-    signal: { url: string; version: number };
+    signal: { url: string; version: number; push: string | null };
     sync: { seq: number };
     agent: { paired: boolean; online: boolean };
     presets: PresetRules[];
@@ -138,6 +138,7 @@ const { unreachable: serverUnreachable } = useSignal(
     () => props.signal.url,
     props.signal.version,
     () => router.reload({ only: ['orders', 'agent', 'sync'] }),
+    () => props.signal.push,
 );
 useAutoProcess(orders, toRef(props, 'presets'));
 

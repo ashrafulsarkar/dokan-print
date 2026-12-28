@@ -6,6 +6,13 @@ return [
     'signal_url' => env('DOKANPRINT_SIGNAL_URL', '/sig'),
     'signal_poll_seconds' => 3,
 
+    // Push (docs/push-cloudflare.md): the Cloudflare Worker in /push tells agents and
+    // dashboards at once that the signal file changed. Empty = they poll it every 3 seconds.
+    'push' => [
+        'url' => env('DOKANPRINT_PUSH_URL'),
+        'secret' => env('DOKANPRINT_PUSH_SECRET'),
+    ],
+
     // Chunked uploads (§3.1-5).
     'chunk_bytes' => 2 * 1024 * 1024,
     'upload_ttl_minutes' => 120,

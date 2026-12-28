@@ -29,6 +29,9 @@ rand = "0.9"
 # Local-first (decision 99): the shop's orders in a local database, served to the dashboard.
 rusqlite = { version = "0.37", features = ["bundled"] }
 tiny_http = "0.12"
+# Push: the server says at once that something changed (push.rs). Same TLS as ureq.
+tungstenite = { version = "0.30", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 keyring = { version = "3", optional = true, features = ["windows-native", "apple-native", "linux-native"] }
 
 [features]

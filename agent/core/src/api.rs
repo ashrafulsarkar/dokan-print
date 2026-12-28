@@ -63,6 +63,9 @@ pub struct HeartbeatResponse {
     pub config: DeviceConfig,
     pub shop: ShopInfo,
     pub signal_url: String,
+    /// WebSocket that says when the signal file changed; none when push is not set up.
+    #[serde(default)]
+    pub push_url: Option<String>,
     pub latest_version: Option<String>,
     pub download_url: Option<String>,
 }
