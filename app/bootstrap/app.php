@@ -8,6 +8,7 @@ use App\Http\Middleware\RequireFeature;
 use App\Http\Middleware\ResolveCurrentShop;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Support\CloudflareIps;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -26,6 +27,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
         // Gateways post back cross-site; those requests are verified with the gateway instead.
         $middleware->validateCsrfTokens(except: ['payments/sslcommerz/*', 'channels/*']);
+
+        // Behind Cloudflare the connection comes from its proxy. Without this, limits per IP
+        // (login, uploads, pairing) would be shared by every visitor of the same proxy.
+        $middleware->trustProxies(
+            at: CloudflareIps::RANGES,
+            headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO,
+        );
 
         $middleware->append(SecurityHeaders::class);
 
