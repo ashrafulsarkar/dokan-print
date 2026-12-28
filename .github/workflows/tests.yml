@@ -164,3 +164,4 @@ jobs:
           node tests/e2e/phase4-flow.mjs
           node tests/e2e/phase5-flow.mjs
           node tests/e2e/site-flow.mjs
+          node tests/e2e/support-flow.mjs

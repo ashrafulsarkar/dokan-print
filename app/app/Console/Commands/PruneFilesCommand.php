@@ -15,7 +15,7 @@ class PruneFilesCommand extends Command
     public function handle(FilePruner $pruner): int
     {
         $result = $pruner->run();
-        $this->info("Order file sets deleted: {$result['orders']}, abandoned uploads deleted: {$result['uploads']}, expired saved photos: {$result['saved_photos']}");
+        $this->info("Order file sets deleted: {$result['orders']}, abandoned uploads deleted: {$result['uploads']}, expired saved photos: {$result['saved_photos']}, old support images: {$result['support_images']}");
 
         return self::SUCCESS;
     }

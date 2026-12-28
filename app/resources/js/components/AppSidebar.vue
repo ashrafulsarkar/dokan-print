@@ -23,6 +23,7 @@ import {
     Wrench,
     Download,
     IdCard,
+    LifeBuoy,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -43,7 +44,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { billing, dashboard } from '@/routes';
+import { billing, dashboard, support } from '@/routes';
 import admin from '@/routes/admin';
 import dashboardRoutes from '@/routes/dashboard';
 import shopRoutes from '@/routes/shop';
@@ -79,6 +80,7 @@ const adminNavItems = computed<NavItem[]>(() => [
     },
     { title: t('admin.nav.shops'), href: admin.shops(), icon: Store },
     { title: t('admin.nav.payments'), href: admin.payments(), icon: Wallet },
+    { title: t('support.title'), href: admin.support(), icon: LifeBuoy },
     { title: t('admin.nav.plans'), href: admin.plans(), icon: Tags },
     {
         title: t('admin.nav.coupons'),
@@ -164,6 +166,7 @@ const shopNavItems = computed<NavItem[]>(() => [
     { title: t('nav.cv'), href: dashboardRoutes.cv(), icon: FileText },
     { title: t('nav.poster'), href: shopRoutes.poster(), icon: QrCode },
     { title: t('nav.billing'), href: billing(), icon: CreditCard },
+    { title: t('support.title'), href: support(), icon: LifeBuoy },
 ]);
 
 // Super admins have no shop of their own: they only ever see the admin menu.

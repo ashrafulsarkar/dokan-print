@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Setting;
 use App\Services\Billing\BillingSummary;
+use App\Services\Support\SupportDesk;
 use App\Support\Channels;
 use App\Support\CurrentShop;
 use Illuminate\Http\Request;
@@ -71,6 +72,8 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'pairing' => fn () => $request->session()->get('pairing'),
             ],
+            // Tickets waiting for this person, for the number on the support button.
+            'supportWaiting' => fn () => $user ? app(SupportDesk::class)->waiting($user, $shop) : 0,
             // Telegram, WhatsApp and SMS: shown only while their key or token is set.
             'channels' => fn () => Channels::enabled(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

@@ -9,11 +9,12 @@ use App\Models\Upload;
 use App\Services\Files\FileStore;
 use App\Services\Photos\SavedPhotoService;
 use App\Services\SignalService;
+use App\Services\Support\SupportDesk;
 use App\Services\Uploads\ChunkedUploadService;
 
 /**
  * Automatic file deletion (§15): order files after 24 hours (setting), unordered uploads and
- * chunks after 2 hours. Order records and prices stay; only files go.
+ * chunks after 2 hours, screenshots of closed support tickets after 30 days. Order records and prices stay; only files go.
  */
 class FilePruner
 {
@@ -23,13 +24,14 @@ class FilePruner
         private SignalService $signals,
     ) {}
 
-    /** @return array{orders: int, uploads: int, saved_photos: int} */
+    /** @return array{orders: int, uploads: int, saved_photos: int, support_images: int} */
     public function run(): array
     {
         return [
             'orders' => $this->pruneOrders(),
             'uploads' => $this->pruneUploads(),
             'saved_photos' => app(SavedPhotoService::class)->prune(),
+            'support_images' => app(SupportDesk::class)->pruneImages(),
         ];
     }
 

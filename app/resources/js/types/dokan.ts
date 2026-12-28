@@ -273,3 +273,27 @@ export type AdminShopRow = {
     suspended: boolean;
     created_at: string;
 };
+
+/** Support tickets, as TicketPresenter sends them. */
+export type TicketStatus = 'open' | 'answered' | 'closed';
+
+export type TicketRow = {
+    id: number;
+    subject: string;
+    category: 'printing' | 'agent' | 'orders' | 'billing' | 'other';
+    status: TicketStatus;
+    unread: boolean;
+    last_message_at: string;
+    /** Only in the super admin's list. */
+    shop?: string | null;
+};
+
+export type TicketMessage = {
+    id: number;
+    mine: boolean;
+    /** Null when the support team wrote and the shop is reading. */
+    author: string | null;
+    body: string;
+    image_url: string | null;
+    at: string;
+};

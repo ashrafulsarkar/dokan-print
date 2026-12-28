@@ -10,13 +10,13 @@ use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * After the grace period the dashboard only opens the billing page (§10.1). Switching
+ * After the grace period the dashboard only opens the billing page (§10.1) and support. Switching
  * shops and the account pages stay reachable.
  */
 class EnsureSubscriptionActive
 {
     /** Route names (prefixes) that stay open when the subscription has expired. */
-    public const OPEN = ['billing', 'shops.switch', 'onboarding.'];
+    public const OPEN = ['billing', 'support', 'shops.switch', 'onboarding.'];
 
     public function __construct(private CurrentShop $current, private Entitlements $entitlements) {}
 

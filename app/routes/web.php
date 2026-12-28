@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\PlanController as AdminPlanController;
 use App\Http\Controllers\Admin\ReferralController as AdminReferralController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\ShopController as AdminShopController;
+use App\Http\Controllers\Admin\SupportController as AdminSupportController;
 use App\Http\Controllers\Admin\SystemController as AdminSystemController;
 use App\Http\Controllers\Agents\AgentReadyController;
 use App\Http\Controllers\Channels\TelegramWebhookController;
@@ -37,6 +38,7 @@ use App\Http\Controllers\Dashboard\SavedPhotoController;
 use App\Http\Controllers\Dashboard\ServiceController;
 use App\Http\Controllers\Dashboard\ShopSettingsController;
 use App\Http\Controllers\Dashboard\StaffController;
+use App\Http\Controllers\Dashboard\SupportController;
 use App\Http\Controllers\Directory\DirectoryController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InvitationController;
@@ -206,6 +208,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('dashboard/cv/preview', [DashboardCvController::class, 'preview'])->middleware('throttle:30,1')->name('dashboard.cv.preview');
         Route::post('dashboard/cv', [DashboardCvController::class, 'store'])->name('dashboard.cv.store');
 
+        // Support tickets; stay open for a shop whose plan has expired.
+        Route::prefix('dashboard/support')->name('support')->scopeBindings()->group(function () {
+            Route::get('/', [SupportController::class, 'index']);
+            Route::post('/', [SupportController::class, 'store'])->middleware('throttle:10,1')->name('.store');
+            Route::get('{ticket}', [SupportController::class, 'show'])->name('.show');
+            Route::post('{ticket}/reply', [SupportController::class, 'reply'])->middleware('throttle:20,1')->name('.reply');
+            Route::post('{ticket}/close', [SupportController::class, 'close'])->name('.close');
+            Route::get('{ticket}/images/{message}', [SupportController::class, 'image'])->name('.image');
+        });
+
         // সংরক্ষিত ছবি (§8.11)
         Route::get('dashboard/saved-photos', [SavedPhotoController::class, 'index'])->name('dashboard.saved-photos');
         Route::post('dashboard/saved-photos/reprint', [SavedPhotoController::class, 'reprint'])->middleware('feature:saved_photos')->name('dashboard.saved-photos.reprint');
@@ -288,6 +300,14 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::post('payments/{payment}/reject', [AdminPaymentController::class, 'reject'])->name('payments.reject');
     Route::post('payments/{payment}/refund', [AdminPaymentController::class, 'refund'])->name('payments.refund');
     Route::get('payments/invoices/{invoice}', [AdminPaymentController::class, 'invoice'])->name('payments.invoice');
+
+    Route::prefix('support')->name('support')->scopeBindings()->group(function () {
+        Route::get('/', [AdminSupportController::class, 'index']);
+        Route::get('{ticket}', [AdminSupportController::class, 'show'])->name('.show');
+        Route::post('{ticket}/reply', [AdminSupportController::class, 'reply'])->name('.reply');
+        Route::post('{ticket}/close', [AdminSupportController::class, 'close'])->name('.close');
+        Route::get('{ticket}/images/{message}', [AdminSupportController::class, 'image'])->name('.image');
+    });
 
     Route::get('referrals', [AdminReferralController::class, 'index'])->name('referrals');
     Route::post('referrals/{referral}/reject', [AdminReferralController::class, 'reject'])->name('referrals.reject');

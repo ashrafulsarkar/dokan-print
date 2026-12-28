@@ -343,7 +343,7 @@ return [
 
     'legal' => [
         'updated' => 'Last updated: :date',
-        'date' => 'December 12, 2026',
+        'date' => 'December 28, 2026',
         'contents' => 'Contents',
         'questions' => 'If you have questions about this policy, reach us through the contact page.',
     ],
@@ -364,6 +364,7 @@ return [
                 'Staff: name and email of invited staff',
                 'Billing: plan, payment amounts, TrxID, sending number, invoices. We never see or store card numbers; the payment gateway handles them.',
                 'Print agent: computer name, printer names, agent version and when it last connected',
+                'Support: the messages and pictures you send to report a problem, with the page you were on and your browser\'s name. Pictures are deleted 30 days after the ticket is closed.',
                 'bKash merchant or WhatsApp credentials, if you add them, are stored encrypted and never shown on a page',
             ]],
             ['title' => 'What we collect from customers', 'points' => [
