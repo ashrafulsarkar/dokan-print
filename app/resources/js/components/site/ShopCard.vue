@@ -78,7 +78,7 @@ withDefaults(
         <div class="mt-auto flex gap-2 pt-1">
             <Link
                 :href="shop.upload_url"
-                class="flex flex-1 items-center justify-center gap-2 rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700"
+                class="flex flex-1 items-center justify-center gap-2 rounded-xl bg-teal-700 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
                 data-test="send-files"
             >
                 <Send class="size-4" />{{ words.send }}

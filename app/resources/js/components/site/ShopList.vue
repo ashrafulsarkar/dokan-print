@@ -12,10 +12,12 @@ defineProps<{
 
 <template>
     <section class="space-y-4" data-test="shop-list">
-        <h2 class="text-lg font-semibold text-slate-900">{{ countText }}</h2>
+        <h2 v-if="shops.length" class="text-lg font-semibold text-slate-900">
+            {{ countText }}
+        </h2>
         <p
             v-if="!shops.length"
-            class="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center text-slate-500"
+            class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500"
         >
             {{ none }}
         </p>

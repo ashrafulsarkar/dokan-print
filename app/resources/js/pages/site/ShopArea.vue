@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Breadcrumbs from '@/components/site/Breadcrumbs.vue';
-import PageHero from '@/components/site/PageHero.vue';
+import DirectoryPage from '@/components/site/DirectoryPage.vue';
 import PlaceLinks from '@/components/site/PlaceLinks.vue';
 import ShopList from '@/components/site/ShopList.vue';
 import SiteHead from '@/components/site/SiteHead.vue';
@@ -25,9 +25,14 @@ defineProps<{
 
 <template>
     <SiteHead />
-    <PageHero :title="site.meta.title" :lead="content.how" />
-    <div class="mx-auto max-w-6xl space-y-8 px-4 py-10">
+    <DirectoryPage>
         <Breadcrumbs :crumbs="crumbs" />
+        <header>
+            <h1 class="text-2xl font-bold text-slate-900 sm:text-3xl">
+                {{ site.meta.title }}
+            </h1>
+            <p class="mt-2 text-slate-600">{{ content.how }}</p>
+        </header>
         <PlaceLinks v-if="upazilas.length" :places="upazilas" />
         <ShopList
             :shops="shops"
@@ -35,5 +40,5 @@ defineProps<{
             :none="none"
             :words="content"
         />
-    </div>
+    </DirectoryPage>
 </template>
