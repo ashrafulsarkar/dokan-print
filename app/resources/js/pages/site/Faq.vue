@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { MessageCircle } from '@lucide/vue';
 import { computed } from 'vue';
 import FaqList from '@/components/site/FaqList.vue';
 import PageHero from '@/components/site/PageHero.vue';
+import SiteHead from '@/components/site/SiteHead.vue';
 import siteRoutes from '@/routes/site';
 import type { FaqGroup, SiteShared } from '@/types/site';
 
@@ -18,30 +19,10 @@ const props = defineProps<{
     };
     site: SiteShared;
 }>();
-
-// FAQPage structured data for search engines.
-const jsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'FAQPage',
-        mainEntity: props.content.groups.flatMap((g) =>
-            g.items.map((i) => ({
-                '@type': 'Question',
-                name: i.q,
-                acceptedAnswer: { '@type': 'Answer', text: i.a },
-            })),
-        ),
-    }),
-);
 </script>
 
 <template>
-    <Head :title="content.title">
-        <meta name="description" :content="content.description" />
-        <component :is="'script'" type="application/ld+json">{{
-            jsonLd
-        }}</component>
-    </Head>
+    <SiteHead />
 
     <PageHero :title="content.title" :lead="content.lead" />
 

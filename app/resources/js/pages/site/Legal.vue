@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { localDigits } from '@/i18n';
 import PageHero from '@/components/site/PageHero.vue';
+import SiteHead from '@/components/site/SiteHead.vue';
 import siteRoutes from '@/routes/site';
 import type { LegalSection, SiteShared } from '@/types/site';
 
@@ -19,9 +20,7 @@ defineProps<{
 </script>
 
 <template>
-    <Head :title="content.title">
-        <meta name="description" :content="content.description" />
-    </Head>
+    <SiteHead />
 
     <PageHero
         :title="content.title"

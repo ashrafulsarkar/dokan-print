@@ -5,7 +5,7 @@
             <img src="{{ $s['logo_url'] }}" alt="" class="size-12 rounded object-cover" loading="lazy">
         @endif
         <div class="min-w-0 flex-1">
-            <h3 class="font-semibold"><a href="{{ $s['page_url'] }}" class="hover:underline">{{ $s['name'] }}</a></h3>
+            <{{ $heading ?? 'h3' }} class="font-semibold"><a href="{{ $s['page_url'] }}" class="hover:underline">{{ $s['name'] }}</a></{{ $heading ?? 'h3' }}>
             <p class="text-sm text-slate-600">{{ collect([$s['upazila'], $s['district_name']])->filter()->join(', ') }}</p>
         </div>
         @if ($s['featured'])

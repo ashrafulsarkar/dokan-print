@@ -9,6 +9,7 @@ export type ContactKey =
     | 'hours';
 
 export type SiteShared = {
+    meta: { title: string; description: string; canonical: string };
     nav: Record<string, string>;
     footer: Record<string, string>;
     cta: { title: string; body: string; start: string; pricing: string };

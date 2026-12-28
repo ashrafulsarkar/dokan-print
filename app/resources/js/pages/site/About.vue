@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
 import { Coins, Languages, ShieldCheck, Smile } from '@lucide/vue';
 import CtaBand from '@/components/site/CtaBand.vue';
 import PageHero from '@/components/site/PageHero.vue';
 import SectionHeading from '@/components/site/SectionHeading.vue';
+import SiteHead from '@/components/site/SiteHead.vue';
 import { localDigits } from '@/i18n';
 import type { SiteShared, TitledText } from '@/types/site';
 
@@ -18,9 +18,7 @@ const valueIcons = [Smile, Languages, ShieldCheck, Coins];
 </script>
 
 <template>
-    <Head :title="content.title">
-        <meta name="description" :content="content.description" />
-    </Head>
+    <SiteHead />
 
     <PageHero :title="content.title" :lead="content.lead" />
 

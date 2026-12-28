@@ -117,6 +117,12 @@ return [
         'faq_more' => 'More questions',
     ],
 
+    // Head tags only; the page's words are in ui.plans.
+    'pricing' => [
+        'title' => 'Plans & prices',
+        'description' => ':app plans and prices for print shops: monthly, 6-monthly or yearly. The first :days days are free, no card needed.',
+    ],
+
     'features' => [
         'title' => 'Features and how it works',
         'description' => 'All DokanPrint features: automatic passport photos, document printing, print agent, NID copies, credit book, :channels_inlinebKash, multiple counters, CV builder and mobile app.',

@@ -5,8 +5,8 @@ Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # SSL certificate checks are answered from the real folder.
-    RewriteRule ^\.well-known/ - [L]
+    # SSL certificate checks are answered from the real folder; these two are the app's own.
+    RewriteRule ^\.well-known/(?!mcp/|passkey-endpoints) - [L]
 
     # Trailing slashes are removed here: public/.htaccess would redirect to /public/...
     RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} !-d

@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Site;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Models\Setting;
+use App\Services\Agents\SitePages;
 use App\Support\Channels;
 use App\Support\Money;
 use App\Support\SiteInfo;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -25,7 +28,35 @@ class SiteController extends Controller
     /** Index of the "pricing and payment" group in site.faq.groups. */
     private const PRICING_FAQ = 3;
 
-    public function home(): Response
+    public function home(Request $request): Response|HttpResponse
+    {
+        return self::respond($request, 'home', 'site/Home', $this->homeProps());
+    }
+
+    public function show(Request $request, string $page): Response|HttpResponse
+    {
+        $component = in_array($page, self::LEGAL, true) ? 'site/Legal' : 'site/'.ucfirst($page);
+
+        return self::respond($request, $page, $component, self::shared($page));
+    }
+
+    /** The page for people, or the same words as Markdown for a client that asks for it. */
+    public static function respond(Request $request, string $page, string $component, array $props): Response|HttpResponse
+    {
+        $pages = app(SitePages::class);
+
+        if (SitePages::wantsMarkdown($request)) {
+            return response($pages->markdown($page, $props), 200, ['Content-Type' => 'text/markdown; charset=UTF-8', 'Vary' => 'Accept']);
+        }
+
+        $response = Inertia::render($component, $props);
+
+        // Visits inside the app get JSON, without a head or a body to fill.
+        return $request->inertia() ? $response : $response->withViewData($pages->viewData($page, $props));
+    }
+
+    /** @return array<string, mixed> */
+    public function homeProps(): array
     {
         $locale = app()->getLocale();
         $plans = Plan::query()->with('features')->where('is_active', true)->where('is_visible', true)
@@ -43,19 +74,12 @@ class SiteController extends Controller
         // These are templates for the plan lines above, not page text.
         unset($shared['content']['orders'], $shared['content']['orders_unlimited'], $shared['content']['devices']);
 
-        return Inertia::render('site/Home', [
+        return [
             ...$shared,
             'plans' => $plans,
             'faq' => collect(__('site.faq.groups', self::replacements()))->take(2)
                 ->flatMap(fn ($g) => array_slice($g['items'], 0, 2))->values(),
-        ]);
-    }
-
-    public function show(string $page): Response
-    {
-        $component = in_array($page, self::LEGAL, true) ? 'site/Legal' : 'site/'.ucfirst($page);
-
-        return Inertia::render($component, self::shared($page));
+        ];
     }
 
     /** Header, footer and the page's own words; also used by the pricing page. */
@@ -81,6 +105,11 @@ class SiteController extends Controller
             // The pricing page (its own controller) shows the "pricing and payment" questions.
             'content' => $content,
             'site' => [
+                'meta' => [
+                    'title' => __("site.{$page}.title", $r),
+                    'description' => __("site.{$page}.description", $r),
+                    'canonical' => SitePages::url($page),
+                ],
                 'nav' => __('site.nav'),
                 'footer' => __('site.footer'),
                 'cta' => __('site.cta', $r),
@@ -95,7 +124,7 @@ class SiteController extends Controller
         ];
     }
 
-    private static function replacements(): array
+    public static function replacements(): array
     {
         $all = Channels::names();
         $inbound = Channels::names(['telegram', 'whatsapp']);

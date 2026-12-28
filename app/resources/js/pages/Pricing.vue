@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CycleToggle from '@/components/billing/CycleToggle.vue';
@@ -7,6 +7,7 @@ import PlanFeatureList from '@/components/billing/PlanFeatureList.vue';
 import CtaBand from '@/components/site/CtaBand.vue';
 import FaqList from '@/components/site/FaqList.vue';
 import SectionHeading from '@/components/site/SectionHeading.vue';
+import SiteHead from '@/components/site/SiteHead.vue';
 import { localDigits } from '@/i18n';
 import pricingRoutes from '@/routes/pricing';
 import type { BillingCycle, PlanCard } from '@/types/dokan';
@@ -35,7 +36,7 @@ const savings = computed(() => ({
 </script>
 
 <template>
-    <Head :title="t('plans.title')" />
+    <SiteHead />
     <section
         class="relative overflow-hidden bg-gradient-to-b from-teal-50/80 via-white to-white"
     >

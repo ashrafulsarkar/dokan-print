@@ -19,7 +19,7 @@
         @endif
     </nav>
     <div class="max-w-xl space-y-4">
-        @include('directory._card', ['s' => $shop])
+        @include('directory._card', ['s' => $shop, 'heading' => 'h1'])
         <dl class="space-y-2 rounded-xl border bg-white p-4 text-sm">
             @if ($shop['address'])
                 <div><dt class="text-slate-500">{{ __('directory.address') }}</dt><dd>{{ $shop['address'] }}</dd></div>

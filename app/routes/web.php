@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\ReferralController as AdminReferralController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Admin\SystemController as AdminSystemController;
+use App\Http\Controllers\Agents\AgentReadyController;
 use App\Http\Controllers\Channels\TelegramWebhookController;
 use App\Http\Controllers\Channels\WhatsAppWebhookController;
 use App\Http\Controllers\Customer\CardController as CustomerCardController;
@@ -83,6 +84,13 @@ Route::get('sitemap.xml', [DirectoryController::class, 'sitemap'])->name('sitema
 Route::get('manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
 Route::get('offline', [PwaController::class, 'offline'])->name('pwa.offline');
 Route::get('robots.txt', [DirectoryController::class, 'robots'])->name('robots');
+
+// AI agents: a summary, the read-only MCP server and its card. No session or cookies.
+Route::withoutMiddleware('web')->group(function () {
+    Route::get('llms.txt', [AgentReadyController::class, 'llms'])->name('llms');
+    Route::get('.well-known/mcp/server-card.json', [AgentReadyController::class, 'card'])->name('mcp.card');
+    Route::post('mcp', [AgentReadyController::class, 'mcp'])->middleware('throttle:120,1')->name('mcp');
+});
 
 Route::get('s/{shop:slug}', [ShopPageController::class, 'show'])->name('customer.shop');
 Route::post('s/{shop:slug}/uploads', [UploadController::class, 'store'])

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import {
     ArrowRight,
     BookOpen,
@@ -25,6 +25,7 @@ import {
 import CtaBand from '@/components/site/CtaBand.vue';
 import FaqList from '@/components/site/FaqList.vue';
 import SectionHeading from '@/components/site/SectionHeading.vue';
+import SiteHead from '@/components/site/SiteHead.vue';
 import { localDigits } from '@/i18n';
 import { pricing, register } from '@/routes';
 import directory from '@/routes/directory';
@@ -64,9 +65,7 @@ const stepIcons = [QrCode, Upload, WandSparkles, Printer];
 </script>
 
 <template>
-    <Head :title="content.title">
-        <meta name="description" :content="content.description" />
-    </Head>
+    <SiteHead />
 
     <!-- Hero -->
     <section class="relative overflow-hidden">

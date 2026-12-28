@@ -10,7 +10,7 @@ use App\Services\Billing\PlanPricing;
 use App\Support\Presenters\PlanPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
+use Illuminate\Http\Response as HttpResponse;
 use Inertia\Response;
 
 /**
@@ -21,19 +21,28 @@ class PricingController extends Controller
 {
     public const REFERRAL_COOKIE = 'dp_ref';
 
-    public function index(Request $request, PlanPricing $pricing): Response
+    public function index(Request $request): Response|HttpResponse
+    {
+        return SiteController::respond($request, 'pricing', 'Pricing', [
+            ...$this->props(),
+            'referralCode' => self::referralCode($request),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    public function props(): array
     {
         $locale = app()->getLocale();
+        $pricing = app(PlanPricing::class);
 
-        return Inertia::render('Pricing', [
+        return [
             ...SiteController::shared('pricing'),
             'plans' => Plan::query()->with('features')->where('is_active', true)->where('is_visible', true)
                 ->orderBy('sort_order')->get()
                 ->map(fn (Plan $p) => PlanPresenter::plan($p, $pricing, $locale)),
             'defaultDiscount' => (int) round((float) Setting::get('default_yearly_discount_percent')),
             'trialDays' => (int) Setting::get('trial_days'),
-            'referralCode' => self::referralCode($request),
-        ]);
+        ];
     }
 
     /** "এই প্ল্যানে শুরু করুন": remember the plan for the new shop's trial. */

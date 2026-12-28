@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
 import {
     ArrowUpRight,
     Clock,
@@ -13,6 +12,7 @@ import {
 } from '@lucide/vue';
 import { computed } from 'vue';
 import PageHero from '@/components/site/PageHero.vue';
+import SiteHead from '@/components/site/SiteHead.vue';
 import type { ContactKey, SiteShared } from '@/types/site';
 
 const props = defineProps<{
@@ -44,9 +44,7 @@ const external = (href: string) => href.startsWith('https://');
 </script>
 
 <template>
-    <Head :title="content.title">
-        <meta name="description" :content="content.description" />
-    </Head>
+    <SiteHead />
 
     <PageHero :title="content.title" :lead="content.lead" />
 

@@ -127,6 +127,7 @@ class ShopDirectory
             'distance_km' => $from && $hasPoint ? round(Areas::distanceKm($from[0], $from[1], $shop->latitude, $shop->longitude), 1) : null,
             'upload_url' => $shop->uploadUrl(),
             'page_url' => route('directory.shop', $shop->slug),
+            'updated_on' => $shop->updated_at?->toDateString(),
             'maps_url' => $hasPoint
                 ? 'https://www.google.com/maps/dir/?api=1&destination='.$shop->latitude.','.$shop->longitude
                 : ($shop->address ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($shop->address.' '.Areas::districtName($shop->district, 'en')) : null),

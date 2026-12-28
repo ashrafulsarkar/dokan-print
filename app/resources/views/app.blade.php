@@ -43,10 +43,38 @@
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            <title>{{ isset($meta) ? $meta['title'].' - ' : '' }}{{ config('app.name', 'Laravel') }}</title>
+            @isset($meta)
+                {{-- data-inertia: SiteHead.vue takes these over by the same keys. --}}
+                <meta name="description" content="{{ $meta['description'] }}" data-inertia="description">
+                <link rel="canonical" href="{{ $meta['canonical'] }}" data-inertia="canonical">
+            @endisset
         </x-inertia::head>
+        @isset($jsonLd)
+            <script type="application/ld+json">{!! json_encode($jsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+        @endisset
     </head>
     <body class="font-sans antialiased">
-        <x-inertia::app />
+        @isset($staticHtml)
+            {{-- The page's words for readers without JavaScript (search engines, AI agents). With
+                 JavaScript it is hidden from the start, and Vue replaces it when it mounts. --}}
+            <style>
+                .js .static-page { display: none }
+                .static-page { max-width: 48rem; margin: 0 auto; padding: 2rem 1rem; line-height: 1.6 }
+                .static-page h1 { font-size: 1.75rem; font-weight: 700 }
+                .static-page h2 { font-size: 1.35rem; font-weight: 700; margin-top: 2rem }
+                .static-page h3 { font-weight: 600; margin-top: 1rem }
+                .static-page p { margin: .5rem 0 }
+                .static-page ul, .static-page ol { padding-left: 1.5rem; list-style: disc }
+                .static-page ol { list-style: decimal }
+                .static-page a { color: #0f766e; text-decoration: underline }
+            </style>
+            <script>document.documentElement.classList.add('js');</script>
+            <script data-page="app" type="application/json">{!! json_encode($page, JSON_HEX_TAG) !!}</script>
+            <div id="app"><main class="static-page">{!! $staticHtml !!}</main></div>
+            @include('site._webmcp')
+        @else
+            <x-inertia::app />
+        @endisset
     </body>
 </html>

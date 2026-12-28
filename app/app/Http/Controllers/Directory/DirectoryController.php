@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Directory;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Site\SiteController;
 use App\Models\Shop;
+use App\Services\Agents\McpServer;
+use App\Services\Agents\SitePages;
 use App\Services\Directory\ShopDirectory;
 use App\Support\Areas;
 use Illuminate\Http\RedirectResponse;
@@ -99,30 +100,40 @@ class DirectoryController extends Controller
     /** Private pages stay out of search results; the sitemap URL must be absolute. */
     public function robots(): Response
     {
-        $lines = ['User-agent: *', 'Disallow: /dashboard', 'Disallow: /admin', 'Disallow: /o/', 'Disallow: /api/', 'Sitemap: '.route('sitemap')];
+        // Content Signals (contentsignals.org): searching and answering from the site is welcome,
+        // training on it is not.
+        $lines = ['User-agent: *', 'Content-Signal: search=yes, ai-input=yes, ai-train=no', 'Disallow: /dashboard', 'Disallow: /admin', 'Disallow: /o/', 'Disallow: /api/', 'Sitemap: '.route('sitemap')];
 
         return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 
-    public function sitemap(): Response
+    public function sitemap(SitePages $pages, McpServer $mcp): Response
     {
-        $urls = [route('home'), route('pricing'), route('directory.index')];
-        foreach (SiteController::PAGES as $page) {
-            $urls[] = route("site.{$page}");
+        // Always the Bangla words, so a visitor's language does not look like a change.
+        app()->setLocale('bn');
+        $urls = [];
+        foreach (SitePages::PAGES as $page) {
+            $urls[SitePages::url($page)] = $pages->lastChanged($page, $pages->markdown($page, $mcp->props($page)));
         }
 
+        // A list changes when one of its shops does.
+        $shops = $this->directory->search(['district' => null]);
+        $newest = fn ($list) => $list->max('updated_on');
+        $urls[route('directory.index')] = $newest($shops);
+
         foreach ($this->directory->areas() as $district => $area) {
-            $urls[] = route('directory.district', $district);
+            $inDistrict = $shops->where('district', $district);
+            $urls[route('directory.district', $district)] = $newest($inDistrict);
             foreach (array_keys($area['upazilas']) as $upazila) {
-                $urls[] = route('directory.upazila', [$district, $upazila]);
+                $urls[route('directory.upazila', [$district, $upazila])] = $newest($inDistrict->where('upazila_slug', $upazila));
             }
         }
 
-        foreach ($this->directory->search(['district' => null]) as $shop) {
-            $urls[] = $shop['page_url'];
+        foreach ($shops as $shop) {
+            $urls[$shop['page_url']] = $shop['updated_on'];
         }
 
-        return response()->view('directory.sitemap', ['urls' => array_unique($urls)])
+        return response()->view('directory.sitemap', ['urls' => $urls])
             ->header('Content-Type', 'application/xml; charset=UTF-8');
     }
 }

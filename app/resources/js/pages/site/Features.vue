@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
 import {
     BadgePercent,
     BookOpen,
@@ -26,6 +25,7 @@ import {
 import CtaBand from '@/components/site/CtaBand.vue';
 import PageHero from '@/components/site/PageHero.vue';
 import SectionHeading from '@/components/site/SectionHeading.vue';
+import SiteHead from '@/components/site/SiteHead.vue';
 import { localDigits } from '@/i18n';
 import type { FeatureSection, SiteShared, TitledText } from '@/types/site';
 
@@ -62,9 +62,7 @@ const needIcons = [Monitor, Printer, Wifi, Smartphone];
 </script>
 
 <template>
-    <Head :title="content.title">
-        <meta name="description" :content="content.description" />
-    </Head>
+    <SiteHead />
 
     <PageHero :title="content.title" :lead="content.lead" />
 
