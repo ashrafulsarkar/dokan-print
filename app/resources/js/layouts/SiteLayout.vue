@@ -23,8 +23,6 @@ const nav = computed(() => [
     { href: site.faq().url, label: shared.value.nav.faq },
     { href: site.contact().url, label: shared.value.nav.contact },
 ]);
-// The shop directory is plain HTML (not Inertia), so it needs a full page load.
-const isInertia = (href: string) => href !== directory.index().url;
 const current = (href: string) => page.url.split('?')[0] === href;
 const langHref = computed(() => {
     const [path, query = ''] = page.url.split('?');
@@ -75,8 +73,7 @@ if (typeof window !== 'undefined') {
                 <nav
                     class="hidden flex-1 items-center justify-center gap-1 lg:flex xl:absolute xl:left-1/2 xl:flex-none xl:-translate-x-1/2"
                 >
-                    <component
-                        :is="isInertia(item.href) ? Link : 'a'"
+                    <Link
                         v-for="item in nav"
                         :key="item.href"
                         :href="item.href"
@@ -86,7 +83,7 @@ if (typeof window !== 'undefined') {
                                 ? 'font-semibold text-teal-700'
                                 : 'text-slate-600'
                         "
-                        >{{ item.label }}</component
+                        >{{ item.label }}</Link
                     >
                 </nav>
 
@@ -136,13 +133,12 @@ if (typeof window !== 'undefined') {
                 v-if="open"
                 class="border-t border-slate-100 bg-white px-4 pt-2 pb-5 shadow-lg lg:hidden"
             >
-                <component
-                    :is="isInertia(item.href) ? Link : 'a'"
+                <Link
                     v-for="item in nav"
                     :key="item.href"
                     :href="item.href"
                     class="block rounded-lg px-3 py-3 text-base font-medium text-slate-700 hover:bg-slate-50"
-                    >{{ item.label }}</component
+                    >{{ item.label }}</Link
                 >
                 <a
                     :href="langHref"

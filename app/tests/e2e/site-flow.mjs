@@ -19,6 +19,8 @@ const pages = [
     '/privacy',
     '/terms',
     '/refund',
+    '/shops',
+    '/shops/dhaka',
 ];
 
 try {
@@ -54,6 +56,21 @@ try {
         })
     ).newPage();
     phone.on('pageerror', (e) => errors.push(`phone: ${e.message}`));
+    // A mark on the window is lost when the browser loads a new page.
+    await phone.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+    await phone.evaluate(() => (window.sameLoad = true));
+    await phone.locator('footer a[href="/shops"]').click();
+    await phone.waitForURL('**/shops');
+    await phone.selectOption('[data-test="district"]', 'dhaka');
+    await phone.click('[data-test="search"]');
+    await phone.waitForURL('**/shops?district=dhaka');
+    await phone.locator('[data-test="shop-list"]').waitFor();
+    await phone.locator('footer a[href="/faq"]').click();
+    await phone.waitForURL('**/faq');
+    step(
+        'the shop directory opens, searches and closes without a reload',
+        await phone.evaluate(() => window.sameLoad === true),
+    );
     await phone.goto(`${BASE}/`, { waitUntil: 'networkidle' });
     step(
         'home shows plans from the database',

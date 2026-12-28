@@ -15,12 +15,7 @@ const columns = computed(() => [
         links: [
             { href: siteRoutes.features().url, label: props.site.nav.features },
             { href: pricing().url, label: props.site.nav.pricing },
-            // The directory is plain HTML, not an Inertia page.
-            {
-                href: directory.index().url,
-                label: props.site.nav.shops,
-                plain: true,
-            },
+            { href: directory.index().url, label: props.site.nav.shops },
             { href: siteRoutes.faq().url, label: props.site.nav.faq },
         ],
     },
@@ -62,14 +57,7 @@ const columns = computed(() => [
                 </h2>
                 <ul class="space-y-2.5 text-sm">
                     <li v-for="link in col.links" :key="link.href">
-                        <a
-                            v-if="'plain' in link"
-                            :href="link.href"
-                            class="transition-colors hover:text-white"
-                            >{{ link.label }}</a
-                        >
                         <Link
-                            v-else
                             :href="link.href"
                             class="transition-colors hover:text-white"
                             >{{ link.label }}</Link

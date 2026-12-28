@@ -109,13 +109,13 @@ const stepIcons = [QrCode, Upload, WandSparkles, Printer];
                         {{ content.hero_start }}
                         <ArrowRight class="size-4" />
                     </Link>
-                    <a
-                        :href="directory.index().url"
+                    <Link
+                        :href="directory.index()"
                         class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-base font-semibold text-slate-800 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
                     >
                         <MapPin class="size-4 text-teal-600" />
                         {{ content.hero_shops }}
-                    </a>
+                    </Link>
                 </div>
                 <p class="mt-6 flex items-center gap-2 text-sm text-slate-500">
                     <CircleCheck class="size-4 shrink-0 text-teal-600" />

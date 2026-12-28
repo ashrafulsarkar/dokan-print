@@ -104,23 +104,25 @@ class SiteController extends Controller
             'page' => $page,
             // The pricing page (its own controller) shows the "pricing and payment" questions.
             'content' => $content,
-            'site' => [
-                'meta' => [
-                    'title' => __("site.{$page}.title", $r),
-                    'description' => __("site.{$page}.description", $r),
-                    'canonical' => SitePages::url($page),
-                ],
-                'nav' => __('site.nav'),
-                'footer' => __('site.footer'),
-                'cta' => __('site.cta', $r),
-                'legal' => __('site.legal', ['date' => __('site.legal.date')]),
-                'contact' => SiteInfo::contact(),
-                'contactLabels' => __('site.contact.labels'),
-                'contactNone' => __('site.contact.none'),
-                'legalName' => SiteInfo::legalName(),
-                'year' => SiteInfo::digits(date('Y')),
-                'otherLocale' => app()->getLocale() === 'bn' ? 'en' : 'bn',
-            ],
+            'site' => self::site(__("site.{$page}.title", $r), __("site.{$page}.description", $r), SitePages::url($page)),
+        ];
+    }
+
+    /** Head tags, header and footer of any public page, the shop directory included. */
+    public static function site(string $title, string $description, string $canonical, bool $noindex = false): array
+    {
+        return [
+            'meta' => ['title' => $title, 'description' => $description, 'canonical' => $canonical, 'noindex' => $noindex],
+            'nav' => __('site.nav'),
+            'footer' => __('site.footer'),
+            'cta' => __('site.cta', self::replacements()),
+            'legal' => __('site.legal', ['date' => __('site.legal.date')]),
+            'contact' => SiteInfo::contact(),
+            'contactLabels' => __('site.contact.labels'),
+            'contactNone' => __('site.contact.none'),
+            'legalName' => SiteInfo::legalName(),
+            'year' => SiteInfo::digits(date('Y')),
+            'otherLocale' => app()->getLocale() === 'bn' ? 'en' : 'bn',
         ];
     }
 

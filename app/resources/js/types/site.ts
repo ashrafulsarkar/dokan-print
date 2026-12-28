@@ -9,7 +9,12 @@ export type ContactKey =
     | 'hours';
 
 export type SiteShared = {
-    meta: { title: string; description: string; canonical: string };
+    meta: {
+        title: string;
+        description: string;
+        canonical: string;
+        noindex: boolean;
+    };
     nav: Record<string, string>;
     footer: Record<string, string>;
     cta: { title: string; body: string; start: string; pricing: string };
@@ -53,3 +58,30 @@ export type HomePlan = {
     devices: string | null;
     popular: boolean;
 };
+
+/** A shop in the public directory, its lines already in the visitor's language. */
+export type DirectoryShop = {
+    name: string;
+    slug: string;
+    area: string;
+    logo_url: string | null;
+    address: string | null;
+    phone: string | null;
+    hours: string | null;
+    is_open: boolean;
+    featured: boolean;
+    distance_text: string | null;
+    photo_text: string | null;
+    services: string[];
+    page_url: string;
+    upload_url: string;
+    maps_url: string | null;
+};
+export type DirectoryPlace = {
+    slug: string;
+    name: string;
+    count: number;
+    url: string;
+};
+export type DirectoryArea = DirectoryPlace & { upazilas: DirectoryPlace[] };
+export type Crumb = { label: string; url: string };

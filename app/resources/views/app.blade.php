@@ -48,8 +48,21 @@
                 {{-- data-inertia: SiteHead.vue takes these over by the same keys. --}}
                 <meta name="description" content="{{ $meta['description'] }}" data-inertia="description">
                 <link rel="canonical" href="{{ $meta['canonical'] }}" data-inertia="canonical">
+                @if ($meta['noindex'])
+                    <meta name="robots" content="noindex" data-inertia="robots">
+                @endif
             @endisset
         </x-inertia::head>
+        @isset($meta)
+            {{-- What Facebook, WhatsApp and Messenger show for a shared link; they run no JavaScript. --}}
+            <meta property="og:type" content="website">
+            <meta property="og:site_name" content="{{ config('app.name') }}">
+            <meta property="og:title" content="{{ $meta['title'] }}">
+            <meta property="og:description" content="{{ $meta['description'] }}">
+            <meta property="og:url" content="{{ $meta['canonical'] }}">
+            <meta property="og:image" content="{{ url('/icons/icon-512.png') }}">
+            <meta property="og:locale" content="{{ app()->getLocale() === 'bn' ? 'bn_BD' : 'en_US' }}">
+        @endisset
         @isset($jsonLd)
             <script type="application/ld+json">{!! json_encode($jsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
         @endisset

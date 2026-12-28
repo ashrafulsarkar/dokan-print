@@ -6,7 +6,7 @@ use App\Http\Controllers\Site\SiteController;
 use App\Models\Setting;
 use App\Support\SiteInfo;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use League\CommonMark\CommonMarkConverter;
 
 /**
  * The public pages for readers without JavaScript: search engines and AI agents. Built from
@@ -34,7 +34,9 @@ class SitePages
     {
         return [
             'meta' => $props['site']['meta'],
-            'staticHtml' => Str::markdown($this->markdown($page, $props), ['html_input' => 'escape', 'allow_unsafe_links' => false]),
+            // Not Str::markdown(): that also turns an address a shop typed in its name into a link.
+            'staticHtml' => (new CommonMarkConverter(['html_input' => 'escape', 'allow_unsafe_links' => false]))
+                ->convert($this->markdown($page, $props))->getContent(),
             'jsonLd' => app(StructuredData::class)->graph($page, $props),
             'webMcpTools' => app(McpServer::class)->tools(),
         ];
@@ -51,6 +53,9 @@ class SitePages
             'about' => $this->intro($c).$this->titled($c['sections'], '## ').$this->section($c['values_title'], $this->titled($c['values'])),
             'contact' => $this->intro($c).$this->contact($props).$this->section($c['tips_title'], $this->bullets($c['tips']))
                 .$this->section($c['customer_title'], $c['customer_body']),
+            'shops' => $this->shops($c, $props),
+            'shop_area' => $this->shopArea($c, $props),
+            'shop' => $this->shop($c, $props),
             default => $this->intro($c)."_{$props['site']['legal']['updated']}_\n\n".$this->paragraphs($c['sections']),
         };
 
@@ -113,6 +118,63 @@ class SitePages
             .$this->section($c['how_shop'], $this->numbered($c['shop_steps']))
             .$this->section($c['sections_title'], $c['plan_note']."\n\n".$sections)
             .$this->section($c['needs_title'], $this->titled($c['needs']));
+    }
+
+    private function shops(array $c, array $props): string
+    {
+        $areas = collect($props['areas']);
+
+        return "# {$c['title']}\n\n{$c['intro']}\n\n"
+            .($props['shops'] ? $this->section($props['countText'], $this->shopCards($c, $props)) : '')
+            .($areas->isEmpty() ? '' : $this->section($c['all_districts'], $this->placeLinks($areas)));
+    }
+
+    private function shopArea(array $c, array $props): string
+    {
+        return "# {$this->plain($props['site']['meta']['title'])}\n\n{$c['how']}\n\n".$this->placeLinks($props['upazilas'])
+            ."\n".$this->section($props['countText'], $this->shopCards($c, $props));
+    }
+
+    private function shop(array $c, array $props): string
+    {
+        return $this->section($this->plain($props['shop']['name']), $this->shopLines($c, $props['shop']), '# ').$c['how']."\n\n"
+            .$this->placeLinks(array_map(fn ($crumb) => ['name' => $crumb['label'], 'url' => $crumb['url']], $props['crumbs']));
+    }
+
+    private function shopCards(array $c, array $props): string
+    {
+        return collect($props['shops'])->map(
+            fn ($s) => $this->section("[{$this->plain($s['name'])}]({$s['page_url']})", $this->shopLines($c, $s), '### ')
+        )->implode('') ?: $props['none'];
+    }
+
+    private function shopLines(array $c, array $s): string
+    {
+        return $this->bullets(array_filter([
+            $this->plain($s['area']),
+            $s['is_open'] ? $c['open'] : $c['closed'],
+            $s['distance_text'],
+            implode(', ', $s['services']),
+            $s['photo_text'],
+            $s['address'] ? "{$c['address']}: {$this->plain($s['address'])}" : null,
+            $s['phone'] ? "{$c['phone']}: {$this->plain($s['phone'])}" : null,
+            $s['hours'] ? "{$c['hours']}: {$this->plain($s['hours'])}" : null,
+            "[{$c['send']}]({$s['upload_url']})",
+            $s['maps_url'] ? "[{$c['directions']}]({$s['maps_url']})" : null,
+        ]));
+    }
+
+    private function placeLinks(iterable $places): string
+    {
+        return $this->bullets(collect($places)->map(
+            fn ($p) => "[{$this->plain($p['name'])}]({$p['url']})".(isset($p['count']) ? " ({$p['count']})" : '')
+        )->all());
+    }
+
+    /** Words a shop typed: shown as typed, never as Markdown. */
+    private function plain(?string $text): string
+    {
+        return preg_replace('/([\\\\`*_\[\]<>#|~])/', '\\\\$1', trim(preg_replace('/\s+/u', ' ', (string) $text)));
     }
 
     private function intro(array $c): string
@@ -179,7 +241,7 @@ class SitePages
         $nav = $props['site']['nav'];
         $links = collect(self::PAGES)->reject(fn ($p) => $p === $current)
             ->map(fn ($p) => "[{$nav[$p]}](".self::url($p).')')
-            ->push("[{$nav['shops']}](".route('directory.index').')');
+            ->when($current !== 'shops', fn ($l) => $l->push("[{$nav['shops']}](".route('directory.index').')'));
 
         return $this->bullets($links->all());
     }

@@ -19,5 +19,11 @@ const page = usePage<{ site: SiteShared }>();
             rel="canonical"
             :href="page.props.site.meta.canonical"
         />
+        <meta
+            v-if="page.props.site.meta.noindex"
+            head-key="robots"
+            name="robots"
+            content="noindex"
+        />
     </Head>
 </template>

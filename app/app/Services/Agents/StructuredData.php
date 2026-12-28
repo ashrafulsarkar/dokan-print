@@ -37,6 +37,10 @@ class StructuredData
             ];
         }
 
+        foreach ($props['shops'] ?? (isset($props['shop']) ? [$props['shop']] : []) as $shop) {
+            $graph[] = $this->shop($shop);
+        }
+
         return ['@context' => 'https://schema.org', '@graph' => $graph];
     }
 
@@ -68,6 +72,29 @@ class StructuredData
             ]) : null,
             // Only profiles the admin entered; nothing is guessed.
             'sameAs' => array_values(array_filter([Setting::get('contact_facebook')])),
+        ]);
+    }
+
+    /** A shop in the directory, with only what its page shows. */
+    private function shop(array $s): array
+    {
+        return array_filter([
+            '@type' => 'LocalBusiness',
+            '@id' => $s['page_url'],
+            'name' => $s['name'],
+            'url' => $s['page_url'],
+            'telephone' => $s['phone'],
+            'image' => $s['logo_url'],
+            'address' => array_filter([
+                '@type' => 'PostalAddress',
+                'streetAddress' => $s['address'],
+                'addressLocality' => $s['upazila'],
+                'addressRegion' => $s['district_name'],
+                'addressCountry' => 'BD',
+            ]),
+            'geo' => $s['latitude'] !== null
+                ? ['@type' => 'GeoCoordinates', 'latitude' => $s['latitude'], 'longitude' => $s['longitude']]
+                : null,
         ]);
     }
 

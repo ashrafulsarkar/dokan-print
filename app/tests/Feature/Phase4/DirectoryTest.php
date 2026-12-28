@@ -71,7 +71,7 @@ test('near me sorts by distance and leaves out far shops', function () {
         ->assertSee('noindex', false);
 });
 
-test('area and shop pages are plain HTML with LocalBusiness markup', function () {
+test('area and shop pages are readable without JavaScript, with LocalBusiness markup', function () {
     $shop = listedShop('Rahim Print', ['address' => 'Court Road', 'phone' => '01711111111']);
 
     $this->get(route('directory.upazila', ['brahmanbaria', 'sadar']))->assertOk()
@@ -92,6 +92,26 @@ test('featured (Business) shops come first in an area', function () {
 
     $rows = app(ShopDirectory::class)->search(['district' => 'brahmanbaria']);
     expect($rows->first()['slug'])->toBe($business->slug)->and($rows->first()['featured'])->toBeTrue();
+});
+
+test('directory pages are Vue pages, so moving between them needs no reload', function () {
+    $shop = listedShop('Rahim Print');
+
+    $this->get(route('directory.index'))->assertInertia(fn ($p) => $p->component('site/Shops')
+        ->where('shops', null)->has('districts', 64)->where('areas.0.upazilas.0.slug', 'sadar')->has('site.nav'));
+    $this->get(route('directory.index', ['district' => 'brahmanbaria', 'upazila' => 'sadar']))
+        ->assertInertia(fn ($p) => $p->where('shops.0.name', 'Rahim Print')->where('district', 'brahmanbaria')->missing('shops.0.id'));
+    $this->get(route('directory.district', 'dhaka'))->assertInertia(fn ($p) => $p->component('site/ShopArea')->has('shops', 0));
+    $this->get(route('directory.shop', $shop->slug))
+        ->assertInertia(fn ($p) => $p->component('site/ShopPage')->where('shop.name', 'Rahim Print')->has('crumbs', 3))
+        ->assertSee('<meta property="og:title" content="Rahim Print', false);
+});
+
+test('a shop name cannot put links or tags on the page', function () {
+    $shop = listedShop('[Free](https://evil.test) <script>alert(1)</script> <b>x</b>');
+    $html = $this->get(route('directory.shop', $shop->slug))->assertOk()->getContent();
+
+    expect($html)->not->toContain('href="https://evil.test"')->not->toContain('<script>alert(1)')->not->toContain('<b>x</b>');
 });
 
 test('robots.txt points at the sitemap and hides private pages', function () {
